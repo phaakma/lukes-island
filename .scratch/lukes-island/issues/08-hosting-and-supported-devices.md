@@ -1,0 +1,19 @@
+# Hosting and supported devices
+
+Type: grilling
+Status: open
+Map: [Luke's Island](../map.md)
+
+## Question
+
+How is the game delivered from its host, and which phones and tablets must it run on?
+
+**Already decided by Paul (30 December 2026):** a public GitHub repo, served from GitHub Pages. It provides HTTPS and can serve a service worker file. Published site limit is 1 GB, with a soft bandwidth limit of 100 GB a month ([GitHub Pages limits](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits)).
+
+[Single-file and phone browser limits](01-single-file-and-phone-browser-limits.md) conflicts with the settled "one HTML file, working offline" constraint on iPhone and iPad. Must settle:
+
+- **Delivery:** accept a proposed rewording? "One self-contained HTML game file. Desktop players can open it directly. Phones and tablets use a hosted copy, with a small service worker file beside it for offline play."
+- **Offline on touch devices:** is it needed at all? If not, the second file is unnecessary.
+- **Publishing:** how the built file reaches GitHub Pages, and what stays out of the public repo (spoilers in the tickets, photo metadata, work email in commits).
+- **Devices:** which exact phones and tablets will Paul and Luke test on?
+- **Saves:** is a copy-and-paste save code worth having as a backup?

@@ -1,0 +1,81 @@
+# Luke's Island
+
+A first-person browser game in which a crash-landed pilot explores an abandoned wartime island to find what they need to repair their plane and fly away.
+
+## Language
+
+### Places
+
+**Home Island**:
+The small island to the north-east where the Plane crash-landed and the game starts.
+_Avoid_: Main island, small island
+
+**Mainland**:
+The large island holding every other place in the game.
+_Avoid_: Main island, big island
+
+**Mountain**:
+The high peak at the north end of the Mainland, where the river begins.
+
+**Hill**:
+The lower rise at the south end of the Mainland.
+
+**Bay**:
+The sheltered water on the Mainland's east side, just north of the Airfield, containing the two Jetties.
+
+**Airfield**:
+The abandoned wartime runway and Hangars on the east side of the Mainland.
+
+**Outpost**:
+The cluster of abandoned guard buildings on slightly raised ground on the west side of the Mainland.
+
+**Bridge**:
+The river crossing in the middle of the Mainland, linking the Outpost side to the Airfield side.
+
+**Diamond Mine**:
+The optional hidden mine behind a waterfall near the top of the Mountain.
+
+### Things
+
+**Plane**:
+The player's own damaged wartime seaplane, which has pontoons.
+_Avoid_: Using "the plane" for the wrecks at the Airfield
+
+**Wreck**:
+An old abandoned aircraft on the Mainland that can never fly.
+
+**Boat**:
+The old broken-down boat at the Jetties, the only way to carry Plane Parts to the Home Island.
+
+**Life Raft**:
+The inflatable raft from the Plane that carries the player, but no Plane Parts, across the water.
+
+**Jeep**:
+The old military vehicle that hauls Plane Parts across the Mainland to the Jetties.
+
+**Plane Part**:
+One of the five items needed to repair the Plane: left wing, engine, cockpit door/window, propeller, radiator.
+_Avoid_: Part (on its own)
+
+**Boat Part**:
+One of the three items needed to get the Boat going: Boat Key, spark plug, fuel can.
+_Avoid_: Part (on its own)
+
+**Boat Key**:
+The key that starts the Boat, left in one of the Outpost buildings.
+
+**Luke's Map**:
+The hand-drawn map of both islands, found in a washed-up crate on the Home Island.
+_Avoid_: The map (on its own)
+
+**Journal**:
+The player's notebook of current goals and discovered clues.
+
+### Outcomes
+
+**Escape**:
+Flying the repaired Plane more than one kilometre from both the Mainland and the Home Island, which wins the game.
+
+**Rescue**:
+Being returned to a safe spot, with progress kept, after a bad fall or a long swim.
+_Avoid_: Death, respawn
