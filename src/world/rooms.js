@@ -1,0 +1,127 @@
+// Places inside the rock, each in a space of its own. A space answers the same questions as the island
+// (surface, waterLevel, solids...), so the player and the balls move in it by the same rules. No three.js.
+import { clamp, noise, pathDist, segDist, smooth } from './maths.js';
+import { kit } from './dressing.js';
+import { dressBelow, BELOW } from './below.js';
+import { U, V } from './world.js';
+
+const WOOD = 0x9c7b52, DARKWOOD = 0x6e5138, STEEL = 0x6c7274, DARK = 0x35383a, KHAKI = 0xb3a274, OLIVE = 0x5f6b45, SACK = 0xb79d6e, CREAM = 0xf0e6cc;
+
+// open(x, z), floor(x, z) and ceil(x, z) describe the hollow; walls are worked out from where it is open.
+export function makeSpace(o) {
+  const s = { cell: 1, rough: true, lamps: [], ambient: 0.2, level: () => -99, slopes: true, ...o, boxes: [], solids: [], decks: [], signs: [], spots: {}, ladders: [], ladder: null, bits: {}, paths: [] };
+  const { cell, x0, z0, x1, z1 } = s, nx = Math.round((x1 - x0) / cell), nz = Math.round((z1 - z0) / cell), map = new Uint8Array(nx * nz);
+  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) map[j * nx + i] = s.open(x0 + (i + 0.5) * cell, z0 + (j + 0.5) * cell) ? 1 : 0;
+  s.nx = nx; s.nz = nz; s.is = (i, j) => i >= 0 && j >= 0 && i < nx && j < nz && map[j * nx + i] === 1;
+  s.isOpen = (x, z) => s.is(Math.floor((x - x0) / cell), Math.floor((z - z0) / cell));
+  // Walls: runs of closed cells beside open ones, in pieces short enough for the player's collision check.
+  const T = 1, piece = Math.round(12 / cell);
+  const run = (n, m, test, make) => { for (let a = 0; a < m; a++) for (let b = 0; b < n;) { if (!test(b, a)) { b++; continue; } const from = b; while (b < n && b - from < piece && test(b, a)) b++; make(from, b, a); } };
+  for (const d of [-1, 1]) {
+    run(nx, nz, (i, j) => s.is(i, j) && !s.is(i, j + d), (a, b, j) => s.solids.push({ cx: x0 + (a + b) / 2 * cell, cz: z0 + (d < 0 ? j : j + 1) * cell + d * T / 2, cy: 0, w: (b - a) * cell, h: 300, d: T, rot: 0 }));
+    run(nz, nx, (j, i) => s.is(i, j) && !s.is(i + d, j), (a, b, i) => s.solids.push({ cz: z0 + (a + b) / 2 * cell, cx: x0 + (d < 0 ? i : i + 1) * cell + d * T / 2, cy: 0, d: (b - a) * cell, h: 300, w: T, rot: 0 }));
+  }
+  const out = { h: 0, deck: null, sx: 0, sz: 0, steep: 0 };
+  s.surface = (x, z, reach) => {
+    out.h = s.floor(x, z); out.deck = null; out.sx = out.sz = 0;
+    if (s.slopes) { out.sx = clamp((s.floor(x + 0.3, z) - s.floor(x - 0.3, z)) / 0.6, -3, 3); out.sz = clamp((s.floor(x, z + 0.3) - s.floor(x, z - 0.3)) / 0.6, -3, 3); }
+    for (const k of s.decks) {
+      const dx = x - k.cx, dz = z - k.cz, c = Math.cos(k.rot), n = Math.sin(k.rot);
+      if (Math.abs(dx * c - dz * n) <= k.w / 2 && Math.abs(dx * n + dz * c) <= k.d / 2 && k.top <= reach && k.top > out.h) { out.h = k.top; out.deck = k; out.sx = out.sz = 0; }
+    }
+    out.steep = Math.hypot(out.sx, out.sz); return out;
+  };
+  s.ground = (x, z) => s.floor(x, z);
+  s.waterLevel = (x, z) => s.level(x, z);
+  s.sample = (x, z) => ({ h: s.floor(x, z), coast: s.raft && s.floor(x, z) < -0.7 ? -9 : 9 });
+  s.safeGround = (x, z) => s.isOpen(x, z) && s.floor(x, z) > s.level(x, z);
+  s.box = (cx, cy, cz, w, h, d, rot, col, { solid = true, rock = false, shape, tilt, hidden = false, duck = false } = {}) => { const b = { cx, cy, cz, w, h, d, rot, col, rock, shape, tilt, duck }; if (!hidden) s.boxes.push(b); if (solid) s.solids.push(b); return b; };
+  s.put = (x, up, z, w, h, d, col, opt = {}) => s.box(x, s.floor(x, z) + up + h / 2, z, w, h, d, opt.turn || 0, col, opt);
+  s.sign = (text, x, y, z, yaw, w, h, style = 'stencil') => s.signs.push({ text, x, y, z, yaw, w, h, style });
+  // A rock step with a ladder on its south side.
+  s.addLadder = (name, x, z, bottom, top, width, depth) => {
+    s.box(x, (bottom + top) / 2 - 1, z - depth / 2, width, top - bottom + 2, depth, 0, 0x7d6f62, { rock: true }); s.decks.push({ cx: x, cz: z - depth / 2, w: width, d: depth, rot: 0, top: top + 0.04, bit: name });
+    for (const a of [-0.32, 0.32]) s.box(x + a, (bottom + top) / 2 + 0.3, z + 0.18, 0.1, top - bottom + 1, 0.12, 0, DARKWOOD, { solid: false });
+    for (let r = bottom + 0.3; r < top + 0.1; r += 0.4) s.box(x, r, z + 0.18, 0.64, 0.07, 0.08, 0, WOOD, { solid: false });
+    s.ladders.push({ x, z, nx: 0, nz: 1, bottom, top: top + 0.04, bit: name }); s.bits[name] = { ends: [[U(x), V(z + 1.6)], [U(x), V(z - depth + 0.4)]] };
+  };
+  return s;
+}
+const blob = (list, x, z) => Math.min(...list.map(([a, b, r]) => Math.hypot(x - a, z - b) - r)) + noise(x / 3.5, z / 3.5) * 0.7;
+const props = (s, x, z, side = 1.35, h = 2.35) => { for (const a of [-side, side]) s.put(x + a, 0, z, 0.2, h, 0.2, DARKWOOD, { solid: false }); s.put(x, h, z, side * 2 + 0.5, 0.22, 0.26, DARKWOOD, { solid: false }); };
+
+// ---- the Diamond Mine: dug in the 1800s, found again by the soldiers ----
+export const POOL = { x: 34, z: -37, r: 4.4, level: -0.15 };
+export const TRACK = { start: [0, -19.5], fork: 5.5, end: 12, right: [0.9162, -0.4008], smash: 10.4, far: 13.4 };
+export function trackAt(s, right) {
+  const T = TRACK, [x, z] = T.start; if (s <= T.fork || !right) return { x, z: z - s, rot: 0 };
+  const k = s - T.fork; return { x: x + T.right[0] * k, z: z - T.fork + T.right[1] * k, rot: Math.atan2(-T.right[0], -T.right[1]) };
+}
+function makeMine() {
+  const caves = [[20, -28, 11], [30, -36, 9.5], [31, -21, 7], [12.5, -28.5, 4]], deep = (x, z) => (x > 9 && z < -13 && z > -47 ? blob(caves, x, z) : 9);
+  const s = makeSpace({ id: 'mine', x0: -6, x1: 44, z0: -54, z1: 4, ambient: 0.17, colour: 'rock',
+    open: (x, z) => (Math.abs(x) < 1.7 && z > -17.5 && z < 2) || (Math.abs(x) < 5 && z > -33 && z < -17) || (x >= 5 && x < 11 && z > -31 && z < -26) || deep(x, z) < 0 || (Math.abs(x - 25) < 1.6 && z < -42 && z > -52),
+    floor: (x, z) => { const d = Math.hypot(x - POOL.x, z - POOL.z); return d < POOL.r ? -2.6 * smooth(POOL.r, POOL.r - 2.6, d) : 0; },
+    ceil: (x, z) => { const f = deep(x, z); return Math.abs(x) < 5 && z < -17 ? 4 : f < 0 ? 3 + 8 * smooth(0, 9, -f) : 2.8; },
+    level: (x, z) => (Math.hypot(x - POOL.x, z - POOL.z) < POOL.r + 0.5 ? POOL.level : -99),
+    lamps: [[0, 1.8, 1, 0xffe3b8, 9, 1.5], [0, 2, -7, 0xff9d4a, 6, 0.5], [0, 2, -14.5, 0xff9d4a, 6, 0.5], [-3.5, 2.4, -20, 0xffa85a, 9, 0.9], [3.5, 2.4, -31, 0xffa85a, 8, 0.7], [16, 3, -36, 0xffa85a, 10, 0.7], [POOL.x, 6, POOL.z, 0xfff0cc, 15, 2.6], [31, 2, -16, 0xcfe9ee, 8, 0.8], [25, 2, -47, 0xffa85a, 6, 0.4]] });
+  const { spots: S } = s, k = kit(s.put);
+  for (const z of [-1.5, -5.5, -13.5]) props(s, 0, z); for (const z of [-19, -24, -29]) props(s, 0, z, 4.4, 3.5); for (const x of [7, 10]) { s.put(x, 0, -30.4, 0.2, 2.4, 0.2, DARKWOOD, { solid: false }); s.put(x, 0, -26.5, 0.2, 2.4, 0.2, DARKWOOD, { solid: false }); s.put(x, 2.4, -28.4, 0.24, 0.2, 4.6, DARKWOOD, { solid: false }); }
+  // a fallen roof beam, to duck under
+  s.box(0, 2.1, -10, 3.6, 1.6, 0.5, 0, DARKWOOD, { hidden: true, duck: true }); s.box(0, 1.55, -10, 3.4, 0.35, 0.35, 0, DARKWOOD, { solid: false, tilt: 0.1 }); s.box(0.3, 1.9, -10.1, 3.2, 0.3, 0.2, 0.06, WOOD, { solid: false }); s.box(0, 2.45, -10, 3.2, 0.8, 0.6, 0, 0x7d6f62, { rock: true, solid: false });
+  S.beam = [0, 1, -10];
+  S.lantern = [1.35, 1.35, -2.6]; s.put(1.45, 1.75, -2.6, 0.3, 0.05, 0.05, STEEL, { solid: false });
+  s.sign('J.H. 1867', -1.62, 1.5, -6.6, Math.PI / 2, 0.9, 0.3, 'carved');
+  // rails
+  const rail = (a, b) => { const n = Math.hypot(b[0] - a[0], b[1] - a[1]), rot = Math.atan2(b[0] - a[0], b[1] - a[1]), c = Math.cos(rot), q = Math.sin(rot); for (const e of [-0.45, 0.45]) s.box((a[0] + b[0]) / 2 + c * e, 0.12, (a[1] + b[1]) / 2 - q * e, 0.08, 0.1, n, rot, STEEL, { solid: false }); for (let d = 0.4; d < n; d += 0.9) s.box(a[0] + (b[0] - a[0]) * d / n, 0.04, a[1] + (b[1] - a[1]) * d / n, 1.4, 0.08, 0.24, rot, DARKWOOD, { solid: false }); };
+  rail([0, -18], [0, -31.6]); { const a = trackAt(TRACK.fork, true), b = trackAt(TRACK.far + 1.6, true); rail([a.x, a.z], [b.x, b.z]); }
+  s.put(0, 0, -32.3, 1.6, 0.9, 0.4, DARKWOOD);
+  S.lever = [1.3, 1, -23.2]; S.boards = [5.35, 0, -28.4]; s.boards = s.box(5.35, 1.3, -28.4, 0.3, 2.8, 5.2, 0, WOOD, { hidden: true });
+  // what the miners left
+  for (const [x, z, t] of [[-4, -19, 0.2], [-4.2, -20.1, 0.7], [-3.4, -18.4, 1.2], [4, -18.6, 0.4]]) { s.put(x, 0, z, 0.8, 0.45, 0.55, SACK, { turn: t }); s.put(x, 0.42, z, 0.3, 0.12, 0.3, SACK, { turn: t, solid: false }); }
+  for (const [x, z, t] of [[-4.5, -24, 0.3], [-4.6, -26.5, -0.2], [13, -32.4, 0.6]]) { s.box(x, 0.7, z, 0.06, 1.4, 0.06, t, WOOD, { solid: false, tilt: 0.25 }); s.box(x, 1.35, z - 0.15, 0.06, 0.09, 0.9, t + 1.5, STEEL, { solid: false }); }
+  k.drum(-4.3, -30, DARKWOOD); k.drum(-3.5, -30.6, DARKWOOD); k.crate(4.2, -31.8, 0.8, 0, 0.3, WOOD);
+  // what the soldiers left
+  k.crate(15.5, -36.2, 0.9, 0, 0.3); k.crate(16.7, -36.6, 0.7, 0, 0.8); S.note = [15.5, 0.85, -36]; s.put(15.3, 0.77, -36.1, 0.3, 0.02, 0.22, CREAM, { solid: false }); s.put(16.7, 0.62, -36.6, 0.34, 0.2, 0.34, OLIVE, { solid: false, shape: 'y' }); s.put(14.6, 0, -35.6, 0.16, 0.14, 0.16, STEEL, { solid: false, shape: 'y' });
+  S.heaps = [[24, 0, -22, 1.5], [21.5, 0, -33, 1.1], [28, 0, -29, 0.8], [13.5, 0, -25.6, 0.7], [37.5, 0, -30.5, 0.9], [23.6, 0, -40.4, 0.8]];
+  S.exit = [0, 1.2, 1.6]; S.slide = [32, 0.6, -15.2]; S.crack = [25, 1.2, -51.4]; S.pool = [POOL.x, POOL.level, POOL.z];
+  s.put(25, 0, -51.7, 2.9, 2.3, 0.14, DARKWOOD, { solid: false }); s.put(25, 1.1, -51.55, 2.9, 0.2, 0.1, STEEL, { solid: false });
+  s.cave = { deep, caves }; return s;
+}
+
+// ---- the sea cave: open to the sea, with a way up to the mine ----
+const CLIMB = [[[14, -16, 1.2], [14, -35.5, 4]], [[14, -35.5, 9], [14, -44, 10], [-6, -46, 15], [-8, -62.5, 18]], [[-8, -62.5, 23.5], [-8, -66, 24], [6, -73, 27], [6, -84, 28.5]]];
+function makeSeaCave() {
+  const caves = [[0, 8, 20], [-15, -4, 16], [14, -6, 17], [0, 29, 9], [0, 40, 7.5]], grotto = [-8, -53, 7];
+  const hall = (x, z) => (z > -26 ? blob(caves, x, z) : 9), lagoon = (x, z) => Math.min(Math.hypot(x, z - 12) - 13, z > 12 ? Math.abs(x) - 5.5 : 99);
+  const climb = (x, z) => { let best = 1e9, h = 0; for (const path of CLIMB) for (let i = 1; i < path.length; i++) { const [d, t] = segDist(x, z, path[i - 1], path[i]); const e = d + (path === CLIMB[0] && z < -35.5 || path === CLIMB[1] && (z > -35.5 || (z < -62.5 && x < 0)) || path === CLIMB[2] && z > -62.5 ? 50 : 0); if (e < best) { best = e; h = path[i - 1][2] + (path[i][2] - path[i - 1][2]) * t; } } return [best > 40 ? best - 50 : best, h]; };
+  const floor = (x, z) => { if (z > -17.5) { const g = lagoon(x, z); return g < 0 ? Math.max(-5, g * 0.7) : 1.2 * smooth(0, 6, g); } return climb(x, z)[1]; };
+  const s = makeSpace({ id: 'sea', x0: -34, x1: 34, z0: -88, z1: 44, ambient: 0.13, colour: 'rock', raft: true,
+    open: (x, z) => hall(x, z) < 0 || (z < -15 && climb(x, z)[0] < 1.75) || Math.hypot(x - grotto[0], z - grotto[1]) < grotto[2],
+    floor, ceil: (x, z) => { const f = hall(x, z); if (f < 0 && z > -24) return Math.max(3.4 + 19 * smooth(0, 15, -f) * (z > 24 ? 0.4 : 1), floor(x, z) + 3); const g = grotto[2] - Math.hypot(x - grotto[0], z - grotto[1]); return floor(x, z) + 3 + (g > 0 ? 5 * smooth(0, 5, g) : 0); },
+    level: (x, z) => (z > -17.5 && lagoon(x, z) < 1 ? 0 : -99),
+    lamps: [[0, 4, 41, 0xfff0d4, 34, 3.4], [0, 14, 6, 0x4fc3d8, 34, 1.1], [-16, 9, -6, 0x55d6c2, 22, 0.8], [15, 9, -8, 0x55d6c2, 22, 0.8], [7, 2.4, -4.5, 0xffa85a, 10, 1.1], [14, 6, -29, 0xffa85a, 9, 0.6], [14, 12, -42, 0xffa85a, 9, 0.6], [-8, 21, -53, 0x6fe0d0, 14, 1.3], [-8, 21, -60, 0xffa85a, 7, 0.5], [-5, 26, -67, 0xffa85a, 8, 0.5], [6, 30, -79, 0xffa85a, 9, 0.7]] });
+  const { spots: S } = s, k = kit(s.put);
+  s.decks.push({ cx: 5.2, cz: 0.5, w: 2.6, d: 13, rot: 0, top: 0.95, bit: null }); s.box(5.2, 0.8, 0.5, 2.6, 0.24, 13, 0, WOOD, { solid: false }); for (const z of [-3, 1.5, 6]) for (const x of [4.1, 6.3]) s.box(x, -1.2, z, 0.24, 5, 0.24, 0, DARKWOOD, { solid: false, shape: 'y' });
+  s.addLadder('climb1', 14, -34.5, 3.86, 9, 5, 2); s.addLadder('climb2', -8, -61.5, 17.8, 23.5, 5, 2);
+  // an old rowing boat, nets and lamps by the landing
+  for (const [x, z, t] of [[-10, -6, 0.5]]) { s.put(x, 0, z, 1.3, 0.12, 3.4, DARKWOOD, { turn: t }); for (const e of [-0.65, 0.65]) s.put(x + Math.cos(t) * e, 0.1, z - Math.sin(t) * e, 0.1, 0.45, 3.4, WOOD, { turn: t }); s.put(x, 0.4, z, 1.3, 0.06, 0.3, WOOD, { turn: t, solid: false }); }
+  k.crate(8.6, -4.2, 0.9, 0, 0.3, WOOD); k.crate(9.7, -4.8, 0.7, 0, 1, WOOD); k.drum(8.2, -5.6, DARKWOOD); s.put(7.4, 0, -4.5, 0.12, 2.2, 0.12, DARKWOOD); s.put(7.4, 2, -4.3, 0.18, 0.26, 0.18, 0xffc46a, { solid: false });
+  for (const [x, z, r] of [[-22, 2, 2.4], [-25, -9, 3], [23, -14, 2.8], [26, -3, 2.2], [-6, -15, 2], [17, 6, 2.4], [3, -13, 1.4], [-17, 10, 2], [22, -9, 1.5]]) s.put(x, -0.5, z, r, r * 0.8, r * 0.9, 0x7d6f62, { rock: true, turn: x });
+  // miners' camp in the grotto
+  k.crate(-12, -50, 0.7, 0, 0.4, WOOD); s.put(-11, 0, -56, 1.9, 0.12, 0.8, KHAKI, { turn: 0.5, solid: false }); s.put(-10.6, 0.12, -56.5, 0.4, 0.12, 0.3, CREAM, { turn: 0.5, solid: false }); s.put(-5, 0, -56.6, 0.5, 0.3, 0.5, DARK, { shape: 'y', solid: false }); s.put(-5, 0.3, -56.6, 0.22, 0.2, 0.22, STEEL, { shape: 'y', solid: false }); s.sign('UP TO THE STARS\nMind your head. J.H.', -14.6, 17.7, -53, Math.PI / 2, 1.8, 0.6, 'carved');
+  s.put(-12, 0.56, -50, 0.2, 0.28, 0.2, 0xffc46a, { solid: false });
+  for (const [x, z] of [[14, -30], [14, -41], [3, -45], [-8, -65], [6, -79]]) { const a = 1.3; for (const e of [-a, a]) s.put(x + (x === 3 ? 0 : e), 0, z + (x === 3 ? e : 0), 0.18, 2.5, 0.18, DARKWOOD, { solid: false }); s.put(x, 2.5, z, x === 3 ? 0.2 : 3, 0.2, x === 3 ? 3 : 0.2, DARKWOOD, { solid: false }); }
+  s.put(6, 0, -84.9, 2.9, 2.4, 0.14, DARKWOOD, { solid: false }); s.put(6, 1.1, -84.75, 2.9, 0.2, 0.1, STEEL, { solid: false });
+  S.crack = [6, 29.6, -84.4]; S.gems = [[-27.2, 0.1, -7.2], [24.8, 0.1, -15.2], [-13.4, 0.1, -55], [7.3, 0.1, -76.5]].map(([x, u, z]) => [x, floor(x, z) + u, z]);
+  S.start = [0, 0, 33]; S.mouth = 40; S.dock = { x: 1.9, z: 3, yaw: 0 }; s.lagoon = lagoon; s.worms = [caves, grotto]; return s;
+}
+
+// ---- and one more ----
+function makeBelow() {
+  const find = (x, z) => BELOW.rects.find(r => x >= r[0] && x < r[1] && z >= r[2] && z < r[3]), W = BELOW.water, wet = (x, z) => x > W[0] && x < W[1] && z > W[2] && z < W[3];
+  const s = makeSpace({ id: 'below', x0: BELOW.x0, x1: BELOW.x1, z0: BELOW.z0, z1: BELOW.z1, cell: 0.5, rough: false, slopes: false, ambient: 0.2, colour: 'concrete', lamps: BELOW.lamps,
+    open: (x, z) => !!find(x, z), floor: (x, z) => (wet(x, z) ? -4 : 0), ceil: (x, z) => find(x, z)?.[4] ?? 2.8, level: (x, z) => (wet(x, z) ? W[4] : -99) });
+  dressBelow(s, kit(s.put)); return s;
+}
+export const makeRooms = () => ({ mine: makeMine(), sea: makeSeaCave(), below: makeBelow() });

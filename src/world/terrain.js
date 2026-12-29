@@ -5,7 +5,8 @@ import * as L from './layout.js';
 
 const PADS = [ // flat building sites: x, y, radius, height
   [492, 792, 16, 3.2], [566, 778, 16, 3.2], [690, 760, 62, 3.5], [750, 800, 34, 3.5],
-  [660, 645, 26, 3.5], [710, 643, 26, 3.5], [760, 641, 26, 3.5], [800, 640, 22, 3.5], [560, 645, 18, 2.6], [430, 385, 12, 9]];
+  [660, 645, 26, 3.5], [710, 643, 26, 3.5], [760, 641, 26, 3.5], [800, 640, 22, 3.5], [560, 645, 18, 2.6], [430, 385, 12, 9],
+  [620, 1000, 19, 1.7], [646, 995, 16, 1.5]]; // the last two are the beach by the river mouth
 const LESSER_PEAKS = [[453, 205, 72, 46], [318, 222, 60, 44], [345, 262, 58, 40]]; // x, y, height, radius
 
 function mountain(x, y) {
@@ -118,6 +119,7 @@ function mainHeight(x, y) {
       h = x > 412 ? carveTrail(h, x, y) : h;
     }
   }
+  { const C = L.SEA_CAVE, [n] = segDist(x, y, C.inner, C.outer); if (n < C.wide + 1) h = Math.min(h, -4); } // the way into the sea cave
   return [h, d];
 }
 function homeHeight(x, y) {

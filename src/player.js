@@ -7,7 +7,7 @@ export const CLIFF = 1.7;            // steeper than this counts as falling, not
 export const BAD_FALL = 4.5;  // metres
 const RADIUS = 0.4, GRAVITY = 14, JUMP = 5;
 
-export const newPlayer = (x, z) => ({ x, y: 0, z, vy: 0, on: true, mode: 'foot', dist: 0, high: 0, slide: 0, still: 0, bit: null, back: null, safe: null, rescues: 0 });
+export const newPlayer = (x, z) => ({ x, y: 0, z, vy: 0, on: true, mode: 'foot', dist: 0, high: 0, slide: 0, still: 0, duck: false, bit: null, back: null, safe: null, rescues: 0 });
 
 export function place(w, p, x, z, y = 1e4) {
   p.x = x; p.z = z; p.y = w.surface(x, z, y).h;
@@ -27,7 +27,7 @@ function enterBit(w, p, name) {
 }
 function pushOut(w, p, x, z, r) { // out of walls
   for (const b of w.solids) {
-    if (b.cy - b.h / 2 > p.y + 1.7 || b.cy + b.h / 2 < p.y + 0.5) continue;
+    if (b.off || (b.duck && p.duck) || b.cy - b.h / 2 > p.y + 1.7 || b.cy + b.h / 2 < p.y + 0.5) continue;
     const ax = x - b.cx, az = z - b.cz;
     if (Math.abs(ax) > 25 || Math.abs(az) > 25) continue;
     const c = Math.cos(b.rot), n = Math.sin(b.rot), lx = ax * c - az * n, lz = ax * n + az * c;
@@ -56,13 +56,14 @@ function onLadder(w, p, ux, uz, len, jump, dt) {
   else if (p.y <= l.bottom + 0.05 && up < 0) { p.x = l.x + l.nx * 1.1; p.z = l.z + l.nz * 1.1; p.mode = 'foot'; p.y = w.surface(p.x, p.z, p.y + 0.8).h; p.on = true; }
 }
 function grabLadder(w, p, ux, uz) {
+  if (!w.ladder) return false;
   const l = w.ladder, dx = p.x - l.x, dz = p.z - l.z, out = dx * l.nx + dz * l.nz, across = Math.abs(dx * l.nz - dz * l.nx), into = -(ux * l.nx + uz * l.nz);
   if (across > 0.7) return false;
   const below = out > 0 && out < 0.9 && into > 0.4 && p.y > l.bottom - 1 && p.y < l.top - 0.3;
   const above = out <= 0.1 && out > -0.6 && into < -0.4 && Math.abs(p.y - l.top) < 0.3;
   if (!below && !above) return false;
   if (above) p.y = l.top - 0.1;
-  p.mode = 'ladder'; p.vy = 0; p.high = p.y; enterBit(w, p, 'ladder');
+  p.mode = 'ladder'; p.vy = 0; p.high = p.y; enterBit(w, p, l.bit || 'ladder');
   return true;
 }
 

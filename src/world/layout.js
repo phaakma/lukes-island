@@ -50,6 +50,11 @@ export const PATHS = {
   trailLow: TRAIL_LOW, trailHigh: TRAIL_HIGH, sideEast: SIDE_PATH_EAST, sideWest: SIDE_PATH_WEST,
   jettyBay: [[588, 597], [574, 630], [566, 646]],
 };
+export const JETTY_BOAT = { x: 596.8, y: 567.9, yaw: -0.41 };                 // the Boat's mooring
+export const CRANE = [586.6, 606.5];                                          // beside the longer Jetty
+export const JEEP_START = { x: 345, y: 850, yaw: 0.5 };
+export const PARTY = { x: 620, y: 999, net: [647, 996] };                      // the beach west of the river mouth
+export const SEA_CAVE = { inner: [344, 187], outer: [333, 167], wide: 6 };     // a notch in the north-west cliff, roofed with rock
 export const PLACES = {
   Plane: homeAt(708, 208), Crate: homeAt(802, 240), Bay: [566, 646], Jetties: [588, 597], Runway: [735, 643], Hangars: [690, 726],
   Bridge: [485, 793], Outpost: [350, 872], Bunkers: [254, 872], Hill: [410, 1060], 'Mountain Wreck': [434, 390],
