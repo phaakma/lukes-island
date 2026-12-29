@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en-NZ"><head><meta charset="utf-8">
+<title>Luke's Island: controls test</title>
+<meta name="claude:search" content="A playable first-person 3D test of three sets of game controls on a low-poly island. Players walk, climb, carry, push a cart, drive a jeep and boat, and fly a seaplane, switching control schemes as they go. Works with keyboard and mouse or touch.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:#c9dfe6;color:#202a28;font:16px/1.4 "Avenir Next","Segoe UI",system-ui,sans-serif;color-scheme:light;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#view{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+button,select{font:inherit;color:inherit;min-height:44px;border:0;border-radius:6px;background:#dfe5d2;padding:8px 14px;cursor:pointer}
+button:focus-visible,select:focus-visible{outline:3px solid #b3261e;outline-offset:2px}
+#hud>*{position:fixed}
+#task{left:calc(10px + env(safe-area-inset-left));top:calc(8px + env(safe-area-inset-top));width:min(250px,30vw);background:#f6f1dfe6;border-radius:6px;padding:7px 10px;font-size:14px;line-height:1.25}
+#task b{display:block}#task button{margin-top:6px;width:100%;font-size:14px}#bag{margin-top:5px}
+#switch{left:50%;transform:translateX(-50%);top:calc(8px + env(safe-area-inset-top));display:flex;align-items:center;background:#202a28;color:#f6f1df;border-radius:6px;white-space:nowrap;font-size:14px}
+#switch button{background:none;font-size:22px;padding:0 14px}#switch b{color:#ffce5c}
+#open{right:calc(10px + env(safe-area-inset-right));top:calc(8px + env(safe-area-inset-top))}
+#say{left:50%;transform:translateX(-50%);top:calc(62px + env(safe-area-inset-top));max-width:min(440px,38vw);background:#f6f1dfe6;border-radius:6px;padding:7px 14px;text-align:center;pointer-events:none}
+#tick{left:50%;transform:translateX(-50%);top:34%;background:#2f6b3c;color:#fff;border-radius:6px;padding:8px 16px;opacity:0;transition:opacity .25s;pointer-events:none}#tick.show{opacity:1}
+#keysline{left:50%;transform:translateX(-50%);bottom:42px;background:#f6f1dfe6;border-radius:6px;padding:9px 16px;white-space:nowrap;pointer-events:none}
+kbd{font:600 15px "Segoe UI",system-ui,sans-serif;background:#202a28;color:#fff;border-radius:4px;padding:3px 8px}
+#cross{left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:#fff;box-shadow:0 0 0 1.5px #0007;pointer-events:none}
+#tags{inset:0;pointer-events:none}#tags span{position:absolute;left:0;top:0;background:#ffce5c;border-radius:6px;padding:5px 11px;white-space:nowrap;font-weight:600;font-size:15px}
+#pad button{position:fixed;width:72px;height:72px;padding:2px;border-radius:50%;background:#f6f1dfd9;touch-action:none;font-size:14px;line-height:1.1;font-weight:600}
+#pad .big{width:98px;height:98px;background:#ffce5c;font-size:15px}#pad .on{background:#b3261e;color:#fff}#pad .off{opacity:.42}
+#pad .pill{left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom));width:auto;height:52px;border-radius:26px;padding:0 22px;background:#ffce5c;font-size:16px}
+#stick{width:120px;height:120px;margin:-60px;border-radius:50%;background:#ffffff40;border:2px solid #fff9;pointer-events:none}#stick i{position:absolute;inset:34px;border-radius:50%;background:#fffc}#stick.far{border-color:#ffce5c}#stick.far i{background:#ffce5c}
+.touch .keyhint{display:none}
+#menu{position:fixed;inset:0;overflow-y:auto;background:#f6f1df;padding:calc(18px + env(safe-area-inset-top)) calc(20px + env(safe-area-inset-right)) calc(32px + env(safe-area-inset-bottom)) calc(20px + env(safe-area-inset-left))}
+#menu>div{max-width:980px;margin:auto;display:grid;gap:22px}
+h1{font-size:32px;line-height:1.05;margin:0 0 6px}h2{font-size:18px;margin:0 0 8px}p{margin:6px 0;max-width:65ch}
+#pick{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:10px}#pick button{text-align:left;padding:12px 14px}#pick b,#pick span{display:block}#pick span{font-size:14px;margin-top:3px}#pick [aria-pressed=true]{background:#202a28;color:#f6f1df}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.row label{display:flex;gap:8px;align-items:center;margin-right:12px}#play{background:#b3261e;color:#fff;font-size:20px;font-weight:600;padding:12px 32px}.did{background:#c4dcb8}
+table{border-collapse:collapse;width:100%}th,td{text-align:left;vertical-align:top;padding:6px 12px 6px 0;border-top:1px solid #d5ccae}th{width:42%;font-weight:600}
+</style></head><body>
+<canvas id="view" aria-label="First-person view of the island"></canvas>
+<div id="hud" hidden>
+  <div id="tags"></div><div id="cross"></div>
+  <div id="task"><span id="count"></span><b id="todo"></b><button id="next" type="button">Take me there<span class="keyhint"> (N)</span></button><div id="bag" hidden></div></div>
+  <div id="switch"><button id="prev" type="button" aria-label="Previous controls">‹</button><span id="scheme"></span><button id="nextscheme" type="button" aria-label="Next controls">›</button></div>
+  <button id="open" type="button">Menu<span class="keyhint"> (Esc)</span></button>
+  <div id="say" hidden></div><div id="tick" role="status"></div><div id="keysline" hidden></div>
+  <div id="stick" hidden><i></i></div><div id="pad"></div>
+</div>
+<div id="menu"><div>
+<header><h1>Which controls feel best?</h1><p>Try the same things with each of the three sets of controls, then pick a favourite, or mix the best bits. The Jeep, Boat and Plane are rough stand-ins: judge how you steer them, not how they drive.</p></header>
+<section><h2>Choose the controls</h2><div id="pick"></div><p id="keysonly">While playing, press 1, 2 or 3 to swap, and N to go to the next thing to try.</p></section>
+<div class="row"><button id="play" type="button">Play</button><button id="stuck" type="button">I'm stuck</button></div>
+<section><h2>How to play <span id="howfor"></span></h2><table><tbody id="how"></tbody></table></section>
+<section><h2>Settings to compare</h2><div class="row"><label>Run and duck on a keyboard <select id="hold"><option value="hold">Hold the key</option><option value="once">Press once</option></select></label><label>Hints while playing <select id="tips"><option value="on">On</option><option value="off">Off</option></select></label></div></section>
+<section><h2>Go straight to</h2><div id="go" class="row"></div></section>
+</div></div>
+<script type="module">/*BUNDLE*/</script>
+</body></html>

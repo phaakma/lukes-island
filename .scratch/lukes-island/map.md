@@ -38,6 +38,7 @@ Settled while charting:
 - [Walkable greybox of Luke's map](issues/03-walkable-greybox-of-lukes-map.md) — Small island, about 1 km long; sea crossing two thirds of the drawn distance; Outpost bunkers on a 10 to 15 m west-facing cliff; runs smoothly on an iPad and a laptop.
 - [Story, clues and Luke's Map](issues/10-story-and-lukes-map.md) — the player is Luke, in the 1950s; Private Finch drew the army-style map and wrote the poem; the Parts List is Luke's own, shown at the start; all key wording is agreed.
 - [Build the final island](issues/11-build-the-final-island.md) — the real terrain is built and approved: 12 m Outpost cliff, waterfall on the south-west of the Mountain, with the ladder, gap and narrow ledge on the way.
+- [Controls on desktop and touch](issues/04-controls-on-desktop-and-touch.md) — one button does whatever makes sense and says so on its label; left thumb moves and drives, right thumb looks; the Jeep's windscreen must not block the view.
 - [Look of the island](issues/05-look-of-the-island.md) — Golden: smooth shapes, warm light and soft foam; always sunny until the ending's sunset; released to beta testers without full phone testing.
 
 ## Not yet specified
