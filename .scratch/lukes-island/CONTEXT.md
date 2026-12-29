@@ -27,13 +27,13 @@ The sheltered water on the Mainland's east side, just north of the Airfield, con
 The abandoned wartime runway and Hangars on the east side of the Mainland.
 
 **Outpost**:
-The cluster of abandoned guard buildings on slightly raised ground on the west side of the Mainland.
+The abandoned guard buildings and bunkers on raised ground on the west side of the Mainland, ending in a cliff that looks out to sea.
 
 **Bridge**:
 The river crossing in the middle of the Mainland, linking the Outpost side to the Airfield side.
 
 **Diamond Mine**:
-The optional hidden mine behind a waterfall near the top of the Mountain.
+The optional hidden mine behind a waterfall near the top of the Mountain, dug by miners in the 1800s and later discovered by the soldiers.
 
 ### Things
 
@@ -71,10 +71,16 @@ _Avoid_: The map (on its own)
 **Journal**:
 The player's notebook of current goals and discovered clues.
 
+**Clue Diamond**:
+One of the two diamonds hidden in the Hangars that hint at the Diamond Mine.
+
 ### Outcomes
 
 **Escape**:
 Flying the repaired Plane more than one kilometre from both the Mainland and the Home Island, which wins the game.
+
+**Luke's Airline**:
+The pilot's own first-class seaplane airline, seen only in the ending after an Escape with diamonds from the Diamond Mine.
 
 **Rescue**:
 Being returned to a safe spot, with progress kept, after a bad fall or a long swim.

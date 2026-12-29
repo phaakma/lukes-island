@@ -34,11 +34,14 @@ Settled while charting:
 
 - [Single-file and phone browser limits](issues/01-single-file-and-phone-browser-limits.md) — one file works on desktop; iPhone and iPad need a hosted copy; sets a working size and performance budget.
 - [Quest chain and item locations](issues/02-quest-chain-and-item-locations.md) — every item placed; battery starts the Jeep, planks fix the Bridge, about three Boat trips; Luke's Map is in a crate on the Home Island.
+- [The Diamond Mine](issues/09-diamond-mine.md) — an 1800s mine found later by soldiers; easy climb, ledge behind the waterfall, ore-cart puzzle, unlimited diamonds; they change only the ending, which shows Luke's Airline.
+- [Walkable greybox of Luke's map](issues/03-walkable-greybox-of-lukes-map.md) — Small island, about 1 km long; sea crossing two thirds of the drawn distance; Outpost bunkers on a 10 to 15 m west-facing cliff; runs smoothly on an iPad and a laptop.
 
 ## Not yet specified
 
-- **Staged build tickets:** the slices of the real build, once the greybox is settled.
+- **Later build stages:** the slices of the real build after [Build the final island](issues/11-build-the-final-island.md).
 - **Set dressing:** the contents of the Airfield, Outpost, Jetties and Hill, including the Wrecks and machine guns.
+- **Mine layout:** the layout inside the Diamond Mine; see [The Diamond Mine](issues/09-diamond-mine.md).
 - **Sound:** effects, ambience and music, within the single-file size limit.
 - **Saving:** exactly what is stored, and how a player restarts.
 - **Final testing:** a full playthrough on each kind of device.

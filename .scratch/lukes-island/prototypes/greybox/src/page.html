@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en-NZ"><head><meta charset="utf-8">
+<title>Island greybox</title>
+<meta name="claude:search" content="A rough first-person 3D walk-around of two untextured islands, used to test game map size. Pick an island size and sea distance, walk, run or raft between places, read trip times, and run a frame-rate test from the Mountain. A greybox or blockout level prototype.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:#bfd6de;color:#202a28;font:16px/1.45 "Avenir Next","Segoe UI",system-ui,sans-serif;color-scheme:light;-webkit-user-select:none;user-select:none}
+#view{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+button{font:inherit;color:inherit;min-height:44px;border:0;border-radius:6px;background:#dfe5d2;padding:8px 14px;cursor:pointer}
+button:focus-visible,input:focus-visible+span{outline:3px solid #b3261e;outline-offset:2px}
+#hud>*{position:fixed}
+#read{left:calc(10px + env(safe-area-inset-left));top:calc(10px + env(safe-area-inset-top));background:#f6f1dfe0;padding:7px 12px;border-radius:6px;pointer-events:none;max-width:62vw}
+#read b{font-size:18px}#timer{font-variant-numeric:tabular-nums;margin-left:8px}#fps,#last{font-size:13px;font-variant-numeric:tabular-nums}
+#tools{right:calc(10px + env(safe-area-inset-right));top:calc(10px + env(safe-area-inset-top));display:flex;gap:8px}
+#pad{display:none;right:calc(18px + env(safe-area-inset-right));bottom:calc(22px + env(safe-area-inset-bottom));gap:12px}.touch #pad{display:flex}
+#pad button{width:72px;height:72px;border-radius:50%;background:#f6f1dfcc;touch-action:none}#pad [aria-pressed=true]{background:#b3261e;color:#fff}
+#stick{width:120px;height:120px;margin:-60px;border-radius:50%;background:#ffffff40;border:2px solid #fff9;pointer-events:none}#stick i{position:absolute;inset:34px;border-radius:50%;background:#fffc}
+#map{right:calc(10px + env(safe-area-inset-right));top:calc(64px + env(safe-area-inset-top));max-height:calc(100% - 80px);width:auto;border-radius:4px;pointer-events:none}
+.touch #map{left:50%;right:auto;transform:translateX(-50%);top:10px;max-height:calc(100% - 20px)}
+#menu{position:fixed;inset:0;overflow-y:auto;background:#f6f1df;padding:calc(20px + env(safe-area-inset-top)) calc(20px + env(safe-area-inset-right)) calc(32px + env(safe-area-inset-bottom)) calc(20px + env(safe-area-inset-left))}
+#menu>div{max-width:900px;margin:auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:22px 44px}
+header{grid-column:1/-1}h1{font-size:34px;line-height:1.05;margin:0 0 8px}h2{font-size:18px;margin:0 0 6px}p{margin:6px 0;max-width:62ch}
+#play{background:#b3261e;color:#fff;font-size:20px;font-weight:600;padding:12px 30px;margin-top:6px}
+fieldset{border:0;padding:0;margin:0 0 14px;min-width:0}legend{font-weight:600;padding:0 0 5px}
+.seg{display:flex}.seg label{flex:1}.seg input{position:absolute;opacity:0}.seg span{display:grid;place-items:center;min-height:44px;background:#dfe5d2;border-right:2px solid #f6f1df;text-align:center;font-size:15px;padding:4px;cursor:pointer}.seg input:checked+span{background:#2f5d5a;color:#fff}
+#go{display:flex;flex-wrap:wrap;gap:7px}table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}th{text-align:left;font-weight:400}td,thead th{text-align:right;padding:4px 0 4px 8px}thead th:first-child{text-align:left}
+pre{white-space:pre-wrap;font:14px/1.5 ui-monospace,Consolas,monospace;background:#e9e2c8;padding:10px;border-radius:6px;margin:6px 0;-webkit-user-select:text;user-select:text}
+</style></head><body>
+<canvas id="view" aria-label="First-person view of the islands"></canvas>
+<div id="hud" hidden>
+  <div id="read"><b id="place"></b><span id="timer"></span><div id="last"></div><div id="fps"></div></div>
+  <div id="tools"><button id="mapbtn" type="button">Map</button><button id="open" type="button">Menu</button></div>
+  <canvas id="map" hidden></canvas>
+  <div id="stick" hidden><i></i></div>
+  <div id="pad"><button id="run" type="button" aria-pressed="false">Run</button><button id="jump" type="button">Jump</button></div>
+</div>
+<div id="menu"><div>
+<header><h1>Island greybox</h1><p>A rough, untextured test of the map. Does it feel right to walk around, and is it the right size? Walk into the sea to launch the Life Raft.</p>
+<p><b>Keyboard:</b> WASD to move, mouse to look, Shift to run, Space to jump, M for the map, Esc to free the mouse.<br><b>Touch:</b> left thumb moves, right thumb looks. Turn your device sideways.</p>
+<button id="play" type="button">Play</button></header>
+<section>
+<fieldset data-opt="size"><legend>Island size</legend><div class="seg"><label><input type="radio" name="size" value="small"><span>Small</span></label><label><input type="radio" name="size" value="medium" checked><span>Medium</span></label><label><input type="radio" name="size" value="large"><span>Large</span></label></div></fieldset>
+<fieldset data-opt="gap"><legend>Distance to the Home Island</legend><div class="seg"><label><input type="radio" name="gap" value="near" checked><span>As drawn</span></label><label><input type="radio" name="gap" value="mid"><span>Further</span></label><label><input type="radio" name="gap" value="far"><span>Furthest</span></label></div></fieldset>
+<fieldset data-opt="crossing"><legend>Cross the sea by</legend><div class="seg"><label><input type="radio" name="crossing" value="raft" checked><span>Life Raft</span></label><label><input type="radio" name="crossing" value="boat"><span>Boat</span></label></div></fieldset>
+<fieldset data-opt="load"><legend>Scenery (how hard the device works)</legend><div class="seg"><label><input type="radio" name="load" value="bare"><span>Bare</span></label><label><input type="radio" name="load" value="game" checked><span>Like the game</span></label><label><input type="radio" name="load" value="heavy"><span>Heavy</span></label></div></fieldset>
+</section>
+<section><h2>Go to</h2><div id="go"></div>
+<h2 style="margin-top:18px">Mountain view test</h2><p>Turns once on the summit for 24 seconds and measures the frame rate.</p><button id="test" type="button">Run the test</button>
+<div id="resultbox" hidden><pre id="result"></pre><button id="copy" type="button">Copy result</button></div></section>
+<section><h2>Travel times at this size</h2><table><thead><tr><th>Trip<th>Distance<th>Walk<th>Run</thead><tbody id="table"></tbody></table><p id="sea"></p><p id="est"></p></section>
+<section><h2>Your trips</h2><pre id="trips">Walk between two places to time a trip.</pre></section>
+</div></div>
+<script type="module">/*BUNDLE*/</script>
+</body></html>
