@@ -2,21 +2,41 @@
 import * as THREE from 'three';
 import { FALLS } from '../world/layout.js';
 import { X, Z } from '../world/world.js';
+import { GOLDEN, NOISE } from './golden.js';
 
-export function makeSea(sky) {
+// How deep the sea is everywhere round both islands, as a picture the shader can read. It gives the shallows and foam.
+const SIZE = 512, STEP = 2.1, X0 = -400, Z0 = -525;
+function depthPicture(w) {
+  const d = new Uint16Array(SIZE * SIZE);
+  for (let j = 0; j < SIZE; j++) for (let i = 0; i < SIZE; i++) d[j * SIZE + i] = THREE.DataUtils.toHalfFloat(Math.max(-9, Math.min(4, w.ground(X0 + (i + 0.5) * STEP, Z0 + (j + 0.5) * STEP))));
+  const t = new THREE.DataTexture(d, SIZE, SIZE, THREE.RedFormat, THREE.HalfFloatType); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true;
+  return t;
+}
+export function makeSea(w) {
+  const uniforms = { t: { value: 0 }, floor_: { value: depthPicture(w) }, sun: { value: GOLDEN.sunDir }, far: { value: new THREE.Vector2(...GOLDEN.fog) }, sky: { value: new THREE.Color(GOLDEN.horizon) } };
+  for (const k in GOLDEN.sea) uniforms[k] = { value: new THREE.Color(GOLDEN.sea[k]) };
   const sea = new THREE.Mesh(new THREE.PlaneGeometry(9000, 9000).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({
-    transparent: true, uniforms: { t: { value: 0 }, sky: { value: new THREE.Color(sky) }, far: { value: 3200 } },
+    transparent: true, uniforms,
     vertexShader: 'varying vec3 w;void main(){w=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}',
-    fragmentShader: `uniform float t,far;uniform vec3 sky;varying vec3 w;
-    float n(vec2 p){return sin(p.x+t)*sin(p.y*1.3-t*.7)+.5*sin(p.x*2.1-p.y*1.7+t*1.3)+.25*sin(p.x*4.3+p.y*3.9-t*2.);}
-    void main(){vec3 v=cameraPosition-w;float d=length(v);v/=d;float k=1./(1.+d*.012);vec2 p=w.xz*.35;
-    vec3 N=normalize(vec3((n(p+vec2(.1,0.))-n(p))*k*1.4,1.,(n(p+vec2(0.,.1))-n(p))*k*1.4));
-    float f=pow(1.-max(dot(N,v),0.),4.);vec3 c=mix(vec3(.05,.27,.34),sky,clamp(f,0.,.85));
-    c+=pow(max(dot(reflect(-v,N),normalize(vec3(-.5,.75,.35))),0.),90.)*.6;
-    gl_FragColor=vec4(mix(c,sky,smoothstep(400.,far,d)),mix(.82,1.,f));
+    fragmentShader: `precision highp float;uniform float t;uniform vec2 far;uniform sampler2D floor_;uniform vec3 sun,shallow,middle,deep,sky;varying vec3 w;${NOISE}
+    float depth(vec2 p){vec2 q=(p-vec2(${X0}.,${Z0}.))/${(SIZE * STEP).toFixed(1)};vec2 o=step(abs(q-.5),vec2(.499));return -mix(-9.,texture2D(floor_,q).r,o.x*o.y);}
+    float ripple(vec2 q){return vn(q+vec2(t*.35,t*.2))+vn(q*2.1-vec2(t*.4,t*.55)+9.)*.5+vn(q*4.7+vec2(-t*.7,t*.5))*.22;}
+    void main(){vec3 v=cameraPosition-w;float dist=length(v),here=depth(w.xz),k=1./(1.+dist*.018),e=.12;v/=dist;vec2 p=w.xz*.55;
+    float r=ripple(p);vec2 g=vec2(ripple(p+vec2(e,0.))-r,ripple(p+vec2(0.,e))-r)/e;vec3 N=normalize(vec3(-g.x*.2*k,1.,-g.y*.2*k));
+    float d=max(here,0.),fr=pow(1.-max(dot(N,v),0.),3.6);
+    vec3 col=mix(shallow,middle,smoothstep(0.,1.9,d));col=mix(col,deep,smoothstep(1.4,8.,d));
+    col=mix(col,mix(sky,vec3(.62,.74,.8),.45),clamp(fr*.9,0.,.72));
+    col+=vec3(1.,.82,.55)*pow(max(dot(reflect(-v,N),sun),0.),140.)*1.3;
+    // Foam slides up and down the sand, with a thinner line behind it.
+    float lap=.16+.12*sin(t*.55+vn(w.xz*.12)*5.),n=vn(w.xz*1.6+t*.1)*.6+vn(w.xz*4.2-t*.15)*.4;
+    float foam=smoothstep(lap+.1,lap-.08,here+(n-.5)*.2)*.9;foam+=smoothstep(.16,0.,abs(here-lap*2.2-.35))*smoothstep(.5,.75,n)*.55;
+    // Clear by how much water the line of sight passes through, so low angles never show the edge of the sea floor.
+    float alpha=mix(.22,1.,1.-exp(-d/max(v.y,.03)*.5)),haze=smoothstep(far.x,far.y,dist);
+    col=mix(col,vec3(1.,.97,.91),clamp(foam,0.,1.));alpha=max(alpha,foam);
+    gl_FragColor=vec4(mix(col,sky,haze),max(alpha,haze));
     #include <colorspace_fragment>
     }` }));
-  sea.renderOrder = 1;
+  sea.renderOrder = 1; sea.frustumCulled = false;
   return sea;
 }
 
@@ -48,14 +68,14 @@ export function makeFalls(w) {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('foam', new THREE.Float32BufferAttribute(foam, 1)); g.setIndex(idx);
   const m = new THREE.Mesh(g, new THREE.ShaderMaterial({
-    side: THREE.DoubleSide, transparent: true, uniforms: { t: { value: 0 }, sky: { value: new THREE.Color(0xc4dde4) } },
+    side: THREE.DoubleSide, transparent: true, uniforms: { t: { value: 0 }, sky: { value: new THREE.Color(GOLDEN.horizon) } },
     vertexShader: 'attribute float foam;varying vec2 u;varying float k,d;void main(){u=uv;k=foam;vec4 v=modelViewMatrix*vec4(position,1.);d=-v.z;gl_Position=projectionMatrix*v;}',
     fragmentShader: `uniform float t;uniform vec3 sky;varying vec2 u;varying float k,d;
     float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);}
     float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
     void main(){float s=mix(1.2,9.,k);float a=n(vec2(u.x*1.6,u.y*.35-t*s*.35)),b=n(vec2(u.x*4.,u.y*.8-t*s*.8));
-    float w=smoothstep(.95-k*.85,1.15-k*.6,a*.65+b*.45);vec3 c=mix(vec3(.12,.40,.45),vec3(.95,.98,1.),w);
-    gl_FragColor=vec4(mix(c,sky,smoothstep(400.,3200.,d)),mix(.8,.97,w));
+    float w=smoothstep(.95-k*.85,1.15-k*.6,a*.65+b*.45);vec3 c=mix(vec3(.12,.40,.45),vec3(1.,.97,.91),w);
+    gl_FragColor=vec4(mix(c,sky,smoothstep(${GOLDEN.fog.map(v => v.toFixed(1))},d)),mix(.8,.97,w));
     #include <colorspace_fragment>
     }` }));
   m.renderOrder = 2;

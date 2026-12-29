@@ -3,29 +3,25 @@ import { buildWorld, X, Z } from './world/world.js';
 import { PLACES, HOME_OFFSET } from './world/layout.js';
 import { newPlayer, place, rescue, step } from './player.js';
 import { addLand } from './render/land.js';
-import { addScenery } from './render/scenery.js';
+import { addScenery, placeTrees } from './render/scenery.js';
+import { addLight, makeSky } from './render/sky.js';
 import { makeFalls, makeSea } from './render/water.js';
 import { makeInput, touch } from './input.js';
 import { makeReview } from './review.js';
 
 const $ = id => document.getElementById(id);
-const SKY = 0xc9dfe6;
 const options = { heavy: new URLSearchParams(location.search).has('heavy') };
 
-const renderer = new THREE.WebGLRenderer({ canvas: $('view'), antialias: !touch, powerPreference: 'high-performance' });
+const renderer = new THREE.WebGLRenderer({ canvas: $('view'), antialias: true, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(devicePixelRatio, touch ? 1.5 : 2));
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
 renderer.info.autoReset = false; // so the shadow pass is counted too
-const scene = new THREE.Scene(); scene.background = new THREE.Color(SKY); scene.fog = new THREE.Fog(SKY, 400, 3200);
+const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(70, 1, 0.2, 3600); camera.rotation.order = 'YXZ';
-scene.add(new THREE.HemisphereLight(0xe6f1ff, 0x8d8162, 1.6));
-const sun = new THREE.DirectionalLight(0xffecc8, 2.6); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024);
-Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 220 }); sun.shadow.normalBias = 0.5;
-scene.add(sun, sun.target);
 
-const w = buildWorld(), sea = makeSea(SKY), falls = makeFalls(w);
-addLand(scene, w.main, false, w.waters); addLand(scene, w.home, true); scene.add(sea, falls);
-addScenery(scene, w, ...(options.heavy ? [6500, 1600] : []));
+const w = buildWorld(), trees = placeTrees(w, options.heavy ? 6500 : 2300), sky = makeSky(), sea = makeSea(w), falls = makeFalls(w), moveLight = addLight(scene);
+addLand(scene, w, trees); scene.add(sky, sea, falls);
+const scenery = addScenery(scene, w, trees, options.heavy ? 1600 : 700);
 
 const player = newPlayer(0, 0), view = { yaw: 0, pitch: 0 }, canvas = $('view');
 const input = makeInput(canvas, view);
@@ -55,8 +51,8 @@ function frame(now) {
   const target = player.y + (player.mode === 'swim' ? 1.25 : player.mode === 'afloat' ? 2.1 : 1.65);
   eye += (target - eye) * Math.min(1, dt * 14); if (Math.abs(target - eye) > 4) eye = target;
   camera.position.set(player.x, eye, player.z); camera.rotation.set(view.pitch, view.yaw, 0);
-  sea.position.set(player.x, 0, player.z); sea.material.uniforms.t.value = falls.material.uniforms.t.value = now / 1000 % 3600;
-  sun.target.position.set(player.x, player.y, player.z); sun.position.set(player.x - 50, player.y + 80, player.z + 35);
+  const time = now / 1000 % 3600; for (const m of [sky, sea, falls]) m.material.uniforms.t.value = time;
+  sky.position.copy(camera.position); sea.position.set(player.x, 0, player.z); moveLight(player); scenery.update(camera, player, time, dt);
   renderer.info.reset(); renderer.render(scene, camera);
   const info = renderer.info.render; review.after(info);
   frames++; worst = Math.max(worst, ms);
@@ -67,4 +63,4 @@ function frame(now) {
 }
 document.body.classList.toggle('touch', touch);
 review.go('Plane'); requestAnimationFrame(frame);
-window.island = { w, player, view, review, menu, goTo, info: renderer.info, camera, places: PLACES, X, Z, HOME_OFFSET, scene, THREE, input };
+window.island = { w, player, view, review, menu, goTo, info: renderer.info, camera, places: PLACES, X, Z, HOME_OFFSET, scene, THREE, input, scenery };

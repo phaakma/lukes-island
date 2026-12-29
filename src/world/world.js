@@ -5,7 +5,7 @@ import * as L from './layout.js';
 import { CELL, makeHome, makeMainland, STREAM, TRACE } from './terrain.js';
 
 export const X = x => x - 500, Z = y => y - 650, U = wx => wx + 500, V = wz => wz + 650;
-const ROCK = 0x8d877c, WALL = 0xa39a86, CONCRETE = 0xa9a698, OLIVE = 0x5f6b45, TIMBER = 0x9c7b52, POST = 0x7a6040;
+const ROCK = 0x917d6c, WALL = 0xa39a86, CONCRETE = 0xa9a698, OLIVE = 0x5f6b45, TIMBER = 0x9c7b52, POST = 0x7a6040;
 
 export function buildWorld() {
   const main = makeMainland(), home = makeHome();
@@ -68,12 +68,11 @@ export function buildWorld() {
     wall(-(door + side) / 2, -d / 2, side, t); wall((door + side) / 2, -d / 2, side, t); wall(0, -d / 2, door, t, lintel, h - lintel);
     box(cx, base + h + 0.15, cz, w + 0.8, 0.3, d + 0.8, rot, 0x7d6a58, { solid: false });
   }
-  function aircraft(x, y, rot, col = 0x8c8f86, seaplane = false) {
+  function aircraft(x, y, rot, col = 0x8c8f86) { // stand-in for a Wreck
     const cx = X(x), cz = Z(y), base = Math.max(ground(cx, cz), -0.3), at = turned(cx, cz, rot);
     const part = (dx, dy, dz, w, h, d, solid = true) => { const [a, b] = at(dx, dz); box(a, base + dy, b, w, h, d, rot, col, { solid }); };
     part(0, 1.6, 0, 1.5, 1.6, 9); part(3.4, 1.7, -1, 5.4, 0.25, 2, false); part(-2.2, 0.6, -1, 3, 0.25, 2, false);
     part(0, 2.8, 4, 0.2, 1.6, 1.2, false); part(0, 2, 4, 4, 0.2, 1.1, false);
-    if (seaplane) { part(-1.3, 0.3, 0, 0.7, 0.6, 7, false); part(1.3, 0.3, 0, 0.7, 0.6, 7, false); }
   }
   function bunker(x, y) { // looks west through a slit; the way in is on the east side
     const f = ground(X(x), Z(y)), W = 3, D = 2.6, t = 0.5, H = 2.4;
@@ -107,7 +106,10 @@ export function buildWorld() {
     for (const t of [0.3, 0.42, 0.58, 0.7]) box(X(lerp(a[0], b[0], t)), top / 2 - 2, Z(lerp(a[1], b[1], t)), 3, top + 3, 0.7, Math.atan2(b[0] - a[0], b[1] - a[1]), POST, { solid: false }); }
 
   // ---- Hill, lower Mountain and Home Island ----
-  aircraft(396, 1066, 1.1); aircraft(424, 388, 2.6); aircraft(...L.PLANE, 1.2, 0xd9a441, true);
+  aircraft(396, 1066, 1.1); aircraft(424, 388, 2.6);
+  // The Plane has its own model, so only its body and floats are needed here, to walk into.
+  const plane = { x: X(L.PLANE[0]), z: Z(L.PLANE[1]), yaw: Math.atan2(0.2, -0.98) };
+  solids.push({ cx: plane.x, cy: 1.6, cz: plane.z, w: 3.4, h: 3, d: 6.4, rot: plane.yaw });
   { const [x, y] = L.homeAt(806, 246), cx = X(x), cz = Z(y), f = ground(cx, cz);
     box(cx, f + 0.5, cz, 1.4, 1, 1, 0.3, OLIVE); box(cx - 3.4, f + 0.9, cz - 2.2, 3, 2.4, 2.4, 0.5, ROCK, { rock: true }); box(cx + 1, f + 0.8, cz - 3.4, 2.6, 2, 2, 0.9, ROCK, { rock: true }); }
 
@@ -127,14 +129,14 @@ export function buildWorld() {
   block(G.east, 410, 280, 288, G.top - 20, G.top + 0.06, ROCK, { ...rock, deck: true, bit: 'gap' });
   block(391, G.west, 280, 288, G.top - 20, G.top + 0.06, ROCK, { ...rock, deck: true, bit: 'gap' });
   block(E.west - 0.6, 391.6, 275, E.y, 44, 76, ROCK, rock);
-  block(E.west - 3.5, E.east + 0.2, E.y, E.y + E.width, E.top - 0.7, E.top + 0.04, 0x9b9486, { deck: true, bit: 'ledge', solid: false });
+  block(E.west - 3.5, E.east + 0.2, E.y, E.y + E.width, E.top - 0.7, E.top + 0.04, 0xa28f7c, { deck: true, bit: 'ledge', solid: false });
 
   // ---- Waterfall: a rock lip carries the stream out past the face, with a ledge and a shallow alcove behind it ----
   block(F.x - 9, A.x0, F.face - 2.4, F.face, 50, F.top + 1, ROCK, rock); block(A.x1, F.x + 14, F.face - 2.4, F.face, 50, F.top + 1, ROCK, rock);
   block(A.x0 - 0.3, A.x1 + 0.3, F.face - 2.4, F.face, A.floor + A.height, F.top - 0.9, ROCK, rock);
   block(F.x - 7, F.x + 7, F.face - 3, F.lip, F.top - 3, F.top - 0.45, ROCK, rock);
   for (const s of [-1, 1]) block(F.x + s * 5.6 - 1.4, F.x + s * 5.6 + 1.4, F.face - 3, F.lip + 0.3, F.top - 3, F.top + 1, ROCK, rock);
-  block(F.x - 7, 366, F.face - 0.1, F.face + 2.1, F.ledge - 2.6, F.ledge + 0.03, 0x9b9486, { deck: true, solid: false });
+  block(F.x - 7, 366, F.face - 0.1, F.face + 2.1, F.ledge - 2.6, F.ledge + 0.03, 0xa28f7c, { deck: true, solid: false });
   { const dim = 0x5d584f, side = { solid: true };
     block(A.x0 - 1, A.x0, A.y0, F.face - 0.2, A.floor - 1, A.floor + A.height, dim, side); block(A.x1, A.x1 + 1, A.y0, F.face - 0.2, A.floor - 1, A.floor + A.height, dim, side);
     block(A.x0 - 1, A.x1 + 1, A.y0 - 1, A.y0, A.floor - 1, A.floor + A.height, dim, side);
@@ -164,5 +166,5 @@ export function buildWorld() {
     return out;
   }
   const stream = STREAM.map(([x, y, level, half]) => [X(x), level + 0.12, Z(y), half]);
-  return { main, home, sample, ground, surface, safeGround, waterLevel, boxes, solids, decks, waters, ladder, bits, stream, scatter };
+  return { main, home, sample, ground, surface, safeGround, waterLevel, boxes, solids, decks, waters, plane, ladder, bits, stream, scatter };
 }

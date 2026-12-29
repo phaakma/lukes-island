@@ -35,7 +35,9 @@ export const ALCOVE = { x0: 348.4, x1: 351.6, y0: 234, y1: 243.2, floor: FALLS.l
 // ---- everything else ----
 export const RUNWAY = [[643, 645], [826, 640]];
 export const BRIDGE = [[497, 791], [561, 779]];
-export const PLANE = homeAt(698, 214);
+export const PLANE = homeAt(692.5, 214); // at the water's edge, nose to the south
+export const BEACH_TREES = [[716, 192, 1.25], [721, 199, 0.95], [713, 185, 1], [724, 190, 1.35], [719, 232, 1.2], [725, 226, 1], [727, 236, 1.4], [715, 243, 0.9], [730, 212, 1.1]]; // x, y before homeAt, size
+export const BEACH_ROCKS = [[695, 236, 1.5], [692, 239, 0.9], [697, 240, 0.7], [690, 196, 1.2], [687, 193, 0.7], [709, 203, 0.45], [702, 229, 0.4]];
 export const PATHS = {
   bayBridge: [[566, 646], [590, 690], [592, 745], [566, 778]],
   bridge: [[566, 778], [492, 792]],

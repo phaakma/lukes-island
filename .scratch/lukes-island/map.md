@@ -38,14 +38,15 @@ Settled while charting:
 - [Walkable greybox of Luke's map](issues/03-walkable-greybox-of-lukes-map.md) — Small island, about 1 km long; sea crossing two thirds of the drawn distance; Outpost bunkers on a 10 to 15 m west-facing cliff; runs smoothly on an iPad and a laptop.
 - [Story, clues and Luke's Map](issues/10-story-and-lukes-map.md) — the player is Luke, in the 1950s; Private Finch drew the army-style map and wrote the poem; the Parts List is Luke's own, shown at the start; all key wording is agreed.
 - [Build the final island](issues/11-build-the-final-island.md) — the real terrain is built and approved: 12 m Outpost cliff, waterfall on the south-west of the Mountain, with the ladder, gap and narrow ledge on the way.
+- [Look of the island](issues/05-look-of-the-island.md) — Golden: smooth shapes, warm light and soft foam; always sunny until the ending's sunset; released to beta testers without full phone testing.
 
 ## Not yet specified
 
-- **Later build stages:** the slices of the real build after [Build the final island](issues/11-build-the-final-island.md).
+- **Later build stages:** the slices of the real build after [Build the final island](issues/11-build-the-final-island.md), starting from the Golden look, which is [in the game](issues/05-look-of-the-island.md#build-record).
 - **Set dressing:** the contents of the Airfield, Outpost, Jetties and Hill, including the Wrecks and machine guns.
 - **Mine layout:** the layout inside the Diamond Mine; see [The Diamond Mine](issues/09-diamond-mine.md).
 - **Sound:** effects, ambience and music, within the single-file size limit.
 - **Saving:** exactly what is stored, and how a player restarts. "Keep exploring" after the ending must return to just before take-off.
-- **Final testing:** a full playthrough on each kind of device.
+- **Final testing:** a full playthrough on each kind of device. Phones are covered by beta testers after release, not before.
 
 ## Out of scope
