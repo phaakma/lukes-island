@@ -37,8 +37,12 @@ The optional hidden mine behind a waterfall near the top of the Mountain, dug by
 
 ### Things
 
+**Luke**:
+The pilot, and the character the player plays.
+_Avoid_: The pilot with no name
+
 **Plane**:
-The player's own damaged wartime seaplane, which has pontoons.
+Luke's own damaged wartime seaplane, which has pontoons.
 _Avoid_: Using "the plane" for the wrecks at the Airfield
 
 **Wreck**:
@@ -65,8 +69,12 @@ _Avoid_: Part (on its own)
 The key that starts the Boat, left in one of the Outpost buildings.
 
 **Luke's Map**:
-The hand-drawn map of both islands, found in a washed-up crate on the Home Island.
+The old map of both islands, drawn by a soldier and found in a washed-up crate on the Home Island. It shows only what the soldiers knew: not the Plane, any Plane Part or the Diamond Mine.
 _Avoid_: The map (on its own)
+
+**Parts List**:
+Luke's own list of the five missing Plane Parts, made when he looks over the Plane after the crash.
+_Avoid_: Putting it on Luke's Map
 
 **Journal**:
 The player's notebook of current goals and discovered clues.

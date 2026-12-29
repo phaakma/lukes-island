@@ -27,7 +27,7 @@ Settled while charting:
 - First crossing by Life Raft. The Boat needs three Boat Parts; the Boat Key is in an Outpost building.
 - Small Plane Parts are carried by hand; the engine and left wing need the Jeep to reach the Jetties, then the Boat.
 - Simple, forgiving flying. A crash returns the player to the water by the Home Island with the Plane still repaired.
-- Guidance is the Journal plus Luke's map redrawn in his style. No arrows pointing to answers.
+- Guidance is the Journal plus Luke's Map, restyled as a soldier's army map; see [Story, clues and Luke's Map](issues/10-story-and-lukes-map.md). No arrows pointing to answers.
 - Diamond clues: one or two diamonds in the Hangars, and a soldier's cryptic poem hidden at the Outpost.
 
 ## Decisions so far
@@ -36,6 +36,7 @@ Settled while charting:
 - [Quest chain and item locations](issues/02-quest-chain-and-item-locations.md) — every item placed; battery starts the Jeep, planks fix the Bridge, about three Boat trips; Luke's Map is in a crate on the Home Island.
 - [The Diamond Mine](issues/09-diamond-mine.md) — an 1800s mine found later by soldiers; easy climb, ledge behind the waterfall, ore-cart puzzle, unlimited diamonds; they change only the ending, which shows Luke's Airline.
 - [Walkable greybox of Luke's map](issues/03-walkable-greybox-of-lukes-map.md) — Small island, about 1 km long; sea crossing two thirds of the drawn distance; Outpost bunkers on a 10 to 15 m west-facing cliff; runs smoothly on an iPad and a laptop.
+- [Story, clues and Luke's Map](issues/10-story-and-lukes-map.md) — the player is Luke, in the 1950s; Private Finch drew the army-style map and wrote the poem; the Parts List is Luke's own, shown at the start; all key wording is agreed.
 
 ## Not yet specified
 
@@ -43,7 +44,7 @@ Settled while charting:
 - **Set dressing:** the contents of the Airfield, Outpost, Jetties and Hill, including the Wrecks and machine guns.
 - **Mine layout:** the layout inside the Diamond Mine; see [The Diamond Mine](issues/09-diamond-mine.md).
 - **Sound:** effects, ambience and music, within the single-file size limit.
-- **Saving:** exactly what is stored, and how a player restarts.
+- **Saving:** exactly what is stored, and how a player restarts. "Keep exploring" after the ending must return to just before take-off.
 - **Final testing:** a full playthrough on each kind of device.
 
 ## Out of scope

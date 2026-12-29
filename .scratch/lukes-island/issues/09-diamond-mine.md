@@ -52,7 +52,7 @@ The diamonds change only the ending. They give no advantage on the island.
 ### Assumptions, not discussed
 
 - "Riviera planes" means luxury passenger flying boats of about the 1930s.
-- The airline being Luke's means the player is Luke. To be confirmed in [Story, clues and Luke's Map](10-story-and-lukes-map.md).
+- The airline being Luke's means the player is Luke. Confirmed in [Story, clues and Luke's Map](10-story-and-lukes-map.md).
 - The adventure bits are all above the Wreck that holds the propeller, so nobody has to carry a Plane Part over them.
 
 ### What this asks of other work
