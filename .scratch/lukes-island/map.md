@@ -10,7 +10,8 @@ A finished, playable first-person three.js game, delivered as one self-contained
 
 - **This effort includes execution.** It overrides wayfinder's planning-only default: building the game is part of the map. Build in stages, with the main story playable before the Diamond Mine is added.
 - **Tracker:** local Markdown. Tickets are in `issues/`, with `Type:`, `Status:` and `Blocked by:` lines. Resolve by adding an `## Answer`, setting `Status: resolved`, and adding a line to Decisions so far.
-- **Source material:** [Luke's map](../../docs/pictures/20261230_094754.png). Vocabulary: [CONTEXT.md](../../CONTEXT.md).
+- **Source material:** [Luke's Map, redrawn](../../docs/pictures/lukes-map.svg), traced from Luke's original drawing; use its coordinates for the island layout. Vocabulary: [CONTEXT.md](CONTEXT.md), kept here and not at the repo root because it contains spoilers.
+- **Public repo rules:** these planning files may be public, but keep spoilers inside `.scratch/`. The main README must contain no spoilers and must not point to them. Never commit original camera photos, which can carry location data. Commit with the repo's GitHub noreply email.
 - **Skills:** grilling and domain-modeling for grilling tickets; prototype for prototype tickets.
 - **People:** Paul and Luke answer together. Keep questions short, concrete and jargon-free.
 

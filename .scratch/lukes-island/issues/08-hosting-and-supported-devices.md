@@ -14,6 +14,6 @@ How is the game delivered from its host, and which phones and tablets must it ru
 
 - **Delivery:** accept a proposed rewording? "One self-contained HTML game file. Desktop players can open it directly. Phones and tablets use a hosted copy, with a small service worker file beside it for offline play."
 - **Offline on touch devices:** is it needed at all? If not, the second file is unnecessary.
-- **Publishing:** how the built file reaches GitHub Pages, and what stays out of the public repo (spoilers in the tickets, photo metadata, work email in commits).
+- **Publishing:** how the built file reaches GitHub Pages. What may be public is settled in the map's Notes.
 - **Devices:** which exact phones and tablets will Paul and Luke test on?
 - **Saves:** is a copy-and-paste save code worth having as a backup?
