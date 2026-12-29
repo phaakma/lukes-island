@@ -1,0 +1,55 @@
+// Where everything is. Map coordinates come from docs/pictures/lukes-map.svg: x = east, y = south,
+// and one map unit is one metre. A third number on a path point is its height above the sea.
+
+// The Home Island is moved towards the Mainland, so the crossing is two thirds of the drawn distance.
+export const HOME_OFFSET = [0.41 * -124, -0.912 * -124];
+export const homeAt = (x, y) => [x + HOME_OFFSET[0], y + HOME_OFFSET[1]];
+
+// ---- Outpost: a plateau ending in a cliff that faces west, out to sea ----
+export const CLIFF = 12;
+export const BUNKERS = [[244, 846], [243, 896]];
+export const OUTPOST_ROAD = [[492, 792, 3.2], [460, 812, 5.2], [432, 832, 7.7], [404, 856, 10.6], [380, 867, 12.7], [350, 872, 13]];
+export const CLIFF_PATH = [[350, 872, 13], [300, 874, 12.5], [254, 872, CLIFF]];
+
+// ---- Hill ----
+export const HILLTOP = 28;
+export const HILL_ROAD = [[350, 872, 13], [362, 912, 12.6], [378, 946, 9.4], [374, 985, 6], [338, 1040, 8], [352, 1092, 13],
+  [410, 1112, 18], [455, 1080, 23], [440, 1050, 26], [405, 1064, HILLTOP]];
+
+// ---- Mountain ----
+export const SUMMIT = [385, 212];
+export const PEAK = 105;
+export const LADDER = { x: 430, y: 308.4, bottom: 45, top: 50.5 };
+export const TRAIL_LOW = [[440, 470, 3.5], [438, 405, 6], [458, 350, 26], [418, 320, 43.5], [430, 312, LADDER.bottom]];
+export const TRAIL_HIGH = [[430, 299, LADDER.top], [446, 291, 57.5], [456, 283, 61], [451, 273, 63.5], [436, 272, 68], [414, 262, 80], [418, 232, 94], [...SUMMIT, PEAK]];
+
+// The side path from the trail to the waterfall runs along one grid row, so its rock faces line up.
+export const GAP = { y: 284, west: 398.75, east: 401.25, top: 64 };           // 2.5 m to jump
+export const LEDGE = { y: 282, west: 374, east: 391, top: 63.6, width: 0.9 };  // edge along, facing the rock
+export const SIDE_PATH_EAST = [[436, 272, 68], [422, 283, 65], [408, 284, GAP.top]];
+export const SIDE_PATH_WEST = [[368, 284, LEDGE.top], [368, 262, 60], [367, 247, 60]];
+export const FALLS = { x: 350, face: 243, lip: 247, top: 74, ledge: 60 };
+export const POOL = { x: 346, y: 256, r: 13, level: 56, floor: 53 };
+export const ALCOVE = { x0: 348.4, x1: 351.6, y0: 234, y1: 243.2, floor: FALLS.ledge, height: 2.9 };
+
+// ---- everything else ----
+export const RUNWAY = [[643, 645], [826, 640]];
+export const BRIDGE = [[497, 791], [561, 779]];
+export const PLANE = homeAt(698, 214);
+export const PATHS = {
+  bayBridge: [[566, 646], [590, 690], [592, 745], [566, 778]],
+  bridge: [[566, 778], [492, 792]],
+  bridgeOutpost: OUTPOST_ROAD,
+  outpostCliff: CLIFF_PATH,
+  outpostHill: HILL_ROAD,
+  bayHangars: [[566, 646], [610, 690], [690, 726]],
+  hangarsBridge: [[690, 726], [630, 735], [592, 770], [566, 778]],
+  bayWreck: [[566, 646], [500, 625], [470, 540], [440, 470], [436, 420], [434, 390]],
+  trailLow: TRAIL_LOW, trailHigh: TRAIL_HIGH, sideEast: SIDE_PATH_EAST, sideWest: SIDE_PATH_WEST,
+  jettyBay: [[588, 597], [574, 630], [566, 646]],
+};
+export const PLACES = {
+  Plane: homeAt(708, 208), Crate: homeAt(802, 240), Bay: [566, 646], Jetties: [588, 597], Runway: [735, 643], Hangars: [690, 726],
+  Bridge: [485, 793], Outpost: [350, 872], Bunkers: [254, 872], Hill: [410, 1060], 'Mountain Wreck': [434, 390],
+  Ladder: [429, 314], 'Rock gap': [411, 284], 'Narrow ledge': [394, 283.5], Waterfall: [367, 254], 'Behind the waterfall': [353, 244.2], Mountain: SUMMIT,
+};

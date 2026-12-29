@@ -37,6 +37,7 @@ Settled while charting:
 - [The Diamond Mine](issues/09-diamond-mine.md) — an 1800s mine found later by soldiers; easy climb, ledge behind the waterfall, ore-cart puzzle, unlimited diamonds; they change only the ending, which shows Luke's Airline.
 - [Walkable greybox of Luke's map](issues/03-walkable-greybox-of-lukes-map.md) — Small island, about 1 km long; sea crossing two thirds of the drawn distance; Outpost bunkers on a 10 to 15 m west-facing cliff; runs smoothly on an iPad and a laptop.
 - [Story, clues and Luke's Map](issues/10-story-and-lukes-map.md) — the player is Luke, in the 1950s; Private Finch drew the army-style map and wrote the poem; the Parts List is Luke's own, shown at the start; all key wording is agreed.
+- [Build the final island](issues/11-build-the-final-island.md) — the real terrain is built and approved: 12 m Outpost cliff, waterfall on the south-west of the Mountain, with the ladder, gap and narrow ledge on the way.
 
 ## Not yet specified
 

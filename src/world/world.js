@@ -1,0 +1,168 @@
+// The whole island: land, water, buildings, rocks and walkable platforms. No three.js, so scripts can test it.
+// World axes are metres: X = east, Z = south, Y = up, with the origin at map point (500, 650).
+import { lerp, noise, pathDist, rng, signed } from './maths.js';
+import * as L from './layout.js';
+import { CELL, makeHome, makeMainland, STREAM, TRACE } from './terrain.js';
+
+export const X = x => x - 500, Z = y => y - 650, U = wx => wx + 500, V = wz => wz + 650;
+const ROCK = 0x8d877c, WALL = 0xa39a86, CONCRETE = 0xa9a698, OLIVE = 0x5f6b45, TIMBER = 0x9c7b52, POST = 0x7a6040;
+
+export function buildWorld() {
+  const main = makeMainland(), home = makeHome();
+  const boxes = [], solids = [], decks = [], waters = [];
+  const A = L.ALCOVE;
+  const inAlcove = (x, y) => x > A.x0 && x < A.x1 && y > A.y0 && y < A.y1;
+
+  // Land only: height, distance inside the coast, and slope written into `slope` when given.
+  function sample(wx, wz, slope = null) {
+    const x = U(wx), y = V(wz), a = main.at(x, y, main.h, slope);
+    const s2 = slope ? [0, 0] : null, b = home.at(x, y, home.h, s2);
+    if (a === null && b === null) { if (slope) slope[0] = slope[1] = 0; return { h: -9, coast: -99, home: false }; }
+    if (b === null || (a !== null && a > b)) return { h: a, coast: main.at(x, y, main.coast), home: false };
+    if (slope) { slope[0] = s2[0]; slope[1] = s2[1]; }
+    return { h: b, coast: home.at(x, y, home.coast), home: true };
+  }
+  const ground = (wx, wz) => sample(wx, wz).h;
+
+  // What holds up someone whose feet can reach height `reach`: land, or the highest platform below it.
+  const slope = [0, 0], surf = { h: 0, deck: null, sx: 0, sz: 0, steep: 0 };
+  function surface(wx, wz, reach) {
+    const roofed = inAlcove(U(wx), V(wz)) && reach < A.floor + A.height + 1;
+    surf.h = roofed ? A.floor - 3 : sample(wx, wz, slope).h;
+    surf.deck = null; surf.sx = roofed ? 0 : slope[0]; surf.sz = roofed ? 0 : slope[1];
+    for (const k of decks) {
+      const dx = wx - k.cx, dz = wz - k.cz, c = Math.cos(k.rot), n = Math.sin(k.rot);
+      if (Math.abs(dx * c - dz * n) <= k.w / 2 && Math.abs(dx * n + dz * c) <= k.d / 2 && k.top <= reach && k.top > surf.h) {
+        surf.h = k.top; surf.deck = k; surf.sx = surf.sz = 0;
+      }
+    }
+    surf.steep = Math.hypot(surf.sx, surf.sz);
+    return surf;
+  }
+  // Somewhere worth being returned to: low ground, or beside a path. Never a mountain shelf with no way off.
+  const paths = Object.values(L.PATHS);
+  function safeGround(wx, wz, y) { return y < 20 || paths.some(p => pathDist(U(wx), V(wz), p) < 7); }
+  function waterLevel(wx, wz) {
+    for (const p of waters) if (Math.hypot(wx - p.x, wz - p.z) < p.r) return p.level;
+    return 0;
+  }
+
+  // ---- building blocks ----
+  function box(cx, cy, cz, w, h, d, rot, col, { solid = true, rock = false } = {}) {
+    const b = { cx, cy, cz, w, h, d, rot, col, rock };
+    boxes.push(b); if (solid) solids.push(b);
+    return b;
+  }
+  // Axis-aligned block given by map corners and heights. `bit` marks a tricky part of the path.
+  function block(x0, x1, y0, y1, bottom, top, col, { deck = false, bit = null, ...rest } = {}) {
+    const cx = X((x0 + x1) / 2), cz = Z((y0 + y1) / 2);
+    box(cx, (bottom + top) / 2, cz, x1 - x0, top - bottom, y1 - y0, 0, col, rest);
+    if (deck) decks.push({ cx, cz, w: x1 - x0, d: y1 - y0, rot: 0, top, bit });
+  }
+  const turned = (cx, cz, rot) => (dx, dz) => [cx + dx * Math.cos(rot) + dz * Math.sin(rot), cz - dx * Math.sin(rot) + dz * Math.cos(rot)];
+  function building(x, y, w, d, h, rot, col, door) { // the door faces local -z
+    const cx = X(x), cz = Z(y), base = ground(cx, cz), at = turned(cx, cz, rot), t = 0.3;
+    const wall = (dx, dz, ww, dd, hh = h, up = 0) => { const [a, b] = at(dx, dz); box(a, base + up + hh / 2, b, ww, hh, dd, rot, col); };
+    wall(-w / 2, 0, t, d); wall(w / 2, 0, t, d); wall(0, d / 2, w, t);
+    const side = (w - door) / 2, lintel = h - (door > 6 ? h * 0.8 : 2.2);
+    wall(-(door + side) / 2, -d / 2, side, t); wall((door + side) / 2, -d / 2, side, t); wall(0, -d / 2, door, t, lintel, h - lintel);
+    box(cx, base + h + 0.15, cz, w + 0.8, 0.3, d + 0.8, rot, 0x7d6a58, { solid: false });
+  }
+  function aircraft(x, y, rot, col = 0x8c8f86, seaplane = false) {
+    const cx = X(x), cz = Z(y), base = Math.max(ground(cx, cz), -0.3), at = turned(cx, cz, rot);
+    const part = (dx, dy, dz, w, h, d, solid = true) => { const [a, b] = at(dx, dz); box(a, base + dy, b, w, h, d, rot, col, { solid }); };
+    part(0, 1.6, 0, 1.5, 1.6, 9); part(3.4, 1.7, -1, 5.4, 0.25, 2, false); part(-2.2, 0.6, -1, 3, 0.25, 2, false);
+    part(0, 2.8, 4, 0.2, 1.6, 1.2, false); part(0, 2, 4, 4, 0.2, 1.1, false);
+    if (seaplane) { part(-1.3, 0.3, 0, 0.7, 0.6, 7, false); part(1.3, 0.3, 0, 0.7, 0.6, 7, false); }
+  }
+  function bunker(x, y) { // looks west through a slit; the way in is on the east side
+    const f = ground(X(x), Z(y)), W = 3, D = 2.6, t = 0.5, H = 2.4;
+    block(x - W, x - W + t, y - D, y + D, f - 1, f + 1.15, CONCRETE);
+    block(x - W, x - W + t, y - D, y + D, f + 1.95, f + H, CONCRETE);
+    block(x - W, x + W, y - D, y - D + t, f - 1, f + H, CONCRETE); block(x - W, x + W, y + D - t, y + D, f - 1, f + H, CONCRETE);
+    block(x + W - t, x + W, y - D, y - 0.8, f - 1, f + H, CONCRETE); block(x + W - t, x + W, y + 0.8, y + D, f - 1, f + H, CONCRETE);
+    block(x - W - 0.4, x + W + 0.4, y - D - 0.4, y + D + 0.4, f + H, f + H + 0.45, CONCRETE);
+  }
+  function deck(a, b, width, top, t0 = 0, t1 = 1, col = TIMBER) {
+    const [ax, az, bx, bz] = [X(a[0]), Z(a[1]), X(b[0]), Z(b[1])], m = (t0 + t1) / 2;
+    const k = { cx: lerp(ax, bx, m), cz: lerp(az, bz, m), w: width, d: Math.hypot(bx - ax, bz - az) * (t1 - t0), rot: Math.atan2(bx - ax, bz - az), top, bit: null };
+    decks.push(k); box(k.cx, top - 0.2, k.cz, width, 0.4, k.d, k.rot, col, { solid: false });
+  }
+
+  // ---- Airfield and Bay ----
+  building(664, 752, 34, 28, 11, 0.04, 0x9aa19c, 24); building(716, 748, 34, 28, 11, 0.04, 0x9aa19c, 24);
+  building(748, 800, 9, 7, 3.4, -0.1, 0xa8a295, 1.6); aircraft(785, 672, 0.7); aircraft(747, 712, 2.2);
+  building(545, 648, 8, 6, 3.4, 0, 0x8f7a60, 3);
+  deck([516, 622], [541, 571], 3, 1.25); deck([572, 634], [603, 562], 4, 1.25);
+
+  // ---- Outpost ----
+  building(318, 857, 13, 10, 3.6, 0.2, WALL, 1.6); building(366, 842, 10, 10, 3.6, 0.35, WALL, 1.6);
+  building(336, 905, 11, 10, 3.6, 0.45, WALL, 1.6); building(380, 890, 13, 9, 3.6, 0.5, WALL, 1.6);
+  for (const [x, y] of L.BUNKERS) bunker(x, y);
+  { const cx = X(345), cz = Z(850), f = ground(cx, cz); box(cx, f + 0.8, cz, 1.8, 1, 3.6, 0.5, OLIVE); box(cx, f + 1.6, cz + 0.4, 1.7, 0.7, 1.6, 0.5, OLIVE); }
+
+  // ---- Bridge: damaged, with a narrow plank across the middle ----
+  { const [a, b] = L.BRIDGE, top = 3.32;
+    deck(a, b, 4.5, top, 0, 0.42); deck(a, b, 4.5, top, 0.58, 1); deck(a, b, 1.1, top, 0.4, 0.6, 0xc39a63);
+    for (const t of [0.3, 0.42, 0.58, 0.7]) box(X(lerp(a[0], b[0], t)), top / 2 - 2, Z(lerp(a[1], b[1], t)), 3, top + 3, 0.7, Math.atan2(b[0] - a[0], b[1] - a[1]), POST, { solid: false }); }
+
+  // ---- Hill, lower Mountain and Home Island ----
+  aircraft(396, 1066, 1.1); aircraft(424, 388, 2.6); aircraft(...L.PLANE, 1.2, 0xd9a441, true);
+  { const [x, y] = L.homeAt(806, 246), cx = X(x), cz = Z(y), f = ground(cx, cz);
+    box(cx, f + 0.5, cz, 1.4, 1, 1, 0.3, OLIVE); box(cx - 3.4, f + 0.9, cz - 2.2, 3, 2.4, 2.4, 0.5, ROCK, { rock: true }); box(cx + 1, f + 0.8, cz - 3.4, 2.6, 2, 2, 0.9, ROCK, { rock: true }); }
+
+  // ---- Mountain path ----
+  const rock = { rock: true };
+  const bits = {
+    ladder: { ends: [[430, 313], [430, 298.5]] },
+    gap: { ends: [[409, 284], [394, 284.5]] },
+    ledge: { ends: [[394, 284.5], [367.5, 284]] },
+  };
+  const { LADDER: D, GAP: G, LEDGE: E, FALLS: F, POOL: P } = L;
+  block(424, 436, 299.5, D.y, D.bottom - 5, D.top + 0.06, ROCK, { ...rock, deck: true, bit: 'ladder' });
+  for (const side of [-0.32, 0.32]) block(D.x + side - 0.05, D.x + side + 0.05, D.y + 0.12, D.y + 0.24, D.bottom - 0.3, D.top + 0.9, POST, { solid: false });
+  for (let r = D.bottom + 0.3; r < D.top + 0.1; r += 0.4) block(D.x - 0.32, D.x + 0.32, D.y + 0.14, D.y + 0.22, r, r + 0.07, POST, { solid: false });
+  const ladder = { x: X(D.x), z: Z(D.y), nx: 0, nz: 1, bottom: D.bottom, top: D.top + 0.06 };
+
+  block(G.east, 410, 280, 288, G.top - 20, G.top + 0.06, ROCK, { ...rock, deck: true, bit: 'gap' });
+  block(391, G.west, 280, 288, G.top - 20, G.top + 0.06, ROCK, { ...rock, deck: true, bit: 'gap' });
+  block(E.west - 0.6, 391.6, 275, E.y, 44, 76, ROCK, rock);
+  block(E.west - 3.5, E.east + 0.2, E.y, E.y + E.width, E.top - 0.7, E.top + 0.04, 0x9b9486, { deck: true, bit: 'ledge', solid: false });
+
+  // ---- Waterfall: a rock lip carries the stream out past the face, with a ledge and a shallow alcove behind it ----
+  block(F.x - 9, A.x0, F.face - 2.4, F.face, 50, F.top + 1, ROCK, rock); block(A.x1, F.x + 14, F.face - 2.4, F.face, 50, F.top + 1, ROCK, rock);
+  block(A.x0 - 0.3, A.x1 + 0.3, F.face - 2.4, F.face, A.floor + A.height, F.top - 0.9, ROCK, rock);
+  block(F.x - 7, F.x + 7, F.face - 3, F.lip, F.top - 3, F.top - 0.45, ROCK, rock);
+  for (const s of [-1, 1]) block(F.x + s * 5.6 - 1.4, F.x + s * 5.6 + 1.4, F.face - 3, F.lip + 0.3, F.top - 3, F.top + 1, ROCK, rock);
+  block(F.x - 7, 366, F.face - 0.1, F.face + 2.1, F.ledge - 2.6, F.ledge + 0.03, 0x9b9486, { deck: true, solid: false });
+  { const dim = 0x5d584f, side = { solid: true };
+    block(A.x0 - 1, A.x0, A.y0, F.face - 0.2, A.floor - 1, A.floor + A.height, dim, side); block(A.x1, A.x1 + 1, A.y0, F.face - 0.2, A.floor - 1, A.floor + A.height, dim, side);
+    block(A.x0 - 1, A.x1 + 1, A.y0 - 1, A.y0, A.floor - 1, A.floor + A.height, dim, side);
+    block(A.x0 - 1, A.x1 + 1, A.y0 - 1, F.face - 0.2, A.floor + A.height, A.floor + A.height + 0.6, dim, { solid: false });
+    block(A.x0 - 0.1, A.x1 + 0.1, A.y0, F.face, A.floor - 0.6, A.floor + 0.02, dim, { deck: true, solid: false }); }
+  block(F.x + 2.6, F.x + 5.6, F.face + 2.2, F.lip - 0.1, 50, F.top - 2.5, ROCK, rock); // pillar: hides the opening from the path
+  waters.push({ x: X(P.x), z: Z(P.y), r: P.r + 1.5, level: P.level });
+
+  // ---- trees and loose rocks: [X, height, Z, size, turn] ----
+  function scatter(count, seed, minCoast, tree) {
+    const R = rng(seed), out = [], sl = [0, 0];
+    const away = (x, y, [a, b], r) => Math.hypot(x - a, y - b) > r;
+    for (let guard = 0; out.length < count && guard < count * 60; guard++) {
+      const onHome = R() < 0.09, g = onHome ? home : main, x = g.x0 + R() * g.nx * CELL, y = g.y0 + R() * g.ny * CELL;
+      const coast = g.at(x, y, g.coast), h = g.at(x, y, g.h, sl), size = 0.75 + R() * 0.7, turn = R() * 6.28, patch = R();
+      if (coast < minCoast || h < 0.8 || Object.values(L.PLACES).some(p => !away(x, y, p, 8))) continue;
+      if (onHome) { if (!away(x, y, L.PLANE, 22)) continue; } else {
+        if (signed(TRACE.river, x, y) > -7 || (tree && (h > 66 || Math.hypot(...sl) > 0.75))) continue;
+        if (noise(x / 45, y / 45) < -0.15 && patch < 0.85) continue;
+        if ((x > 625 && x < 835 && y > 615 && y < 825) || !away(x, y, [555, 640], 34)) continue;
+        if (x < 392 && y > 795 && y < 945) continue;                                  // Outpost: clear view out to sea
+        if (x > 325 && x < 446 && y > 205 && y < 312 && (tree || x > 362 || y > 236)) continue; // waterfall and path
+        if (paths.some(p => pathDist(x, y, p) < 7)) continue;
+      }
+      out.push([X(x), h, Z(y), size, turn]);
+    }
+    return out;
+  }
+  const stream = STREAM.map(([x, y, level, half]) => [X(x), level + 0.12, Z(y), half]);
+  return { main, home, sample, ground, surface, safeGround, waterLevel, boxes, solids, decks, waters, ladder, bits, stream, scatter };
+}
