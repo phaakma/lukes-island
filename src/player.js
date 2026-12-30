@@ -2,7 +2,7 @@
 import { inside, slideRound } from './world/stuff.js';
 import { X, Z } from './world/world.js';
 
-export const SPEED = { walk: 6, run: 12, swim: 1.2, raft: 7, edge: 1.3, ladder: 1.8 }; // m/s
+export const SPEED = { walk: 3.6, run: 7.2, swim: 1.2, raft: 7, edge: 1.3, ladder: 1.8 }; // m/s
 export const STEEP = 0.85;    // about 40 degrees: steeper ground cannot be climbed, and slides you down
 export const CLIFF = 1.7;            // steeper than this counts as falling, not sliding
 export const BAD_FALL = 4.5;  // metres

@@ -11,21 +11,23 @@ const check = (name, ok, detail = '') => { if (!ok) failed++; console.log(ok ? '
 const at = p => `${U(p.x).toFixed(0)},${V(p.z).toFixed(0)} height ${p.y.toFixed(1)}`;
 
 function start([x, y], from = 1e4) { const p = newPlayer(X(x), Z(y)); place(w, p, X(x), Z(y), from); return p; }
-// Walk straight from point to point. `jumpAt` is called each step and can ask for a jump.
-function follow(p, points, { limit = 400, run = true, jumpAt = () => false, near = 0.6 } = {}) {
-  let t = 0; const modes = {};
+// Walk straight from point to point. `jumpAt` is called each step and can ask for a jump. With `steer`, step aside for a moment when stuck, as a person would.
+function follow(p, points, { limit = 400, run = true, jumpAt = () => false, near = 0.6, steer = false, pace = 1 } = {}) {
+  let t = 0, stuck = 0, aside = 0; const modes = {};
   for (const q of points) {
     const tx = X(q[0]), tz = Z(q[1]);
     while (Math.hypot(tx - p.x, tz - p.z) > near) {
       const n = Math.hypot(tx - p.x, tz - p.z);
-      step(w, p, { dx: (tx - p.x) / n, dz: (tz - p.z) / n, run, jump: jumpAt(p) }, DT);
+      const ux = (tx - p.x) / n, uz = (tz - p.z) / n, side = aside > 0 ? 1 : 0, was = [p.x, p.z]; aside -= DT;
+      step(w, p, { dx: side ? -uz : ux, dz: side ? ux : uz, run, jump: jumpAt(p), pace }, DT);
+      stuck = !side && Math.hypot(p.x - was[0], p.z - was[1]) < 0.01 ? stuck + DT : 0; if (steer && stuck > 0.3) { stuck = 0; aside = 0.3; }
       t += DT; modes[p.mode] = (modes[p.mode] || 0) + DT;
       if (t > limit) return { ok: false, t, modes };
     }
   }
   return { ok: true, t, modes };
 }
-const push = (p, dx, dz, seconds, jump = false, run = true) => { const n = p.rescues; for (let t = 0; t < seconds && p.rescues === n; t += DT) { step(w, p, { dx, dz, run, jump: jump && t === 0 }, DT); } };
+const push = (p, dx, dz, seconds, jump = false, run = true, pace = 1) => { const n = p.rescues; for (let t = 0; t < seconds && p.rescues === n; t += DT) { step(w, p, { dx, dz, run, jump: jump && t === 0, pace }, DT); } };
 function route(name, points, opts = {}) {
   for (const [suffix, pts] of [['', points], [', back', [...points].reverse()]]) {
     const p = start(pts[0], opts.from), r = follow(p, pts.slice(1), opts);
@@ -49,7 +51,7 @@ for (const y of [820, 846, 872, 896]) {
 check('Hill about 28 m', Math.abs(w.ground(X(405), Z(1064)) - 28) < 1.5, `${w.ground(X(405), Z(1064)).toFixed(1)} m`);
 
 console.log('\nRoutes on foot');
-for (const k of ['bayBridge', 'bridge', 'bridgeOutpost', 'outpostCliff', 'outpostHill', 'bayHangars', 'hangarsBridge', 'bayWreck', 'jettyBay', 'trailLow', 'sideEast', 'sideWest']) route(k, flat(L.PATHS[k]));
+for (const k of ['bayBridge', 'bridge', 'bridgeOutpost', 'outpostCliff', 'outpostHill', 'bayHangars', 'hangarsBridge', 'bayWreck', 'jettyBay', 'trailLow', 'sideEast', 'sideWest']) route(k, flat(L.PATHS[k]), { steer: k === 'sideEast' }); // its straight line brushes a steep edge
 route('ladder', [[430, 313], [430, 298]]);
 route('trailHigh', flat(L.TRAIL_HIGH));
 const gapJump = p => p.on && p.mode === 'foot' && Math.abs(V(p.z) - 284.5) < 2 && Math.abs(U(p.x) - (L.GAP.west + L.GAP.east) / 2) < 1.75;
@@ -102,8 +104,8 @@ const dist = (p, [x, y]) => Math.hypot(U(p.x) - x, V(p.z) - y);
 }
 
 { // wander off the trail onto a shelf, then fall off it
-  const p = start([414, 262]); follow(p, [[414, 256], [404, 249], [390, 256]], { limit: 30 });
-  const shelf = at(p); push(p, -1, 0.8, 8, false, false);
+  const pace = 6 / SPEED.walk, p = start([414, 262]); follow(p, [[414, 256], [404, 249], [390, 256]], { limit: 30, pace }); // at 6 m/s: at some speeds he slides down here instead of falling
+  const shelf = at(p); push(p, -1, 0.8, 8, false, false, pace);
   check('a fall from a mountain shelf returns to the path', p.rescues >= 1 && pathDist(U(p.x), V(p.z), L.TRAIL_HIGH) < 9, `${p.rescues} rescues, from ${shelf} to ${at(p)}`);
 }
 

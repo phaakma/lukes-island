@@ -37,7 +37,7 @@ export function makeBot(quiet = true) {
     const item = () => { if (id === 'ball') return g.balls.list.filter(k => k.space === g.S.space && k.y > 0.4).map(k => ({ id, x: k.x, y: k.y, z: k.z, r: 0.4 })).sort((m, n) => Math.hypot(m.x - p.x, m.z - p.z) - Math.hypot(n.x - p.x, n.z - p.z)).slice(0, 4); const i = g.S.items[id]; return i?.at === 'world' && i.space === g.S.space ? [{ id, x: i.x, y: i.y, z: i.z, r: 0.5 }] : []; };
     const find = () => (g.S.items[id] || id === 'ball' ? item() : g.things().filter(t => t.id === id || t.id.startsWith(id))).sort((m, n) => Math.hypot(m.x - p.x, m.z - p.z) - Math.hypot(n.x - p.x, n.z - p.z));
     const look = () => { for (const t of find()) for (const off of [0, 0.3, -0.3, 0.6, -0.6]) { g.view.yaw = Math.atan2(p.x - t.x, p.z - t.z) + off; const said = g.prompt(); if (said && label.test(said) && (g.target?.id === t.id || g.target?.id.startsWith(id))) return true; } return false; };
-    if (!look()) { for (const t of find()) { for (const near of [t.r + 0.6, t.r + 1.2, t.r + 1.9, t.r + 3]) { const path = b.path(t.x, t.z, near); if (path && b.follow(path) && look()) break; } if (look()) break; } }
+    if (!look()) { for (const t of find()) { for (const near of [t.r + 0.6, t.r + 1.2, t.r + 1.6, t.r + 1.9, t.r + 3]) { const path = b.path(t.x, t.z, near); if (path && b.follow(path) && look()) break; } if (look()) break; } }
     if (!look()) { b.why = `${id}: wanted ${label}, offered "${g.prompt()}" at ${at()}`; return false; } g.act(); return true;
   };
   b.drive = (kind, points, { near = 5, limit = 400, slow = 7 } = {}) => {
