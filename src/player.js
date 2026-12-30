@@ -2,7 +2,7 @@
 import { inside, slideRound } from './world/stuff.js';
 import { X, Z } from './world/world.js';
 
-export const SPEED = { walk: 3, run: 6, swim: 1.2, raft: 3.5, edge: 1.3, ladder: 1.8 }; // m/s
+export const SPEED = { walk: 6, run: 12, swim: 1.2, raft: 7, edge: 1.3, ladder: 1.8 }; // m/s
 export const STEEP = 0.85;    // about 40 degrees: steeper ground cannot be climbed, and slides you down
 export const CLIFF = 1.7;            // steeper than this counts as falling, not sliding
 export const BAD_FALL = 4.5;  // metres
@@ -13,7 +13,7 @@ export const newPlayer = (x, z) => ({ x, y: 0, z, vy: 0, on: true, mode: 'foot',
 export function place(w, p, x, z, y = 1e4) {
   p.x = x; p.z = z; p.y = w.surface(x, z, y).h;
   if (p.y < w.waterLevel(x, z) - 1) p.y = w.waterLevel(x, z) - 1;
-  p.vy = 0; p.on = true; p.mode = 'foot'; p.high = p.y; p.slide = p.still = 0; p.bit = p.back = null; p.safe = [x, z, p.y];
+  p.vy = 0; p.on = true; p.mode = 'foot'; p.high = p.under = p.y; p.hill = false; p.slide = p.still = 0; p.bit = p.back = null; p.safe = [x, z, p.y];
 }
 export function rescue(w, p) {
   const [x, z, y] = p.back || p.safe, n = p.rescues + 1;
@@ -53,7 +53,7 @@ function tryMove(w, p, mx, mz) {
 }
 function onLadder(w, p, ux, uz, len, jump, dt) {
   const l = w.ladder, up = -(ux * l.nx + uz * l.nz) * Math.min(1, len);
-  if (jump) { p.mode = 'foot'; p.on = false; p.x += l.nx * 0.5; p.z += l.nz * 0.5; p.high = p.y; return; }
+  if (jump) { p.mode = 'foot'; p.on = p.hill = false; p.x += l.nx * 0.5; p.z += l.nz * 0.5; p.high = p.y; return; }
   p.x = l.x + l.nx * 0.55; p.z = l.z + l.nz * 0.55; p.y += up * SPEED.ladder * dt; p.high = p.y;
   if (p.y >= l.top) { p.x = l.x - l.nx * 0.7; p.z = l.z - l.nz * 0.7; p.y = l.top; p.mode = 'foot'; p.on = true; }
   else if (p.y <= l.bottom + 0.05 && up < 0) { p.x = l.x + l.nx * 1.1; p.z = l.z + l.nz * 1.1; p.mode = 'foot'; p.y = w.surface(p.x, p.z, p.y + 0.8).h; p.on = true; }
@@ -72,6 +72,8 @@ function grabLadder(w, p, ux, uz) {
 
 // Move one time step. (dx, dz) is the wanted direction in world axes, up to length 1.
 export function step(w, p, { dx, dz, run, jump, pace = 1 }, dt) {
+  const parts = Math.ceil((run ? SPEED.run : SPEED.walk) * pace * dt / 0.25); // short moves, so that nobody runs through a wall
+  if (parts > 1) { const n = p.rescues; for (let i = 0; i < parts && p.rescues === n; i++) step(w, p, { dx, dz, run, jump: jump && !i, pace }, dt / parts); return; }
   const len = Math.hypot(dx, dz), ux = len > 0.01 ? dx / len : 0, uz = len > 0.01 ? dz / len : 0;
   if (p.mode === 'ladder') return onLadder(w, p, ux, uz, len, jump, dt);
   if (p.mode === 'foot' && len > 0.01 && grabLadder(w, p, ux, uz)) return;
@@ -91,10 +93,12 @@ export function step(w, p, { dx, dz, run, jump, pace = 1 }, dt) {
   const level = w.waterLevel(p.x, p.z);
   if (s.h < level - 1 && p.y <= level - 0.95) {
     p.mode = level === 0 && w.sample(p.x, p.z).coast < -2 ? 'afloat' : 'swim';
-    p.y = level - 1; p.vy = 0; p.on = true; p.high = p.y; p.slide = 0; p.bit = p.back = null;
+    p.y = level - 1; p.vy = 0; p.on = true; p.high = p.y; p.slide = 0; p.hill = false; p.bit = p.back = null;
     return;
   }
   p.mode = 'foot';
+  // hill: since he last stood still or ran, all the ground below was a slope he could have run down. No cliff, roof edge or ledge.
+  if (p.under - s.h > 0.6 || (!s.deck && s.steep > STEEP)) p.hill = false; p.under = s.h;
   if (p.on && jump) { p.vy = JUMP; p.on = false; p.high = Math.max(p.high, p.y); }
   if (p.on && p.y - s.h < 0.6 || wet && s.h > p.y) { p.y = s.h; p.vy = 0; p.on = true; }
   else {
@@ -115,8 +119,8 @@ export function step(w, p, { dx, dz, run, jump, pace = 1 }, dt) {
     if (p.slide > 5) rescue(w, p);
     return;
   }
-  if (p.high - p.y > BAD_FALL) return rescue(w, p);
-  p.high = p.y; p.slide = 0;
+  if (p.high - p.y > BAD_FALL && !p.hill) return rescue(w, p); // jumping down a hill is not a fall
+  p.high = p.y; p.hill = true; p.slide = 0;
   if (s.deck?.bit) enterBit(w, p, s.deck.bit); else p.bit = p.back = null;
   p.still += dt;
   if (p.still > 0.4 && !p.bit) { p.still = 0; if (w.safeGround(p.x, p.z, p.y)) p.safe = [p.x, p.z, p.y]; }

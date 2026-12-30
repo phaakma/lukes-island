@@ -62,6 +62,9 @@ export const NUDGES = [ // the first one that applies: [needed now, Luke's thoug
   [() => true, 'She is ready to fly. Next stop: home. Unless I want one more look around.'],
 ];
 export const ENDING = { page: 'Five parts, one leaky boat and a very old Jeep. She flies! Next stop: home. And a sandwich.', clue: 'I wonder where these came from…', airline: "LUKE'S AIRLINE", caption: 'First class only. Now boarding.', giant: 'P.S. The giant diamond had the window seat the whole way home.', credits: 'Map and story by Luke' };
+// Time played, from the clock that only runs while playing. The timer on the screen ticks in minutes; the end tells it in full.
+export const clock = t => { const m = Math.floor(t / 60), h = Math.floor(m / 60); return h ? `${h} h ${String(m % 60).padStart(2, '0')} min` : `${m} min`; };
+export const timeTaken = t => { const s = Math.floor(t), say = (k, unit) => (k ? `${k} ${unit}${k === 1 ? '' : 's'}` : ''), all = [say(Math.floor(s / 3600), 'hour'), say(Math.floor(s / 60) % 60, 'minute'), say(s % 60, 'second')].filter(Boolean), last = all.pop() || '0 seconds'; return all.length ? `${all.join(', ')} and ${last}` : last; };
 export const DRINKS = ['One coconut, please. Nobody? I will help myself.', 'It is orange, it has an umbrella in it, and it tastes of pineapple.', 'A sign says "Tab closed since 1944". I will risk it.', 'Ice! Where are they getting ICE?', 'That was my fourth. The seagull is judging me.'];
 export const HEAP = ['A handful of stars!', 'And a few more. There is room next to my socks.', 'My backpack is starting to sparkle.', 'It clinks when I walk.', 'Leaving plenty for the next explorer.'];
 export const ROCKS = ['It does not budge.', 'Nothing. This one looks more like a potato.', 'I push. The rock wins.', 'Nope. That is just a rock.', 'More of an ear, really. Nothing happens.'];

@@ -7,7 +7,7 @@ import { X, Z, V } from '../world/world.js';
 
 export const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 export const from = (v, dx, dz) => [v.x + dx * Math.cos(v.yaw) + dz * Math.sin(v.yaw), v.z - dx * Math.sin(v.yaw) + dz * Math.cos(v.yaw)];
-export const TOP = { jeep: 11, boat: 11, plane: 45 };
+export const TOP = { jeep: 11, boat: 16.5, plane: 45 };
 export const LAUNCH = { x: X(603), z: Z(330), yaw: 0.25 };
 const COAST = [...TRACE.mainland, ...TRACE.home.map(([x, y]) => [x + HOME_OFFSET[0], y + HOME_OFFSET[1]])].map(([x, y]) => [X(x), Z(y)]);
 export const offshore = (x, z) => { let d = 1e9; for (const c of COAST) d = Math.min(d, Math.hypot(c[0] - x, c[1] - z)); return d; };
@@ -65,9 +65,9 @@ export function boatFits(w, x, z, yaw) {
 }
 // One step of driving. Returns 'bump', 'hop' (over a small rock), 'crash', 'splash', 'takeoff' or nothing.
 export function drive(kind, v, w, i, nose, dt) {
-  const plane = kind === 'plane', power = i.fwd, turn = i.side;
+  const plane = kind === 'plane', quick = kind === 'boat' ? 1.5 : 1, power = i.fwd * quick, turn = i.side;
   if (power > 0.1) v.v += (v.v < 0 ? 12 : plane ? 7 : 5) * power * dt; else if (power < -0.1) v.v += (v.v > 0 ? 10 : 4) * power * dt; else if (!v.air) v.v -= v.v * (kind === 'jeep' ? 1.2 : 0.5) * dt;
-  v.v = clamp(v.v, v.air ? 16 : -3, TOP[kind]);
+  v.v = clamp(v.v, v.air ? 16 : -3 * quick, TOP[kind]);
   let yaw = v.yaw - turn * (v.air ? 0.8 : clamp(v.v / 3, -1, 1) * (plane ? 0.8 : 1.1)) * dt;
   let x = v.x - Math.sin(yaw) * v.v * dt, z = v.z - Math.cos(yaw) * v.v * dt;
   if (plane && v.air) {

@@ -25,7 +25,7 @@ export function makeRides(g, { sound }) {
         if (p.mode === 'ladder' || p.mode === 'chute') return false; const q = river(p.x, p.y, p.z); if (!q) return false; const falling = !p.on && p.mode === 'foot';
         if (falling ? p.vy > 0 || p.y + p.vy * dt * 1.5 > q.level || q.deep < 0.3 : p.y > q.level - 0.2 || q.deep < (ashore > 0 ? 0.8 : 0.22)) return false; board(p.x, p.z, q.level, p.vy);
       }
-      const b = raft, was = b.y; b.paddle = [dx * 3.6, dz * 3.6]; const len = Math.hypot(dx, dz), here = river(b.x, b.y - R, b.z);
+      const b = raft, was = b.y; b.paddle = [dx * 7.2, dz * 7.2]; const len = Math.hypot(dx, dz), here = river(b.x, b.y - R, b.z);
       if (len > 0.3 && here && b.y < here.level + R + 0.3) { // paddling at the bank: step out
         const x = b.x + dx / len * 1.3, z = b.z + dz / len * 1.3, s = w.surface(x, z, here.level + 1.1), r = river(x, here.level, z); if ((!r || r.deep < 0.1) && s.h > here.level - 0.1 && (s.deck || s.steep < 0.8) && !g.wall(x, z, s.h, 0.4)) { Object.assign(p, { x, z, y: s.h, mode: 'foot', on: true, vy: 0, high: s.h }); raft = null; ashore = 1; return true; }
       }

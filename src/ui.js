@@ -1,7 +1,7 @@
 // Everything written on the screen: hints, Luke's Journal, the map, notes, menus and settings.
 import { AREAS } from './game/game.js';
 import { BOOKMARKS } from './game/bookmarks.js';
-import { ENDING, HELP, ITEMS, LIST, PAGE_ONE, PAGES, NUDGES, POEM } from './game/text.js';
+import { clock, ENDING, HELP, ITEMS, LIST, PAGE_ONE, PAGES, NUDGES, POEM, timeTaken } from './game/text.js';
 import { HOME_OFFSET } from './world/layout.js';
 import mapPicture from './map.jpg';
 
@@ -9,7 +9,7 @@ const $ = id => document.getElementById(id), esc = t => String(t).replace(/[&<>"
 const TICKS = AREAS.map(([name, , places]) => { const [x, y] = places[0], home = name === 'Home Island' ? HOME_OFFSET : [0, 0]; return [name, (x - home[0] - 130) / 790 * 100, (y - home[1] - 20) / 1220 * 100]; });
 
 export function makeUI(settings, on) { // on: play, fresh, resume, close, setting, stuck, title, safe, skip, again, explore, visit, picture, cave
-  const ui = { open: null, cave: () => on.cave() }, panels = ['title', 'menu', 'book', 'note', 'safe', 'how', 'set', 'sure', 'end']; let sayUntil = 0, unread = false, back = null, tab = 'pages', game = null, focusFrom = null, wasKeys = '';
+  const ui = { open: null, cave: () => on.cave() }, panels = ['title', 'menu', 'book', 'note', 'safe', 'how', 'set', 'sure', 'end']; let sayUntil = 0, unread = false, back = null, tab = 'pages', game = null, focusFrom = null, wasKeys = '', wasTime = '';
   $('mapimg').src = mapPicture;
   ui.show = (id, from = null) => {
     if (!ui.open) focusFrom = document.activeElement; ui.open = id; back = from; for (const p of panels) $(p).hidden = p !== id; $('hud').hidden = !!id; document.body.classList.toggle('paused', !!id && id !== 'title' && id !== 'end');
@@ -22,6 +22,7 @@ export function makeUI(settings, on) { // on: play, fresh, resume, close, settin
   ui.say = (text, seconds) => { $('say').textContent = text; $('say').hidden = false; sayUntil = performance.now() + seconds * 1000 + text.length * 22; };
   ui.quiet = () => { sayUntil = 0; $('say').hidden = true; };
   ui.hud = (g, c, refused) => {
+    const time = clock(g.S.t); if (time !== wasTime) $('timer').textContent = wasTime = time;
     if (sayUntil && performance.now() > sayUntil) ui.quiet(); const T = c.device === 'touch', label = g.prompt(), tip = settings.hints ? g.tip(T) : '', m = g.S.mode;
     const key = [label, tip, T, m, g.p.mode, refused].join('|'); if (key === wasKeys) return; wasKeys = key;
     $('reach').hidden = T || !label || refused; if (label) $('reach').innerHTML = `<kbd>E</kbd> ${esc(label)}`; $('tip').hidden = !tip || refused; $('tip').textContent = tip; $('click').hidden = !refused;
@@ -73,7 +74,7 @@ export function makeUI(settings, on) { // on: play, fresh, resume, close, settin
     const pics = BOOKMARKS.map((m, i) => { const b = document.createElement('button'), c = document.createElement('canvas'); b.type = 'button'; c.width = 320; c.height = 200; b.append(c, m.name); b.onclick = () => on.visit(i); $('gallery').append(b); return c; });
     const next = i => { if (i < pics.length) { on.picture(BOOKMARKS[i], pics[i]); setTimeout(next, 20, i + 1); } }; setTimeout(next, 60, 0);
   };
-  ui.end = (kind, giant) => { $('endline').textContent = giant ? ENDING.giant : ''; $('endmore').textContent = kind === 'mine' ? '' : kind === 'clue' ? 'Somewhere on the island, there are more where those came from.' : 'The island still has a secret or two.'; ui.show('end'); };
+  ui.end = (kind, giant, time) => { $('endtime').textContent = `Home in ${timeTaken(time)}`; $('endline').textContent = giant ? ENDING.giant : ''; $('endmore').textContent = kind === 'mine' ? '' : kind === 'clue' ? 'Somewhere on the island, there are more where those came from.' : 'The island still has a secret or two.'; ui.show('end'); };
   const click = (id, f) => { $(id).onclick = f; };
   click('continue', () => on.play()); click('start', () => { if ($('continue').hidden) on.fresh(); else ui.sure('title'); }); ui.sure = from => { ui.show('sure', from); }; click('sureyes', () => on.fresh()); click('sureno', () => ui.back());
   click('resume', () => on.close()); click('m-stuck', () => on.stuck()); click('backjeep', () => on.stuck('jeep')); click('backboat', () => on.stuck('boat')); click('m-new', () => ui.sure('menu')); click('m-title', () => on.title()); click('again', () => on.fresh()); click('explore', () => on.explore());

@@ -52,7 +52,7 @@ function begin() {
     if (name === 'say') ui.say(d.text, d.seconds); else if (name === 'start') { stage.reset(g); controls.clear(); ui.quiet(); ui.unread(false); }
     else if (name === 'journal') { ui.unread(true); save(); } else if (name === 'note') { pause(); ui.note(d); } else if (name === 'safe') { if (d) { pause(); ui.safe(); } }
     else if (name === 'fade') ui.fade(0.8); else if (name === 'rescue') { ui.fade(1.3, 'Back to safety'); controls.calm(); } else if (name === 'mode') { controls.calm(); saveSoon = 1; } else if (name === 'found' || name === 'space') saveSoon = 1;
-    else if (name === 'ending') { const e = d; pause(); mode = 'end'; $('hud').hidden = true; if (g.before) keep.set('save', g.before); sound.pause(false); films.ending(e, () => { ui.end(e.diamonds, e.giant); }); }
+    else if (name === 'ending') { const e = d; pause(); mode = 'end'; $('hud').hidden = true; if (g.before) keep.set('save', g.before); sound.pause(false); films.ending(e, () => { ui.end(e.diamonds, e.giant, e.time); }); }
   }
   let saveSoon = 0;
 

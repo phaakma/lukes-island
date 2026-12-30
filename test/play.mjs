@@ -3,7 +3,7 @@ import { DT, makeBot } from './bot.mjs';
 import { X, Z, U, V } from '../src/world/world.js';
 import * as L from '../src/world/layout.js';
 import { TRACK } from '../src/world/rooms.js';
-import { NUDGES } from '../src/game/text.js';
+import { clock, NUDGES, timeTaken } from '../src/game/text.js';
 import { BOOKMARKS } from '../src/game/bookmarks.js';
 import { R } from '../src/game/balls.js';
 import { around, touch } from '../src/world/bounce.js';
@@ -64,8 +64,10 @@ const fly = () => {
   climb(8); check('takes off', S().plane.air, `speed ${S().plane.v.toFixed(0)}`); climb(80); return g.ended;
 };
 part('Endings', () => {
+  check('the timer ticks in minutes', clock(0) === '0 min' && clock(59.9) === '0 min' && clock(60) === '1 min' && clock(3900) === '1 h 05 min'); check('the time taken is told in full', timeTaken(3725) === '1 hour, 2 minutes and 5 seconds' && timeTaken(60) === '1 minute' && timeTaken(0) === '0 seconds');
+  fresh(); S().t = 500; g.load(g.save()); check('the time is saved', S().t === 500); g.start(); check('starting again resets it', S().t === 0);
   fresh(); for (const k of ['wing', 'engine', 'door', 'propeller', 'radiator']) { S().fitted.push(k); S().items[k].at = 'fitted'; } for (const k of ['diamond1', 'diamond2']) S().items[k].at = 'pack'; const story = g.save();
-  g.load(story); check('ending with clue diamonds', fly()?.diamonds === 'clue'); g.keepExploring(); check('keep exploring puts Luke back', S().mode === 'foot' && !g.ended && S().fitted.length === 5, b.at());
+  g.load(story); S().t = 3725; check('ending with clue diamonds', fly()?.diamonds === 'clue'); const took = g.ended?.time; g.keepExploring(); check('keep exploring puts Luke back', S().mode === 'foot' && !g.ended && S().fitted.length === 5, b.at()); check('and keeps the time taken', S().t > 3725 && S().t === took, `${took}`);
   g.load(story); S().heap = true; check('ending with mine diamonds', fly()?.diamonds === 'mine'); g.load(story); for (const k of ['diamond1', 'diamond2']) S().items[k].at = 'world'; check('ending with none', fly()?.diamonds === 'none');
 });
 part('Mine', () => {
@@ -144,14 +146,21 @@ part('River ride', () => {
   let fell = 0; for (const x of [345, 348, 350, 352, 355]) { b.warp(x, 246, 74); b.wait(8, { fwd: 1 }); if (p.rescues) fell++; p.rescues = 0; g.view.yaw = Math.PI; } check('nobody is hurt jumping the falls', fell === 0, `${fell} rescues`);
 });
 part('Walking speed', () => {
+  { // running and jumping straight down the Hill. surface() reuses its answer, so keep a copy
+    fresh(); const { w } = b; let n = 0, back = 0; for (let x = 330; x < 480; x += 6) for (let y = 1010; y < 1120; y += 6) { const q = { ...w.surface(X(x), Z(y), 1e4) }; if (q.deck || q.steep < 0.3 || q.steep > 0.7) continue; let even = true; for (let d = 1; d < 40; d++) { const e = w.surface(X(x) - q.sx / q.steep * d, Z(y) - q.sz / q.steep * d, 1e4); if (e.deck || e.steep > 0.8) even = false; } if (!even) continue; n++; b.warp(x, y); p.rescues = 0; g.view.yaw = Math.atan2(q.sx, q.sz); for (let t = 0; t < 2.5; t += DT) g.step({ ...b.still, fwd: 1, run: true, jump: p.on && t > 0.3 }, DT); if (p.rescues) back++; } check('jumping down a hill is not a fall', n > 20 && !back, `${back} of ${n}`);
+    b.warp(735, 695); p.rescues = 0; p.hill = false; p.on = false; p.y += 6; p.high = p.y; b.wait(2); check('a drop through the air still is', p.rescues === 1);
+  }
+  { fresh(); b.warp(...L.homeAt(708, 208)); b.wait(0.2, { fwd: 1 }); check('walking does not count as running', !S().did.run); }
+  { fresh(); Object.assign(p, { x: X(603), z: Z(330), y: -1, mode: 'afloat', on: true }); g.view.yaw = 0.25; b.wait(0.5, { fwd: 1 }); const x = p.x, z = p.z; b.wait(2, { fwd: 1 }); const v = Math.hypot(p.x - x, p.z - z) / 2; check('the Life Raft paddles at 7 m/s', p.mode === 'afloat' && Math.abs(v - 7) < 0.2, v.toFixed(2)); }
+  { fresh(); Object.assign(S().boat, { x: X(603), z: Z(330), yaw: 0.25, ready: true }); g.enter('boat'); b.wait(4, { fwd: 1 }); check('the Boat reaches 16.5 m/s', S().boat.v === 16.5, S().boat.v.toFixed(1)); }
   const far = (pace, run) => { fresh(); g.pace = pace; b.warp(735, 695); g.view.yaw = 0; b.wait(0.2); const z = p.z; b.wait(2, { fwd: 1, run }); return (z - p.z) / 2; };
-  for (const [pace, run, want] of [[undefined, false, 3], [1, true, 6], [0.5, false, 1.5], [0.5, true, 3], [3, false, 9], [3, true, 18]]) { const v = far(pace, run); check(`speed ${pace ?? 'usual'}${run ? ', running' : ''}`, Math.abs(v - want) < want * 0.04, v.toFixed(2)); }
+  for (const [pace, run, want] of [[undefined, false, 6], [1, true, 12], [0.5, false, 3], [0.5, true, 6], [3, false, 18], [3, true, 36]]) { const v = far(pace, run); check(`speed ${pace ?? 'usual'}${run ? ', running' : ''}`, Math.abs(v - want) < want * 0.04, v.toFixed(2)); }
   // flat out at the walls of a hangar, from inside: nothing lets Luke through
   fresh(); g.pace = 3; const h = b.w.sites.hangar, c = h.at(0, 0); let out = 0; for (let a = 0; a < 6.28; a += 0.13) { p.x = c[0]; p.z = c[1]; p.y = h.floor; p.on = true; p.mode = 'foot'; g.view.yaw = a; b.wait(2.5, { fwd: 1, run: true }); const e = h.at(1, 0), f = h.at(0, 1), dx = p.x - c[0], dz = p.z - c[1], side = dx * (e[0] - c[0]) + dz * (e[1] - c[1]), back = dx * (f[0] - c[0]) + dz * (f[1] - c[1]); if (back > 14 || (Math.abs(side) > 17 && back > -14)) out++; } check('walls still hold at top speed', out === 0, String(out)); // the open door is at the front
 });
 part('Boat up the river', () => {
   fresh(); const B = S().boat; B.has = ['key', 'plug', 'fuel']; B.ready = true; S().pages.push('boat'); B.load = ['engine']; S().items.engine.at = 'boat'; Object.assign(B, { x: X(735), z: Z(972), yaw: 0.8 }); S().mode = 'boat';
-  check('sails in from the sea and up to the Bridge', b.boatTo(X(530), Z(815), 3), b.at()); { const j = L.RIVER_JETTY[1]; check('sails to the river Jetty', b.boatTo(X(j[0] + 3), Z(j[1]), 1.5), b.at()); g.stop(); check('steps onto the river Jetty', S().mode === 'foot' && p.y > 1 && p.mode === 'foot', b.at()); check('walks up to the road and back', b.to(485, 797, 1.5) && b.to(j[0] - 2, j[1], 1), b.at()); use('boat', /Get in/); }
+  check('sails in from the sea and up to the Bridge', b.boatTo(X(530), Z(815), 3), b.at()); { const j = L.RIVER_JETTY[1]; check('sails to the river Jetty', b.boatTo(X(j[0] + 3), Z(j[1]), 1.5), b.at()); g.stop(); check('steps onto the river Jetty', S().mode === 'foot' && p.y > 1 && p.mode === 'foot', b.at()); check('walks up to the road and back', b.to(485, 797, 1.5) && b.to(...L.RIVER_JETTY[0]) && b.to(j[0] - 2, j[1], 1), b.at()); use('boat', /Get in/); }
   check('sails under the Bridge', b.boatTo(X(521), Z(750), 3), b.at());
   check('sails on to the top of the flat water', b.boatTo(X(372), Z(402), 5), b.at()); let top = 1e9, said = b.log.length; for (let t = 0; t < 25; t += DT) { g.step({ ...b.still, fwd: 1 }, DT); top = Math.min(top, V(S().boat.z)); }
   check('the falls stop it', top > 370 && S().mode === 'boat' && S().boat.v < 0.5 && b.log.slice(said).some(l => l[0] === 'say'), `${top.toFixed(0)} ${b.at()}`); check('it can turn round and sail back out', b.boatTo(X(530), Z(815), 3, { limit: 600 }) && b.boatTo(X(735), Z(972), 4, { limit: 600 }), b.at()); check('with its load still on board', S().boat.load.includes('engine'));
@@ -214,7 +223,7 @@ part('Jeep anywhere', () => {
 
 part('Parachute', () => {
   fresh(); const CH = ['chute1', 'chute2', 'chute3'], spots = Object.fromEntries(CH.map(k => [k, [S().items[k].x, S().items[k].z]])); for (const k of CH) { b.warp(k === 'chute3' ? 434 : k === 'chute1' ? 664 : 716, k === 'chute3' ? 392 : 733); use(k, /Pick up the parachute/); }
-  const jump = (yaw, steer = {}, aim = null) => { b.warp(...L.SUMMIT, 1e4); p.rescues = 0; g.view.yaw = yaw; b.wait(0.2); let t = 0; for (; t < 6 && p.mode === 'foot' && p.y > 80; t += DT) g.step({ ...b.still, fwd: 1, run: true, jump: p.on && t > 0.35 }, DT); const ok = p.mode === 'chute'; for (t = 0; t < 120 && p.mode === 'chute'; t += DT) { if (aim !== null) { g.view.yaw = aim; if (b.w.sample(p.x, p.z).home && b.w.ground(p.x, p.z) > 1) aim += 0.02; } g.step({ ...b.still, ...steer }, DT); } return [ok, t]; };
+  const jump = (yaw, steer = {}, aim = null) => { b.warp(...L.SUMMIT, 1e4); p.rescues = 0; g.view.yaw = yaw; b.wait(0.2); let t = 0; for (; t < 6 && p.mode === 'foot' && p.y > 80; t += DT) g.step({ ...b.still, fwd: 1, jump: p.on && t > 0.35 }, DT); const ok = p.mode === 'chute'; for (t = 0; t < 120 && p.mode === 'chute'; t += DT) { if (aim !== null) { g.view.yaw = aim; if (b.w.sample(p.x, p.z).home && b.w.ground(p.x, p.z) > 1) aim += 0.02; } g.step({ ...b.still, ...steer }, DT); } return [ok, t]; };
   b.warp(...L.SUMMIT); S().t = 100; check('no hint at the top: it is a secret', !g.tip(false) && !g.tip(true), g.tip(false));
   { b.warp(...L.SUMMIT); const s = g.save(), [ok, t] = jump(0); check('opens after a jump to the north', ok, b.at()); check('floats down slowly into the sea', t > 15 && p.y < 1, `${t.toFixed(0)} s, ${b.at()}`); b.wait(1); check('and into the Life Raft', p.mode === 'afloat' && p.rescues === 0, b.at()); check('one parachute is used up', ['chute1', 'chute2', 'chute3'].filter(g.has).length === 2);
     { const [q] = CH.filter(k => !g.has(k)), now = S().items[q]; check('and it is back where it was found', now.at === 'world' && now.x === spots[q][0] && now.z === spots[q][1], JSON.stringify(now)); const [u, v2] = q === 'chute3' ? [434, 392] : [q === 'chute1' ? 664 : 716, 733]; b.warp(u, v2); use(q, /Pick up the parachute/, 'it can be picked up again'); }
@@ -234,7 +243,7 @@ part('Side trip', () => { // a side trip: something large to carry a long way
   into(); check('ducks in', b.follow([[0, -7], [0, -14], [0, -18.6]], { duck: true, limit: 40 }), b.at()); const past = () => b.follow([[36.8, -21.5], [45.4 - 1.4, -21.5]], { limit: 6 });
   check('reaches the far wall', b.go(35, -21.5, 1), b.at()); check('it is solid', !past() && p.x < 38, b.at()); check('nothing to pick up through it', !g.things().some(t => t.id === 'giant')); g.balls.list.length = 0;
   for (let i = 1; i < b.rooms.mine.knobs.length; i++) { press(i); if (S().secret) check('that was the wrong one', false, String(i)); } check('and it is still shut', !S().secret && b.go(35, -21.5, 1) && !past());
-  press(0); check('something moves', S().secret && b.log.some(l => l[0] === 'sound' && l[1] === 'grind')); b.wait(0.5); check('not at once', !past() || g.door === 0); b.go(35, -21.5, 1); b.wait(4); check('now it is open', past(), b.at()); { const s = g.save(); g.load(s); check('it stays open after loading', S().secret && b.rooms.mine.door.off); }
+  press(0); check('something moves', S().secret && b.log.some(l => l[0] === 'sound' && l[1] === 'grind')); b.wait(0.5); check('not at once', !past() || g.door < 0.6); b.go(35, -21.5, 1); b.wait(4); check('now it is open', past(), b.at()); { const s = g.save(); g.load(s); check('it stays open after loading', S().secret && b.rooms.mine.door.off); }
   use('giant', /Pick up the giant diamond/); check('it is in both hands, not the backpack', S().hand === 'giant' && !g.has('giant')); { const s = g.save(); g.load(s); check('still there after loading', S().hand === 'giant'); }
   const deep = g.save();
   check('carries it to the way in', b.go(0, -18.6, 1) && b.follow([[0, -14], [0, -7], [0, -1]], { duck: true, limit: 60 }), b.at()); use('out', /Go back outside/); check('outside, still holding it', S().space === 'out' && S().hand === 'giant', b.at());

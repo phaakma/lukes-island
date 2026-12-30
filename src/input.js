@@ -23,7 +23,7 @@ export function makeControls(canvas, view, on) {
   addEventListener('keydown', e => {
     if (!c.active || e.ctrlKey || e.metaKey || e.altKey) return;
     device('keys'); keys[e.code] = true; if (['Space', 'Tab'].includes(e.code) || e.code.startsWith('Arrow')) e.preventDefault(); if (e.repeat) return;
-    if (e.code === 'Escape') return on.menu(); // when the mouse is free; otherwise the browser frees it and that opens the menu
+    if (e.code === 'Escape') { e.stopImmediatePropagation(); return on.menu(); } // or the same press would close it again. When the mouse is free; otherwise the browser frees it and that opens the menu
     if (e.code === 'Space') jump = true;
     if (c.sticky && e.code.startsWith('Shift')) runOn = !runOn; if (c.sticky && e.code === 'KeyC') duckOn = !duckOn;
     const act = { KeyE: 'act', Enter: 'act', KeyJ: 'journal', KeyM: 'map', Tab: 'journal' }[e.code]; if (act) { e.preventDefault(); e.stopImmediatePropagation(); on.action(act); }

@@ -103,7 +103,7 @@ const dist = (p, [x, y]) => Math.hypot(U(p.x) - x, V(p.z) - y);
 
 { // wander off the trail onto a shelf, then fall off it
   const p = start([414, 262]); follow(p, [[414, 256], [404, 249], [390, 256]], { limit: 30 });
-  const shelf = at(p); push(p, -1, 0.8, 8);
+  const shelf = at(p); push(p, -1, 0.8, 8, false, false);
   check('a fall from a mountain shelf returns to the path', p.rescues >= 1 && pathDist(U(p.x), V(p.z), L.TRAIL_HIGH) < 9, `${p.rescues} rescues, from ${shelf} to ${at(p)}`);
 }
 
