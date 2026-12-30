@@ -6,8 +6,8 @@ import { TRACE } from './terrain.js';
 import { U, V, X, Z } from './world.js';
 
 export const SHORE = 100; // metres that every part of a whale or a sea dolphin keeps from land
-export const WHALES = 40, PODS = 8, POD = 7, WHALE = 20, DOLPHIN = 4;
-const GUN_REACH = 320, HOME = TRACE.home.map(p => L.homeAt(...p)), EX = X(L.SUMMIT[0]), EZ = Z(L.SUMMIT[1]), TURN = Math.PI * 2;
+export const WHALES = 30, PODS = 8, POD = 7, WHALE = 20, DOLPHIN = 4;
+const HOME = TRACE.home.map(p => L.homeAt(...p)), EX = X(L.SUMMIT[0]), EZ = Z(L.SUMMIT[1]), TURN = Math.PI * 2;
 export const fromShore = (x, z) => -Math.max(signed(TRACE.mainland, U(x), V(z)), signed(HOME, U(x), V(z)));
 
 // In from the sea, up the river to where the rapids start, round, and out again. Map points along the deep middle.
@@ -33,17 +33,18 @@ export function inSight(w, x, z, y = 1) {
   for (let d = 2; d < n; d += d < 60 ? 2 : 6) { const t = d / n; if (w.ground(lerp(EX, x, t), lerp(EZ, z, t)) > lerp(eye, y, t)) return false; }
   return true;
 }
-// The guns fire west from the Bunkers. Patches are always out of their reach.
-export const outOfRange = (w, x, z, r) => w.spots.guns.every(g => Math.hypot(x - g.x, z - g.z) > GUN_REACH + r || x > g.x + r);
+// The guns in the Bunkers fire west, so nobody swims there: everyone keeps east of the island's most western point.
+export const WEST = X(Math.min(...TRACE.mainland.map(p => p[0])));
+const bearingOf = share => lerp(-0.5, 3.3, share); // from the Mountain, clockwise from north: what that leaves, from just west of north round to just west of south
 
-export function makeSealife(w, seed = 20) {
+export function makeSealife(w, seed = 15) {
   const R = rng(seed), patches = [];
-  // A patch of sea on each bearing from the Mountain, so there is something to see whichever way you look.
+  // A patch of sea on each bearing from the Mountain, so there is something to see to the north, east and south.
   function patch(bearing, reach) {
     const spots = [];
     for (let i = 0; i < 600; i++) {
       const a = bearing + (R() - 0.5) * 0.36, d = 120 + R() * 1250, x = EX + Math.sin(a) * d, z = EZ - Math.cos(a) * d, shore = fromShore(x, z);
-      if (shore > SHORE + reach + 2 && shore < 520 && outOfRange(w, x, z, reach)) spots.push({ x, z, shore });
+      if (shore > SHORE + reach + 2 && shore < 520 && x > WEST + reach + 2) spots.push({ x, z, shore });
     }
     const p = { spots, reach }; settle(p); patches.push(p); return p;
   }
@@ -52,8 +53,8 @@ export function makeSealife(w, seed = 20) {
     for (const q of p.spots) { const gap = Math.min(20, ...patches.map(o => (o === p ? 99 : Math.hypot(o.x - q.x, o.z - q.z) - o.reach - p.reach))); q.score = (gap < 0 ? gap * 9 : gap) - q.shore * 0.2; }
     p.spots.sort((m, n) => n.score - m.score); const clear = q => (q.clear ??= [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].every(([i, j]) => inSight(w, q.x + i * p.reach * 0.7, q.z + j * p.reach * 0.7))), { x, z } = p.spots.find(clear) || p.spots[0]; p.x = x; p.z = z;
   }
-  const pods = Array.from({ length: PODS }, (_, i) => ({ home: patch((i + 0.5) / PODS * TURN, 70), path: wander(R, [36, 4.6], [14, 1.5], [7, 0.8]) }));
-  const whales = Array.from({ length: WHALES }, (_, i) => ({ home: patch(i / WHALES * TURN, 48), path: wander(R, [24, 2.2], [8, 0.8], [4, 0.4]), size: 0.85 + R() * 0.25, every: 80, from: (i % 8) * 10 + R() * 3, breath: R() * 9, hide: 0 }));
+  const pods = Array.from({ length: PODS }, (_, i) => ({ home: patch(bearingOf((i + 0.5) / PODS), 70), path: wander(R, [36, 4.6], [14, 1.5], [7, 0.8]) }));
+  const whales = Array.from({ length: WHALES }, (_, i) => ({ home: patch(bearingOf((i + 0.5) / WHALES), 48), path: wander(R, [24, 2.2], [8, 0.8], [4, 0.4]), size: 0.85 + R() * 0.25, every: 80, from: (i % 8) * 10 + R() * 3, breath: R() * 9, hide: 0 }));
   const dolphins = pods.flatMap(pod => Array.from({ length: POD }, (_, i) => ({ pod, side: (i % 3 - 1) * 4.2 + (R() - 0.5) * 2, back: (Math.floor(i / 3) - 1) * 6.5 + (R() - 0.5) * 2.5, size: 1.1 + R() * 0.25, every: 3.4 + R() * 1.6, from: R() * 5, high: 1.2 + R() * 1.2, hide: 0 })));
   for (let i = 0; i < 6; i++) patches.forEach(settle); // move over, now that everyone has a place
   for (const i of [0, 1]) dolphins.push({ river: true, side: i ? 1.3 : -1.3, back: i * 5.5, size: 0.82, every: 4.3 + i * 0.7, from: i * 2, high: 0.8, hide: 0 });
