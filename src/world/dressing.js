@@ -4,6 +4,7 @@ import * as L from './layout.js';
 import { X, Z } from './world.js';
 
 const WOOD = 0x9c7b52, DARKWOOD = 0x6e5138, OLIVE = 0x5f6b45, KHAKI = 0xb3a274, STEEL = 0x6c7274, DARK = 0x35383a, CANVAS = 0xc9bb93, RED = 0xb3261e, CREAM = 0xf0e6cc, SAND = 0xc2ab7a, BAMBOO = 0xd6b061, THATCH = 0xc79f52, PINK = 0xf27a9b, AQUA = 0x43b8b0;
+export const PANEL = { x: 3.6, z: -4.26, sockets: [-1.8, -1.25, -0.7], levers: [0.7, 1.25, 1.8], fuses: [-0.25, 0, 0.25] }; // measured from the middle of the Outpost store; the rest from the middle of the panel
 const YELLOW = 0xd6a02c, PLAIN = { solid: false };
 
 // Furniture, made from boxes by any `put(x, up, z, width, height, depth, colour, options)`.
@@ -46,10 +47,14 @@ export function dress(w, { box, block, turned }) {
   { const o = inside(quarters); // where the soldiers slept
     for (const dz of [-3, -0.2, 2.8]) { o.bunk(-4.5, dz); if (dz > -1) o.bunk(4.5, dz); }
     o.locker(-1.4, 4.5); o.locker(-0.7, 4.5); o.locker(0, 4.5); o.table(0.4, 1, 1.4, 0.9); o.crate(1.5, 1.6, 0.5); o.crate(-0.7, 0.4, 0.5);
+    S.circuit2 = [...o.spot(0.7, 0.8, 0.9), quarters.rot + 2.9]; { const [a, b] = quarters.at(0.05, 1.15); box(a, quarters.floor + 0.86, b, 0.1, 0.12, 0.1, 0, CREAM, { shape: 'y', solid: false }); } // somebody has been using it as a tea tray
     S.poem = o.spot(4.0, 0.02, 2.4); o.put(4.0, 0, 2.4, 0.3, 0.16, 0.22, RED, PLAIN); o.sign('SLEEPING QUARTERS', 2.9, 2.3, -5.17, Math.PI, 2, 0.4); }
   { const o = inside(store);
     o.crate(-4.6, 2.8, 1.3); o.crate(-3.1, 3.1, 1.1); o.crate(-4.4, 2.9, 0.9, 1.1, 0.3); o.shelf(1, 4.0, 5); o.crate(5.2, 3.2, 1); o.crate(5.3, -0.4, 1.2); o.crate(5.2, -0.3, 0.8, 1, 0.4); o.drum(-5.8, -1, OLIVE); o.drum(-5.8, -0.2, OLIVE);
     S.hatchStore = o.spot(3.6, 0, 1.9); o.put(3.6, -0.04, 1.9, 1.1, 0.08, 1.1, STEEL, PLAIN); o.put(3.6, 0.04, 2.3, 0.4, 0.05, 0.08, DARK, PLAIN);
+    { const { x, z, sockets, levers } = PANEL, back = z - 0.03, yellow = 0xe3b23c; o.put(x, 0.72, back, 4.4, 2.0, 0.06, STEEL, PLAIN); for (const u of [0.7, 2.7]) o.put(x, u, back + 0.02, 4.46, 0.05, 0.08, DARK, PLAIN); for (const s of [-2.2, 2.2]) o.put(x + s, 0.7, back + 0.02, 0.05, 2.05, 0.08, DARK, PLAIN); // the panel
+      for (const s of sockets) o.put(x + s, 0.86, z, 0.46, 0.44, 0.04, DARK, PLAIN); for (const s of levers) o.put(x + s, 0.78, z, 0.2, 0.58, 0.05, DARK, PLAIN); o.put(x, 0, back + 0.02, 0.11, 0.75, 0.11, yellow, { shape: 'y', solid: false });
+      S.circuit1 = [...o.spot(2.0, 0, -2.2), store.rot + 0.5]; }
     o.sign('STORE', 2.6, 2.3, -4.67, Math.PI, 1.1, 0.4); }
   { // timber stack, by the road beside the workshop
     const [x, z, r] = [X(385), Z(850), 0.5], f = w.ground(x, z);

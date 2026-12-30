@@ -74,6 +74,7 @@ export function dressBelow(s, k) {
   for (const [x, z, w, d] of [[54, -8.15, 16.3, 0.3], [54, 14.15, 16.3, 0.3], [45.85, 3, 0.3, 22], [62.15, 3, 0.3, 22]]) put(x, 0, z, w, 0.12, d, 0xc7b23c, P);
   s.decks.push({ cx: 48.9, cz: 3, w: 6.2, d: 1.4, rot: 0, top: 0.16, bit: null }); s.box(48.9, 0.08, 3, 6.2, 0.16, 1.4, 0, STEEL, P); // gangway
   s.decks.push({ cx: SUB.x, cz: SUB.z, w: 2.6, d: 13, rot: 0, top: 0.35, bit: null });
+  s.box(SUB.x - 3.6, 5.2, SUB.z - 3.2, 0.12, 8.7, 0.12, 0, 0xe3b23c, { shape: 'y', solid: false }); s.box(SUB.x - 2.3, 0.92, SUB.z - 3.2, 2.7, 0.12, 0.12, 0, 0xe3b23c, { solid: false }); // a fat yellow cable
   S.sub = [SUB.x, 1.6, SUB.z + 0.4]; s.box(SUB.x, 1.35, SUB.z - 0.6, 1.4, 2.2, 2.4, 0, 0, { hidden: true });
   for (const [x, z] of [[41.6, -12], [42.8, -12.4], [42, -10.8]]) k.crate(x, z, 1.1, 0, x); for (let i = 0; i < 4; i++) { put(41, 0.3 + (i % 2) * 0.62, 8 + (i >> 1) * 0.7, 0.55, 0.55, 3.4, GREEN, { shape: 'z' }); } S.torpedo = [41.6, 1, 8.4];
   put(41, 0, 11.4, 1.2, 0.2, 0.2, DARK, P); for (const z of [-11, 0, 11]) { put(66.9, 0, z, 0.5, 9.4, 0.5, STEEL); } put(54, 8.4, 3, 0.5, 0.5, 27, BRASS, P); put(54, 6.4, 5, 0.12, 2, 0.12, DARK, P); put(54, 6.1, 5, 0.6, 0.4, 0.4, BRASS, P);

@@ -15,6 +15,7 @@ import { makeInterior } from './interior.js';
 import { solid } from './materials.js';
 import { BALL_COLOURS, ballMaterial, ballShape, makeBoat, makeCanopy, makeCart, makeGun, makeItem, makeJeep, makeLever, makeRaft, mover } from './models.js';
 import { makeMood } from './mood.js';
+import { addPanel } from './panel.js';
 import { makeParticles } from './particles.js';
 import { makePlane } from './plane.js';
 import { addScenery, rest, restPlane } from './scenery.js';
@@ -33,7 +34,7 @@ export function makeStage(canvas, w, rooms, { touch = false, heavy = false } = {
   renderer.setPixelRatio(Math.min(devicePixelRatio, touch ? 1.5 : 2)); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.info.autoReset = false;
   const camera = new THREE.PerspectiveCamera(70, 1, 0.2, 3600); camera.rotation.order = 'YXZ';
   const out = new THREE.Scene(), trees = heavy ? (w.trees = w.plant(6500)) : w.trees, sky = makeSky(), sea = makeSea(w), falls = makeFalls(w), lights = addLight(out);
-  addLand(out, w, trees); out.add(sky, sea, falls); const scenery = addScenery(out, w, trees, heavy ? (w.rocks = w.strew(1600)) : w.rocks), dressing = addDressing(out, w), mood = makeMood({ scene: out, sky, sea, falls, lights });
+  addLand(out, w, trees); out.add(sky, sea, falls); const scenery = addScenery(out, w, trees, heavy ? (w.rocks = w.strew(1600)) : w.rocks), dressing = addDressing(out, w), panel = addPanel(out, w), mood = makeMood({ scene: out, sky, sea, falls, lights });
   const inside = {}; let secret = null, tubeSea = null, readied = 0;
   const room = id => { if (!inside[id]) { inside[id] = id === 'deep' ? makeDeep(particles) : makeInterior(rooms[id]); if (id === 'tube') tubeSea = addTubeSea(inside[id].scene); if (id === 'below') secret = makeSecret(inside[id], w, rooms.below); } return inside[id]; };
 
@@ -120,6 +121,7 @@ export function makeStage(canvas, w, rooms, { touch = false, heavy = false } = {
       show(boards, 'mine', 4.6, 1, -28.4); boards.visible &&= !s.cart.smashed; if (smash > 0) smash -= dt; flying.forEach((m, i) => { if (show(m, 'mine') && smash > 0) { m.v[1] -= 9 * dt; m.position.x += m.v[0] * dt; m.position.y += m.v[1] * dt; m.position.z += m.v[2] * dt; if (m.position.y < 0.15 + i * 0.03) { m.position.y = 0.15 + i * 0.03; m.v = m.v.map(q => q * 0.6); m.r = m.r.map(q => q * 0.6); } m.rotation.x += m.r[0] * dt; m.rotation.y += m.r[1] * dt; m.rotation.z += m.r[2] * dt; lamp(m, m.position.x, 1, m.position.z); } else m.visible = false; });
       if (cur === 'mine') { const t = s.secret ? 1 - (g.door || 0) / HIDDEN.seconds : 0; inside.mine.hidden(t, time); if (t > 0.12 && t < 1 && dt) for (let i = 0; i < 3; i++) particles.add(HIDDEN.x - Math.random() * 0.7, Math.random() < 0.7 ? 0.1 : 3.2, HIDDEN.z0 + Math.random() * (HIDDEN.z1 - HIDDEN.z0), -0.6 * Math.random(), 0.3, Math.random() - 0.5, 0xb09878, 0.2, 1.2, 0.6); }
       if (show(hatch, 'out')) { hatch.visible = !!s.shelf; hatch.position.set(...w.spots.hatchHome); }
+      if (cur === 'out') panel.update(g, dt);
       if (show(wallLever, 'out')) { const pull = (g.pulled || 0) > 0 ? 1 : 0; lever += (pull - lever) * Math.min(1, dt * (pull ? 12 : 0.8)); wallLever.rotation.z = 0.5 + lever * 1.9; }
       flash -= dt; gunKick *= Math.exp(-dt * 18); guns.forEach((m, i) => { if (!show(m, 'out')) return; if (!film && s.gunfree === i && s.items.mgun.at !== 'none') return void (m.visible = false); const q = w.spots.guns[i], used = s.mode === 'gun' && g.gun === i && !film; m.position.set(q.x, q.y, q.z); m.rotation.set(used ? view.pitch : -0.06, used ? view.yaw : Math.PI / 2 + (i ? 0.12 : -0.15), 0); if (used) m.position.addScaledVector(V3.set(Math.sin(view.yaw), 0, Math.cos(view.yaw)), gunKick * 0.05); m.flash.visible = used && flash > 0; m.flash.rotation.z = time * 60; });
       { const up = g.mounted() && !film; post.visible = up; if (show(roofGun, 'out') && up) { const used = s.mode === 'jeep'; jeep.updateMatrixWorld(); roofGun.position.set(0, TURRET, 0.55).applyMatrix4(jeep.matrixWorld); roofGun.rotation.set(used ? view.pitch : -0.1, used ? view.yaw : jeep.rotation.y, 0); if (used) roofGun.position.addScaledVector(V3.set(Math.sin(view.yaw), 0, Math.cos(view.yaw)), gunKick * 0.05); roofGun.flash.visible = used && flash > 0; roofGun.flash.rotation.z = time * 60; } else roofGun.visible = false; }

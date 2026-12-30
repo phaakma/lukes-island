@@ -10,6 +10,7 @@ export const ITEMS = {
   battery: { name: 'battery', kind: 'hand' }, mgun: { name: 'machine gun', kind: 'hand' }, fuel: { name: 'fuel can', kind: 'hand' }, giant: { name: 'giant diamond', kind: 'hand', gem: true },
   propeller: { name: 'propeller', kind: 'hand', part: 'propeller' }, door: { name: 'cockpit door', kind: 'hand', part: 'cockpit door/window' }, radiator: { name: 'radiator', kind: 'hand', part: 'radiator' },
   engine: { name: 'engine', kind: 'big', part: 'engine' }, wing: { name: 'left wing', kind: 'big', part: 'left wing' }, planks: { name: 'planks', kind: 'big' },
+  circuit1: { short: 'circuit board', name: 'circuit board with a wheel on it', kind: 'pack' }, circuit2: { short: 'circuit board', name: 'circuit board with a propeller on it', kind: 'pack' },
 };
 export const PAGE_ONE = ["Well, that could have gone better. The storm has thrown my plane onto a tiny island. I'm fine. The plane isn't. I've had a good look, and I need:", "There's a bigger island across the water. Maybe I can find some parts there."];
 export const LIST = [['wing', 'left wing'], ['engine', 'engine'], ['door', 'cockpit door/window'], ['propeller', 'propeller'], ['radiator', 'radiator']];
@@ -30,6 +31,8 @@ export const PAGES = {
   allballs: { me: 'I popped every last beach ball. The shaking worked the bolts out of the gun, so it lifts right off its stand. Now, where did I leave the Jeep?' },
   gunjeep: { me: 'The gun fits on the Jeep. It fires all the way round, and it rains beach balls wherever I go. Best. Jeep. Ever.' },
   tube: { me: 'The Colonel had a secret door! Behind the bookcase. Now I know why he came back with sand on his boots.' },
+  launch: { me: 'There is a yellow submarine down there! But the launch sequence circuits are damaged, and need to be repaired first. A fat yellow cable goes from it up through the ceiling.' },
+  fuses: { me: 'I put the circuit boards back in the wall and got the levers right, and three fuses lit up. Something is humming. I wonder what I have just switched on.' },
   sub: { me: 'A real submarine, and it WORKS. One dial for depth, one for lights, one for sonar, and one for sandwiches. The Navy thinks of everything.' },
   voyage: { me: 'I have seen everything there is to see down there. The shark says hello. So does the squid, ten times.' },
   jeepready: { me: 'The Jeep started first time. The horn sounds like a goose.' },

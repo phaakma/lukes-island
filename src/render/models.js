@@ -59,7 +59,11 @@ export const gemShape = (r = 0.12) => new THREE.CylinderGeometry(r * 0.62, r, r 
 const gem = (r = 0.13) => { const g = merge([paint(gemShape(r).translate(0, r * 0.75, 0), 0xd8f6ff), paint(new THREE.ConeGeometry(r, r * 0.75, 8).rotateX(Math.PI).translate(0, r * 0.375, 0), 0xb6e6f5)]); return g; };
 const centred = (name, dx, dy, dz) => merge(planePieces().pieces[name]).translate(dx, dy, dz);
 const pack = () => [box(0.42, 0.5, 0.22, 0, 0.27, 0, 0x6f7a48), box(0.36, 0.42, 0.06, 0, 0.27, -0.13, 0x59633a), box(0.44, 0.04, 0.24, 0, 0.18, 0, CREAM), box(0.44, 0.04, 0.24, 0, 0.38, 0, CREAM), ...[-0.12, 0.12].map(x => tube([x, 0.48, 0.1], [x * 1.3, 0.06, 0.16], 0.022, CREAM)), at(ring(0.05, 0.012, RED, 6, 12), 0.24, 0.34, 0.02, 0, Math.PI / 2)];
+const circuit = icon => () => [box(0.36, 0.025, 0.36, 0, 0.0125, 0, 0x2f7d4f), box(0.3, 0.03, 0.03, 0, 0.015, 0.185, BRASS), box(0.36, 0.006, 0.02, 0, 0.027, -0.15, BRASS), ...[-0.13, -0.045, 0.045, 0.13].map((x, i) => box(0.05, 0.03, 0.035, x, 0.035, 0.135, i % 2 ? DARK : RED)), ...[-1, 1].map(k => drum(0.018, 0.05, k * 0.15, 0.05, -0.12, STEEL, 8)), ...icon.map(g => g.translate(0, 0.031, -0.02))];
 export const ITEM = {
+  circuit0: circuit([at(ring(0.05, 0.011, CREAM, 6, 16), -0.03, 0, 0, Math.PI / 2), ...[-0.5, 0, 0.5].map(a => box(0.06, 0.012, 0.016, 0.075 * Math.cos(a) + 0.01, 0, 0.13 * Math.sin(a), CREAM, 0, -a))]),
+  circuit1: circuit([at(ring(0.085, 0.012, CREAM, 6, 20), 0, 0, 0, Math.PI / 2), drum(0.024, 0.02, 0, 0, 0, CREAM, 10), ...[0, 1, 2].map(i => at(box(0.085, 0.012, 0.016, 0.042, 0, 0, CREAM), 0, 0, 0, 0, i * 2.094 - 0.52))]),
+  circuit2: circuit([drum(0.026, 0.024, 0, 0, 0, CREAM, 10), ...[0, 1, 2].map(i => at(paint(new THREE.CylinderGeometry(0.034, 0.034, 0.012, 14).scale(1, 1, 1.75).translate(0, 0, -0.062), CREAM), 0, 0, 0, 0, i * 2.094))]),
   chute1: pack, chute2: pack, chute3: pack,
   key: () => [at(ring(0.06, 0.016, BRASS, 6, 12), 0, 0.16, 0), box(0.03, 0.16, 0.02, 0, 0.03, 0, BRASS), box(0.07, 0.025, 0.02, 0.03, -0.03, 0, BRASS), box(0.1, 0.13, 0.03, 0.02, 0.27, 0, RED)],
   plug: () => [drum(0.05, 0.12, 0, 0.12, 0, CREAM, 8), drum(0.07, 0.06, 0, 0.06, 0, STEEL, 6), drum(0.02, 0.07, 0, 0.21, 0, STEEL, 6), drum(0.035, 0.05, 0, 0.02, 0, STEEL, 8)],
