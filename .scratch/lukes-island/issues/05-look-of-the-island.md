@@ -63,7 +63,7 @@ These were proposed with the prototype and nobody objected.
 Golden went into the game on 30 December 2026: land, sea, sky, light, trees, stones, grass, the Plane, the Life Raft and driftwood. The colours are in `src/render/golden.js`.
 
 - **Plane:** moved 5.5 m to the water's edge, as in the prototype. The five missing Plane Parts are separate named pieces, hidden until fitted.
-- **Life Raft:** rests on the beach, is under the player at sea, and stays where they step off.
+- **Life Raft:** rests on the beach, is under the player at sea, and goes back in the backpack when they step off.
 - **Still plain:** the Wreck and Crate stand-ins, buildings, bridge and jetties. They have Golden light and shade, but not finished models. The Jeep and Boat are not in the game yet.
 
 Measured in Edge on Paul's laptop, at 844 x 390 with simulated touch. The laptop is far faster than a phone, so its frame rate says nothing about phones.

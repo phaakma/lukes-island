@@ -261,7 +261,7 @@ export function makeGame(w, rooms, on = () => {}) {
     if (p.mode === 'afloat' && was !== 'afloat' && heavy) { // too heavy for the Life Raft
       if (was === 'foot' && !old.on) rescue(sp, p); else { Object.assign(p, old); p.mode = was; p.vy = 0; } g.say(`The Life Raft would sink with ${an(s.hand)} in it. The Boat could take it.`, 4);
     }
-    if (p.mode === 'afloat' && was === 'foot') { sound('splash'); did('raft'); }
+    if (p.mode === 'afloat') { if (was === 'foot') sound('splash'); did('raft'); }
     if (s.space === 'out' && Math.abs(p.y - s.jeep.y) < 2) { const a = p.x - s.jeep.x, b = p.z - s.jeep.z, d = Math.hypot(a, b) || 1; if (d < 1.55) { p.x = s.jeep.x + a / d * 1.55; p.z = s.jeep.z + b / d * 1.55; } }
     if (s.space === 'out' && p.mode === 'foot' && Math.abs(p.y - s.bike.y) < 1.2) { const a = p.x - s.bike.x, b = p.z - s.bike.z, d = Math.hypot(a, b) || 1; if (d < 0.75) { p.x = s.bike.x + a / d * 0.75; p.z = s.bike.z + b / d * 0.75; } }
     if (p.mode === 'afloat' && s.space === 'out' && offshore(p.x, p.z) > FAR_OUT) { p.x = old.x; p.z = old.z; if (!(g.far > 0)) { g.say('Just sea out there. Back to the islands.'); g.far = 6; } }
