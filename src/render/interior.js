@@ -41,8 +41,8 @@ function rockShell(s, gaps) {
     if (s.is(i, j) !== s.is(i, j - 1)) { links[k].push(k + 1); if (i + 1 < W) links[k + 1].push(k); } if (s.is(i, j) !== s.is(i - 1, j)) { links[k].push(k + W); if (j + 1 < H) links[k + W].push(k); }
   }
   for (let n = 0; n < 3; n++) { const x = X.slice(), z = Z.slice(); for (let k = 0; k < N; k++) if (edge[k] && links[k].length === 2) { const [a, b] = links[k]; X[k] = x[k] * 0.5 + (x[a] + x[b]) * 0.25; Z[k] = z[k] * 0.5 + (z[a] + z[b]) * 0.25; } }
-  const lo = new Float32Array(N), hi = new Float32Array(N), top = (x, z) => { let h = s.ceil(x, z); if (s.ladders.length) for (const l of s.ladders) if (Math.abs(x - l.x) < 3.2 && Math.abs(z - l.z) < 3.4) h = Math.max(h, l.top + 3); return h; };
-  for (let k = 0; k < N; k++) if (used[k]) { if (edge[k]) { X[k] += ox[k] * 0.3; Z[k] += oz[k] * 0.3; } lo[k] = s.floor(X[k], Z[k]); hi[k] = Math.max(lo[k] + 2.4, top(X[k], Z[k]) + noise(X[k] / 2.1 + 40, Z[k] / 2.1) * (edge[k] ? 0.25 : 0.75)); }
+  const lo = new Float32Array(N), hi = new Float32Array(N), top = s.over;
+  for (let k = 0; k < N; k++) if (used[k]) { if (edge[k]) { X[k] += ox[k] * 0.3; Z[k] += oz[k] * 0.3; } lo[k] = s.floor(X[k], Z[k]); hi[k] = Math.max(lo[k] + 2.4, top(X[k], Z[k]) + s.lump(X[k], Z[k]) * (edge[k] ? 0.25 : 0.75)); }
   const P = (k, y) => [X[k], y, Z[k]];
   for (let j = 0; j < s.nz; j++) for (let i = 0; i < s.nx; i++) {
     if (!s.is(i, j)) continue; const a = j * W + i, b = a + 1, c = a + W + 1, d = a + W;
@@ -105,13 +105,13 @@ export function makeInterior(s) {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h).rotateY(turn).translate(x, y, z), new THREE.MeshBasicMaterial({ map, fog: false })); scene.add(m); return m; };
   if (s.id === 'mine') {
     shine(5, 4, 0, 1.4, 2.25, Math.PI, '#fffaf0', '#8fc3cc'); const P = s.spots.pool; anim.push(calmWater(P[0] - 5, P[0] + 5, P[2] - 5, P[2] + 5, P[1], 0x0d3a44, 0xbfeaf0)); scene.add(anim.at(-1));
-    const pts = [], f = s.cave.deep; for (let n = 0; n < 9000 && pts.length < 620; n++) { const x = 9 + R() * 34, z = -47 + R() * 34, d = f(x, z); if (d > 0 || !s.isOpen(x, z)) continue; const roof = R() < 0.5; if (roof) pts.push([x, s.ceil(x, z) - 0.15, z]); else if (d > -1.6) { const a = Math.atan2(z + 31, x - 25); pts.push([x + Math.cos(a) * 0.4, 0.4 + R() * (s.ceil(x, z) - 0.6), z + Math.sin(a) * 0.4]); } }
+    const pts = [...s.glints];
     for (const [x, , z, r] of s.spots.heaps) for (let i = 0; i < 26; i++) { const a = R() * 6.28, q = R() * r; pts.push([x + Math.cos(a) * q, 0.12 + (r - q) * 0.62, z + Math.sin(a) * q]); }
     const T = twinkles(pts, 0xdff8ff, 0.34, true); anim.push(T); scene.add(T);
     // diamonds: heaped on the floor and set in the walls
     const g = merge([paint(new THREE.CylinderGeometry(0.62, 1, 0.45, 6).translate(0, 0.22, 0), 0xe6fbff), paint(new THREE.ConeGeometry(1, 0.8, 6).rotateX(Math.PI).translate(0, -0.4, 0), 0xa9e2f3)]), at = [];
     for (const [x, , z, r] of s.spots.heaps) for (let i = 0; i < r * 110; i++) { const a = R() * 6.28, q = r * Math.sqrt(R()); at.push([x + Math.cos(a) * q, Math.max(0.05, (r - q) * 0.6 * (0.75 + R() * 0.3)), z + Math.sin(a) * q, 0.05 + R() * 0.075]); }
-    pts.slice(0, 420).forEach((p, i) => at.push([...p, 0.08 + (i * 0.37 % 1) ** 2 * 0.3]));
+    at.push(...s.stones);
     const I = new THREE.InstancedMesh(g, solid({ emissive: 0x3f6f7c }), at.length), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(); at.forEach(([x, y, z, k], i) => I.setMatrixAt(i, M.compose(new THREE.Vector3(x, y, z), Q.setFromEuler(E.set(R() * 6, R() * 6, R() * 6)), new THREE.Vector3(k, k, k)))); scene.add(I);
   }
   if (s.id === 'sea') {
@@ -119,7 +119,7 @@ export function makeInterior(s) {
     const pts = []; for (let n = 0; n < 9000 && pts.length < 900; n++) { const x = -34 + R() * 68, z = -26 + R() * 54; if (!s.isOpen(x, z)) continue; const h = s.ceil(x, z); if (h > 6 && noise(x / 6, z / 6) > -0.1) pts.push([x, h - 0.2 - R() * 0.7, z]); } for (let i = 0; i < 160; i++) { const a = R() * 6.28, r = R() * 6, x = -8 + Math.cos(a) * r, z = -53 + Math.sin(a) * r; pts.push([x, s.ceil(x, z) - 0.2 - R() * 0.5, z]); }
     const T = twinkles(pts, 0x58ffe0, 0.16, false); anim.push(T); scene.add(T);
     // hanging and standing rock points
-    const spikes = []; for (let n = 0; n < 700 && spikes.length < 70; n++) { const x = -34 + R() * 68, z = -26 + R() * 50; if (!s.isOpen(x, z) || !s.isOpen(x + 1.5, z) || !s.isOpen(x - 1.5, z)) continue; const h = s.ceil(x, z), k = 0.8 + R() * 2.4; if (h < 7) continue; spikes.push(paint(new THREE.ConeGeometry(k * 0.28, k, 6).rotateX(Math.PI).rotateY(R() * 6).translate(x, h - k / 2 + 0.5, z), 0x6f6054)); }
+    const spikes = s.spikes.map(([x, y, z, k]) => paint(new THREE.ConeGeometry(k * 0.28, k, 6).rotateX(Math.PI).rotateY(R() * 6).translate(x, y + k / 2, z), 0x6f6054));
     if (spikes.length) add(merge(spikes));
   }
   if (s.id === 'below') { const [x0, x1, z0, z1, y] = [46, 62, -8, 14, -0.6]; anim.push(calmWater(x0, x1, z0, z1, y, 0x0b2c33, 0xa8d8d0, 0.25)); scene.add(anim.at(-1)); }

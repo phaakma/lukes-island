@@ -56,7 +56,7 @@ Agreed with Paul and Luke, 30 December 2026.
 ### Rules
 
 - **Bridge:** damaged. Walkable from the start; the Jeep cannot cross until the planks are fitted.
-- **Jeep:** starts west of the river. Once it has the battery it always runs, with no fuel needed. It drives on flat land and tracks (including up the Hill), not up the Mountain.
+- **Jeep:** starts west of the river. Once it has the battery it always runs, with no fuel needed. It drives anywhere that is not too steep, including part of the way up the Mountain, and through shallow water. The shallow rapids below the falls are a long way round for players who find them before the Bridge is mended.
 - **Fixed order:** battery before Jeep; planks before the Jeep crosses east; all three Boat Parts before the Boat; engine before propeller on the Plane. Everything else is in any order, including collecting Plane Parts before the Boat works.
 - **Carrying:** small things (Boat Key, spark plug, diamonds, poem) go in an unlimited backpack. Bulky things (battery, fuel can, propeller, door/window, radiator) are carried in the hands, one at a time.
 - **Jeep and Boat loads:** one big Plane Part, or all the small ones together.

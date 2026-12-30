@@ -1,3 +1,4 @@
+import { westOfRiver } from '../world/terrain.js';
 // The words of the game. The story text was agreed with Paul and Luke: see ticket 10 in .scratch.
 export const PARTS = ['wing', 'engine', 'door', 'propeller', 'radiator'];
 // pack = goes in the backpack, hand = carried in both hands, big = needs the Jeep's winch
@@ -36,7 +37,7 @@ export const PAGES = {
   medal: { me: 'I opened the safe. Inside was a medal, and now I have a medal. That is how medals work.' },
   party: { me: "There's a beach party on the south beach. Music, drinks, volleyball. Nobody here. Am I early?" },
   lever: { me: 'I pulled a lever in a bunker. It rained beach balls. I have no further questions.' },
-  chute: { me: 'A parachute! Folded by somebody careful, I hope. It only works from somewhere very high, and I would have to JUMP.' },
+  chute: { me: 'A parachute! Folded by somebody careful, I hope. It only works from somewhere very high, and I would have to jump.' },
   jump: { me: 'I jumped off the top of the Mountain. On purpose! The parachute only works once, though.' },
   river: { me: 'The Life Raft goes down waterfalls. I screamed the whole way. Again!' },
   ready: { me: 'All five parts are on. She looks like a plane again! Time to go home. Get fast on the water, then lift the nose.' },
@@ -46,7 +47,7 @@ export const NUDGES = [ // the first one that applies: [needed now, Luke's thoug
   [g => !g.visited('Airfield'), "There's an old Airfield on the Mainland. Airfields have plane parts."],
   [g => !g.found('battery') && !g.S.jeep.power, 'That Jeep only needs a battery. The Airfield huts might have a spare.'],
   [g => !g.S.jeep.power, 'I have a battery now, and the Jeep at the Outpost needs one.'],
-  [g => !g.S.bridge, "The Jeep can't cross the Bridge yet. There were planks by the Outpost workshop, and the Jeep has a winch."],
+  [g => !g.S.bridge && westOfRiver(g.S.jeep.x + 500, g.S.jeep.z + 650), "The Jeep can't cross the Bridge yet. There were planks by the Outpost workshop, and the Jeep has a winch."],
   [g => !g.found('key'), 'The Boat Key must hang in one of the Outpost buildings.'],
   [g => !g.found('plug'), "I haven't checked all the workbenches in the Hangars."],
   [g => !g.found('fuel'), 'There must be fuel in the shed near the Jetties.'],

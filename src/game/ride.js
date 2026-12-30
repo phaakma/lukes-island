@@ -5,7 +5,7 @@ import { X, Z } from '../world/world.js';
 import { R } from './balls.js';
 import { wrap } from './vehicles.js';
 
-export const CHUTES = ['chute1', 'chute2', 'chute3'], SINK = 3.1;
+export const CHUTES = ['chute1', 'chute2', 'chute3'], SINK = 1.9; // slow enough to reach Home Island
 const UNDER = R + 0.91, HIGH = 88; // the raft floats like a beach ball; UNDER is from its middle down to the player's feet
 
 export function makeRides(g, { sound }) {
@@ -48,7 +48,7 @@ export function makeRides(g, { sound }) {
     },
     glide(i, dt) {
       const c = chute; c.t += dt; view.yaw -= i.side * 1.15 * dt; const turn = wrap(view.yaw - c.yaw); c.yaw += clamp(turn, -1.3 * dt, 1.3 * dt); c.bank += (clamp(turn * 0.6, -0.4, 0.4) - c.bank) * Math.min(1, dt * 3);
-      const speed = 6 + (i.fwd > 0 ? 4 * i.fwd : 3.4 * i.fwd), k = Math.min(1, dt * 1.4); c.vx += (-Math.sin(c.yaw) * speed - c.vx) * k; c.vz += (-Math.cos(c.yaw) * speed - c.vz) * k; c.vy += (-(SINK + i.fwd * 0.7) - c.vy) * Math.min(1, dt * 3);
+      const speed = 6 + (i.fwd > 0 ? 4 * i.fwd : 3.4 * i.fwd), k = Math.min(1, dt * 1.4); c.vx += (-Math.sin(c.yaw) * speed - c.vx) * k; c.vz += (-Math.cos(c.yaw) * speed - c.vz) * k; c.vy += (-(SINK + i.fwd * 0.3) - c.vy) * Math.min(1, dt * 3);
       p.x += c.vx * dt; p.z += c.vz * dt; p.y += c.vy * dt; p.speed = speed; p.on = false; p.high = p.y;
       for (const r of w.roofs) { // slide off a roof rather than through it
         const a = p.x - r.cx, b = p.z - r.cz, cs = Math.cos(r.rot), n = Math.sin(r.rot), lx = a * cs - b * n, lz = a * n + b * cs, top = r.y + (r.arch ? 3.4 : 0.6); if (Math.abs(lx) > r.w / 2 + 0.6 || Math.abs(lz) > r.d / 2 + 0.6 || p.y > top || p.y < top - 3) continue;

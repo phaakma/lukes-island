@@ -1,9 +1,10 @@
 // Trees, stones, grass, buildings, and the things left on the Home Island beach.
 import * as THREE from 'three';
-import { BEACH_ROCKS, BEACH_TREES, homeAt, PATHS, RUNWAY } from '../world/layout.js';
+import { homeAt, PATHS, RUNWAY } from '../world/layout.js';
 import { CELL } from '../world/terrain.js';
 import { noise, pathDist, rng } from '../world/maths.js';
 import { U, V, X, Z } from '../world/world.js';
+import { planePose } from '../world/bounce.js';
 import { blockGeometry, merge, paint, shade, skin, tube } from './geometry.js';
 import { GOLDEN } from './golden.js';
 
@@ -51,9 +52,6 @@ function swaying(clock, power) { // tops move a little in the wind
 }
 
 // ---- where things go: lists of [X, height, Z, size, turn], as from w.scatter ----
-const beach = (w, list) => list.map(([x, y, s]) => { const [a, b] = homeAt(x, y), wx = X(a), wz = Z(b); return [wx, w.ground(wx, wz), wz, s, x]; });
-export const placeTrees = (w, count = 2300) => [...w.scatter(count, 7, 10, true), ...beach(w, BEACH_TREES)];
-
 function groundCover(w) { // grass on soft ground and pebbles on beaches, wherever nothing else is
   const tufts = [], pebbles = [], R = rng(42), slope = [0, 0], tracks = Object.values(PATHS);
   const built = w.boxes.filter(b => !b.rock);
@@ -76,7 +74,7 @@ function groundCover(w) { // grass on soft ground and pebbles on beaches, wherev
   return { tufts, pebbles };
 }
 
-export function addScenery(root, w, trees, rockCount = 700) {
+export function addScenery(root, w, trees, rocks) {
   const clock = { value: 0 }, swaps = [], solid = plain();
   const M = new THREE.Matrix4(), E = new THREE.Euler(), Q = new THREE.Quaternion(), P = new THREE.Vector3(), S = new THREE.Vector3(), tint = new THREE.Color();
   // Copies in square groups. Beyond `swap` metres a group changes to the simple `far` shape, or disappears if there is none.
@@ -97,7 +95,7 @@ export function addScenery(root, w, trees, rockCount = 700) {
       swaps.push({ a, b, centre: a.boundingSphere.center, reach: a.boundingSphere.radius + swap });
     }
   };
-  const fir = firs(), cover = groundCover(w), rocks = [...w.scatter(rockCount, 99, 3, false), ...beach(w, BEACH_ROCKS)];
+  const fir = firs(), cover = groundCover(w);
   put(trees, fir.near, fir.far, swaying(clock, '.0022'), { size: 85, swap: 36, tilt: 0.03, sink: 0.1 });
   put(rocks, stone(GOLDEN.stone), paint(new THREE.IcosahedronGeometry(1.05, 0), GOLDEN.stone), solid, { size: 340, swap: 45, tall: 0.7, vary: 0.08, sink: 0.2 });
   put(cover.pebbles, stone(GOLDEN.land.peak), null, solid, { size: 40, swap: 20, tall: 0.6, vary: 0.3, shadow: false });
@@ -123,8 +121,6 @@ export function rest(w, m, x, z, turn, sink = 0, e = 0.6) { // lay something on 
 }
 // The Plane lies along the beach at the water's edge, tilted with the sand under its floats.
 export function restPlane(w, group) {
-  const { x, z, yaw } = w.plane, c = Math.cos(yaw), s = Math.sin(yaw), under = (dx, dz) => w.ground(x + dx * c + dz * s, z - dx * s + dz * c);
-  const left = under(-1.35, 0), right = Math.max(under(1.35, 0), -0.45), end = dz => Math.max(-0.4, (under(-1.35, dz) + under(1.35, dz)) / 2);
-  group.position.set(x, (left + right) / 2 - 0.1, z);
-  group.quaternion.setFromAxisAngle(new THREE.Vector3(0, 1, 0), yaw).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler((end(-2.4) - end(2.4)) / 4.8 - 0.035, 0, (right - left) / 2.7)));
+  const q = planePose(w); group.position.set(q.x, q.y, q.z);
+  group.quaternion.setFromAxisAngle(new THREE.Vector3(0, 1, 0), q.yaw).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(q.pitch, 0, q.roll)));
 }

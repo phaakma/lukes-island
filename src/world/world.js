@@ -101,7 +101,7 @@ export function buildWorld() {
   building('airhut', 748, 800, 9, 7, 3.4, -0.1, 0xa8a295, 1.6);
   aircraft('Nic Cage', 785, 672, 0.7, ['cockpit door/window']); aircraft('The Talianator', 747, 712, 2.2, ['engine', 'radiator']);
   building('boatshed', 545, 648, 8, 6, 3.4, 0, 0x8f7a60, 3);
-  deck([516, 622], [541, 571], 3, 1.25); deck([572, 634], [603, 562], 4, 1.25);
+  deck([516, 622], [541, 571], 3, 1.25); deck(...L.LONG_JETTY, 4, 1.25);
 
   // ---- Outpost ----
   building('office', 318, 857, 13, 10, 3.6, 0.2, WALL, 1.6); building('workshop', 366, 842, 10, 10, 3.6, 0.35, WALL, 1.6);
@@ -188,5 +188,10 @@ export function buildWorld() {
   const w = { main, home, sample, ground, surface, safeGround, waterLevel, boxes, solids, decks, waters, plane, ladder, bits, scatter, wrecks, sites, roofs, signs, bushes, bridge };
   w.stream = STREAM.map(([x, y, level, half]) => [X(x), level + 0.12, Z(y), half]);
   dress(w, { box, block, turned });
+  const beach = list => list.map(([x, y, s]) => { const [a, b] = L.homeAt(x, y), wx = X(a), wz = Z(b); return [wx, ground(wx, wz), wz, s, x]; });
+  w.plant = (count = 2300) => [...scatter(count, 7, 10, true).filter(open), ...beach(L.BEACH_TREES)]; w.strew = (count = 700) => [...scatter(count, 99, 3, false).filter(open).map(([x, h, z, s, turn]) => [x, h, z, s < 1.17 ? 0.4 + (s - 0.75) * 0.85 : 1.5 + (s - 1.17) * 2.5, turn]), ...beach(L.BEACH_ROCKS)];
+  const walk = [[708, 208], [740, 225], [802, 240]].map(([x, y]) => L.homeAt(x, y)), open = ([x, , z]) => pathDist(U(x), V(z), walk) > 4; // from the Plane to the crate
+  // Rocks are either small, for the Jeep to bounce over, or clearly large. Nothing in between.
+  w.trees = w.plant(); w.rocks = w.strew();
   return w;
 }

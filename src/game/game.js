@@ -1,13 +1,14 @@
 // The rules of the game: what is where, what can be done, and what happens. No three.js, so scripts can play it.
 import * as L from '../world/layout.js';
-import { clamp } from '../world/maths.js';
+import { clamp, pathDist } from '../world/maths.js';
 import { X, Z, U, V } from '../world/world.js';
 import { trackAt, TRACK } from '../world/rooms.js';
 import { TUNNEL } from '../world/below.js';
 import { newPlayer, place, rescue, step } from '../player.js';
 import { ITEMS, PARTS, NUDGES, DRINKS, HEAP } from './text.js';
-import { drive, from, hitsWall, LAUNCH, offshore, wrap } from './vehicles.js';
+import { boatFits, drive, from, hitsWall, jeepStop, LAUNCH, offshore, wrap, riverDepth } from './vehicles.js';
 import { makeBalls } from './balls.js';
+import { movers } from './movers.js';
 import { belowStep, belowThings, CODE } from './below.js';
 import { CHUTES, makeRides } from './ride.js';
 
@@ -46,6 +47,7 @@ export function makeGame(w, rooms, on = () => {}) {
   g.load = text => {
     const s = JSON.parse(text); if (s.v !== 1 || !s.p) throw new Error('Old save'); { const f = fresh(); g.S = { ...f, ...s, items: { ...f.items, ...s.items } }; for (const id of CHUTES) if (g.S.items[id].at === 'used') g.putChute(id); } apply(); const [x, z, y, yaw, pitch] = s.p; p.space = s.space;
     if (s.plane.air) Object.assign(g.S.plane, LAUNCH, { y: 0, v: 0, air: false, pitch: 0, bank: 0 });
+    { const v = g.S.boat; if (v.space === 'out' && !boatFits(w, v.x, v.z, v.yaw)) out: for (let r = 0.3; r < 8; r += 0.3) for (let a = 0; a < 6.28; a += 0.3) { const q = v.x + Math.cos(a) * r, t = v.z + Math.sin(a) * r; if (boatFits(w, q, t, v.yaw)) { v.x = q; v.z = t; break out; } } } // something new was built where it was left
     place(spaceOf(s.space), p, x, z, y + 0.5); view.yaw = yaw; view.pitch = pitch; for (const k of ['jeep', 'boat', 'plane']) g.S[k].v = 0; if (s.hand === 'ball') g.S.hand = 'ball'; on('start');
   };
 
@@ -95,6 +97,23 @@ export function makeGame(w, rooms, on = () => {}) {
     else if (id === 'jeep' && heavy.length && works) push(back, 0.9, `Lower ${an(heavy.at(-1))}`, () => { const k = heavy.at(-1), [x, z] = from(v, 0, 3.4); if (hitsWall(w, x, z, v.y, 0.8)) return g.say('No room behind the Jeep.'); v.load.splice(v.load.indexOf(k), 1); Object.assign(s.items[k], { at: 'world', space: 'out', x, z, y: w.surface(x, z, v.y + 1).h, yaw: v.yaw }); sound('winch'); }, reach);
   }
   const near = (a, x, z) => Math.hypot(a.x - x, a.z - z);
+  // What the Jetty crane would do now: load the Boat from the Jeep or the Jetty or, if there is nothing to load, empty the Boat again.
+  function craneJob() {
+    const s = g.S, jeep = s.jeep, boat = s.boat, close = near(jeep, O.crane[0], O.crane[2]) <= 45, moored = boat.space === 'out' && pathDist(U(boat.x), V(boat.z), L.LONG_JETTY) <= 12;
+    const what = l => (l.length > 1 ? 'everything' : an(l[0])), done = (l, where) => { sound('winch'); did('crane'); s.quiet = 0; g.say(`Swing... and down. ${l.length > 1 ? 'Everything' : 'The ' + name(l[0])} is on the ${where}.`); };
+    const empty = (v, l) => { v.load = v.load.filter(k => !l.includes(k)); }, fill = (v, id, l) => { v.load.push(...l); for (const k of l) s.items[k].at = id; };
+    const onJeep = parts(jeep), lying = Object.keys(s.items).filter(k => big(k) && s.items[k].at === 'world' && s.items[k].space === 'out' && near(s.items[k], O.crane[0], O.crane[2]) < 7).slice(0, 1), load = close && onJeep.length ? onJeep : lying, aboard = parts(boat);
+    if (load.length && !moored) return { why: 'The Boat has to be beside this Jetty.' };
+    if (load.length && load.every(k => room(boat, k))) return { label: `Lift ${what(load)} onto the Boat`, run: () => { if (load === onJeep) empty(jeep, load); fill(boat, 'boat', load); done(load, 'Boat'); } };
+    if (close && onJeep.length) return { why: 'The Boat is full: one big part, or the small ones together.' };
+    if (moored && aboard.length && close) return { label: `Lift ${what(aboard)} onto the Jeep`, run: () => { empty(boat, aboard); fill(jeep, 'jeep', aboard); done(aboard, 'Jeep'); } };
+    if (moored && aboard.length && !lying.length) return { label: `Lift ${what(aboard)} onto the Jetty`, run: () => { // in a row along the middle of the deck
+      const [[ax, ay], [bx, by]] = L.LONG_JETTY, n = Math.hypot(bx - ax, by - ay), ux = (bx - ax) / n, uy = (by - ay) / n, d = (U(O.crane[0]) - ax) * ux + (V(O.crane[2]) - ay) * uy; empty(boat, aboard);
+      aboard.forEach((k, q) => { const e = d + q * 0.9, x = X(ax + ux * e), z = Z(ay + uy * e); Object.assign(s.items[k], { at: 'world', space: 'out', x, z, y: w.surface(x, z, 3).h, yaw: Math.atan2(-ux, -uy) }); }); done(aboard, 'Jetty');
+    } };
+    if (lying.length) return { why: 'The Boat is full: one big part, or the small ones together.' };
+    return { why: onJeep.length ? 'The Jeep has to be nearer the crane.' : 'The crane moves things between the Jeep, the Jetty and the Boat. There is nothing to move.' };
+  }
   function outThings(t) {
     const s = g.S, add = (id, [x, y, z], r, label, run, extra) => t.push({ id, x, y, z, r, label, run, ...extra });
     for (const id of ['jeep', 'boat']) if (s[id].space !== 'sea') vehicleThings(t, id);
@@ -102,11 +121,7 @@ export function makeGame(w, rooms, on = () => {}) {
     if (!s.pages.includes('bridge')) for (const q of O.bridgeSigns) add('sign', q, 0.6, 'Read the sign', () => { g.page('bridge'); on('note', { page: 'bridge' }); });
     add('log', O.log, 0.6, 'Read the logbook', () => { g.page('log'); on('note', { page: 'log' }); }); { const k = wreck('The Talianator'), [x, z] = k.at(-1.2, -0.4); if (!s.pages.includes('wreck')) add('wreck', [x, k.y + 1.2, z], 1, 'Read the note', () => { g.page('wreck'); on('note', { page: 'wreck' }); }); }
     // the Jetty crane
-    if (Math.hypot(O.crane[0] - p.x, O.crane[2] - p.z) < 8) add('crane', O.crane, 0.7, 'Use the crane', () => {
-      const l = parts(s.jeep), b = s.boat; if (near(s.jeep, O.crane[0], O.crane[2]) > 45 || !l.length) return g.say(l.length ? 'The Jeep has to be nearer the crane.' : 'The crane moves things from the Jeep to the Boat. There is nothing to move.', 4);
-      if (b.space !== 'out' || near(b, X(L.JETTY_BOAT.x), Z(L.JETTY_BOAT.y)) > 30) return g.say("The Boat isn't at the Jetty."); if (l.some(k => !room(b, k))) return g.say('The Boat is full: one big part, or the small ones together.', 4);
-      for (const k of l) { s.jeep.load.splice(s.jeep.load.indexOf(k), 1); b.load.push(k); s.items[k].at = 'boat'; } sound('winch'); did('crane'); g.say(`Swing... and down. ${l.length > 1 ? 'All of it' : 'The ' + name(l[0])} is on the Boat.`);
-    });
+    if (Math.hypot(O.crane[0] - p.x, O.crane[2] - p.z) < 8) { const c = craneJob(); add('crane', O.crane, 0.7, c.label || 'Use the crane', c.run || (() => g.say(c.why, 4))); }
     // the Plane
     if (!s.plane.out) {
       const can = [s.hand, ...(s.boat.space === 'out' && near(s.boat, w.plane.x, w.plane.z) < 28 ? s.boat.load : [])].filter(k => PARTS.includes(k)), fit = can.find(k => k !== 'propeller' || s.fitted.includes('engine')), five = s.fitted.length === 5;
@@ -178,9 +193,10 @@ export function makeGame(w, rooms, on = () => {}) {
   g.stop = () => {
     const s = g.S, m = s.mode, v = s[m], sp = g.sp();
     if (m === 'jeep') {
-      if (Math.abs(v.v) > 2.5) return g.say('Slow down first'); let spot = null;
-      for (const [a, b] of [[-1.8, 0], [1.8, 0], [0, 2.9], [0, -2.9], [-1.8, 1.5], [1.8, 1.5]]) { const [x, z] = from(v, a, b), h = w.surface(x, z, v.y + 1); if (Math.abs(h.h - v.y) < 1.3 && !hitsWall(w, x, z, h.h, 0.42)) { spot = [x, z, h.h + 0.5]; break; } }
-      if (!spot) return g.say('No room to get out here'); place(w, p, ...spot);
+      if (Math.abs(v.v) > 2.5) return g.say('Slow down first'); let spot = null, wet = false;
+      for (const [a, b] of [[-1.8, 0], [1.8, 0], [0, 2.9], [0, -2.9], [-1.8, 1.5], [1.8, 1.5]]) { const [x, z] = from(v, a, b), h = w.surface(x, z, v.y + 1); if (Math.abs(h.h - v.y) < 1.3 && !hitsWall(w, x, z, h.h, 0.42)) { if (!h.deck && [[0, 0], [1.5, 0], [-1.5, 0], [0, 1.5], [0, -1.5]].some(([c, d]) => riverDepth(w, x + c, z + d, w.ground(x + c, z + d)) > 0.15)) { wet = true; continue; } spot = [x, z, h.h + 0.5]; break; } }
+      if (!spot) return g.say(wet ? 'Not in the river! Drive to the bank first.' : 'No room to get out here'); // the river would carry Luke off, with no way back up to the Jeep
+      place(w, p, ...spot);
     } else if (m === 'boat') {
       if (Math.abs(v.v) > 2.5) return g.say('Slow down first'); const q = (s.space === 'out' && shore(v, sp, 8, true)) || shore(v, sp, near(v, w.plane.x, w.plane.z) < 24 ? 13 : 8), ok = q && (s.space === 'sea' || q[2] || near(v, w.plane.x, w.plane.z) < 24);
       if (!ok) return g.say('The Boat only stops at the Jetties and beside the Plane.', 4); place(sp, p, q[0], q[1], 3);
@@ -193,7 +209,7 @@ export function makeGame(w, rooms, on = () => {}) {
   g.trySafe = c => { const s = g.S; if (c.some((n, i) => n !== CODE[i])) { sound('click'); return false; } s.safe = true; sound('fanfare'); g.stop(); g.say('Click. Click. CLUNK. It opens!', 4); return true; };
   function drop() {
     const s = g.S, id = s.hand, sp = g.sp(); if (!id) return;
-    if (id === 'ball') { const c = Math.cos(view.pitch), k = [-Math.sin(view.yaw) * c, Math.sin(view.pitch), -Math.cos(view.yaw) * c]; s.hand = null; const b = g.balls.add(s.space, p.x + k[0] * 0.95, p.y + 1.45 + k[1] * 0.4, p.z + k[2] * 0.95, k[0] * 11, k[1] * 11 + 2.2, k[2] * 11, true); b.tone = g.tone || 0; g.thrown = b; sound('throw'); return; }
+    if (id === 'ball') { const c = Math.cos(view.pitch), k = [-Math.sin(view.yaw) * c, Math.sin(view.pitch), -Math.cos(view.yaw) * c]; s.hand = null; const b = g.balls.add(s.space, ...g.balls.reach(sp, [p.x, p.y + 1.45, p.z], [p.x + k[0] * 0.95, p.y + 1.45 + k[1] * 0.4, p.z + k[2] * 0.95]), k[0] * 11, k[1] * 11 + 2.2, k[2] * 11, true); b.own = 0.35; b.tone = g.tone || 0; g.thrown = b; sound('throw'); return; }
     if (p.mode !== 'foot' || !p.on) return g.say('Not here: wait until you are on dry land'); let spot = null;
     for (const d of [1.2, 0.8, 0.4, 0]) { const x = p.x - Math.sin(view.yaw) * d, z = p.z - Math.cos(view.yaw) * d, h = sp.surface(x, z, p.y + 0.75).h; if (Math.abs(h - p.y) < 0.8 && h > sp.waterLevel(x, z) + 0.2 && !hitsWall(sp, x, z, p.y, 0.3)) { spot = [x, h, z]; break; } }
     if (!spot) return g.say('Not here: find some flat ground'); Object.assign(s.items[id], { at: 'world', space: s.space, x: spot[0], y: spot[1], z: spot[2], yaw: view.yaw }); s.hand = null; g.put = id; sound('stow'); did('drop');
@@ -231,7 +247,8 @@ export function makeGame(w, rooms, on = () => {}) {
   function ride(i, dt) {
     const s = g.S, id = s.mode, v = s[id], sp = g.sp(), was = v.yaw, r = drive(id, v, sp, i, view.pitch, dt); view.yaw += v.yaw - was;
     if (i.idle > 1.5 && Math.abs(v.v) > 1) { view.yaw -= wrap(view.yaw - v.yaw) * Math.min(1, dt * 2); if (id !== 'plane') view.pitch -= view.pitch * Math.min(1, dt * 2); }
-    if (r === 'bump') { sound('bump'); if (id === 'jeep' && V(v.z) < 526) g.say('Too rough up there for the Jeep. I will have to walk.', 4); else if (id === 'jeep' && !s.bridge && O.bridgeEnds.some(q => near(v, q[0], q[2]) < 6)) g.say('The Bridge is broken here. A Jeep needs more than one plank.', 4); }
+    if (r === 'hop') sound('bump');
+    if (r === 'bump') { sound('bump'); const stop = id === 'jeep' && jeepStop(w, v); if (stop === 'steep') g.say('Too steep for the Jeep. I will have to walk from here.', 4); else if (stop === 'wet') g.say('Too deep for the Jeep.'); else if (id === 'jeep' && !s.bridge && O.bridgeEnds.some(q => near(v, q[0], q[2]) < 6)) g.say('The Bridge is broken here. A Jeep needs more than one plank.', 4); }
     if (r === 'bump' && id === 'boat' && s.space === 'out' && V(v.z) < 410 && U(v.x) < 400) g.say('This is as far as she floats. Listen to that waterfall!', 4);
     if (r === 'splash') { sound('splash'); g.say('Splashdown!'); } if (r === 'takeoff') { sound('takeoff'); did('fly'); }
     if (r === 'crash') { Object.assign(v, LAUNCH, { y: 0, v: 0, pitch: 0, bank: 0, air: false }); view.yaw = v.yaw; view.pitch = 0; on('fade'); sound('crash'); g.say('Bump! Back on the water, and not a scratch on her.', 4); }
@@ -260,7 +277,7 @@ export function makeGame(w, rooms, on = () => {}) {
     else if (m === 'trolley') { g.calling = null; g.tv = (g.tv || 0) + ((view.yaw < 0 ? 1 : -1) * i.fwd * 6 - (g.tv || 0) * 0.5) * dt; g.tv = clamp(g.tv, -11, 11); const n = clamp(s.trolley + g.tv * dt, TUNNEL.from + 0.8, TUNNEL.to); if (n === s.trolley) g.tv = 0; s.trolley = n; p.x = n; p.z = TUNNEL.z; p.y = 0.45; g.rolling = Math.abs(g.tv); }
     if (m !== 'trolley') g.tv = 0; if (m !== 'cart' && m !== 'trolley') g.rolling = 0; if (m !== 'gun') g.firing = false;
     if (g.S !== s) return;
-    p.space = m === 'foot' ? s.space : 'none'; g.balls.step(spaceOf, p, dt, (b, d) => on('bounce', b, d)); p.space = s.space;
+    p.space = m === 'jeep' || m === 'boat' || m === 'plane' ? 'none' : s.space; if (m !== 'foot') p.speed = 0; g.balls.step(spaceOf, p, dt, (b, d) => on('bounce', b, d), movers(g)); p.space = s.space;
     belowStep(g, dt);
     g.slow = (g.slow || 0) + dt; if (g.slow < 0.5) return; g.slow = 0;
     if (s.space === 'out') { for (const [a, r, list] of AREAS) if (!s.areas.includes(a) && p.y < 200 && !s.plane.air && list.some(([x, y]) => Math.hypot(U(p.x) - x, V(p.z) - y) < r)) { s.areas.push(a); s.quiet = Math.min(s.quiet, 400); on('area', a); } if (Math.hypot(p.x - O.party.x, p.z - O.party.z) < 16) g.page('party'); }
@@ -282,7 +299,7 @@ export function makeGame(w, rooms, on = () => {}) {
     if (m === 'cart') return T ? 'Left thumb: push up to push, down to pull back' : 'W pushes, S pulls back'; if (m === 'trolley') return Math.abs(g.tv) < 1 ? (T ? 'Left thumb: push up to go' : 'W to go') : ''; if (m === 'scope' || m === 'lounger') return ''; if (m === 'gun') return d.gun ? (s.popped ? `Popped: ${s.popped}` : '') : T ? 'Right thumb aims. Hold Fire' : 'Mouse aims. Hold the left button to fire';
     if (m === 'jeep' || m === 'boat') return d[m] ? '' : T ? 'Left thumb: up goes, down reverses, sideways steers' : 'W goes, S reverses, A and D steer';
     if (m === 'plane') return s.plane.air ? (g.away > 150 ? `${(g.away / 1000).toFixed(1)} km from the island` : d.away ? '' : 'Fly wherever you like. Home is far out to sea') : T ? 'Left thumb up for speed, then lift the nose with your right thumb' : 'Hold W for speed, then lift the nose with the mouse';
-    if (p.mode === 'chute') return T ? 'Left thumb steers. Up goes faster, down goes slower' : 'A and D steer. W goes faster, S goes slower'; if (g.rides.rafting) return s.t % 40 < 12 || !d.river ? (T ? 'Paddle to the bank to get out. Jump hops' : 'Paddle to the bank to get out. Space hops') : ''; if (!d.jump && s.space === 'out' && p.y > 88 && CHUTES.some(g.has)) return 'The parachute opens if you run and jump off the top';
+    if (p.mode === 'chute') return T ? 'Left thumb steers. Up goes faster, down goes slower' : 'A and D steer. W goes faster, S goes slower'; if (g.rides.rafting) return s.t % 40 < 12 || !d.river ? (T ? 'Paddle to the bank to get out. Jump hops' : 'Paddle to the bank to get out. Space hops') : '';
     if (p.mode === 'ladder') return T ? 'Push up to climb, pull down to go down' : 'W goes up, S goes down';
     if (s.space === 'mine' && Math.abs(p.z + 10) < 2.6 && !p.duck && Math.abs(p.x) < 2) return T ? 'Tap Duck to get under' : 'Hold C to duck';
     const l = g.sp().all?.find(q => Math.hypot(q.x - p.x, q.z - p.z) < 3 && Math.abs(q.bottom - p.y) < 1.5); if (l) return s.hand && s.hand !== 'ball' ? 'You need both hands for the ladder' : d.ladder ? '' : 'Walk into the ladder to climb';

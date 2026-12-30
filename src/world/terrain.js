@@ -56,17 +56,21 @@ function landBase(x, y, d) {
   return h;
 }
 
+// Where the river banks are along an east-west line, from the west.
+const crossings = y => {
+  const o = [];
+  for (let i = 0, j = T.river.length - 1; i < T.river.length; j = i++) {
+    const a = T.river[i], b = T.river[j];
+    if ((a[1] > y) !== (b[1] > y)) o.push((b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]);
+  }
+  return o.sort((p, q) => p - q);
+};
+// Is a place (map units) on the Outpost's side of the river?
+export const westOfRiver = (x, y) => { const c = crossings(y); return c.length ? x < c[0] : y > 700; };
+
 // Upstream river: centreline and falling water level, from the pool down to sea level at y = 392.
 const RIVER_TOP = 268;
 export const STREAM = (() => {
-  const crossings = y => {
-    const o = [];
-    for (let i = 0, j = T.river.length - 1; i < T.river.length; j = i++) {
-      const a = T.river[i], b = T.river[j];
-      if ((a[1] > y) !== (b[1] > y)) o.push((b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]);
-    }
-    return o.sort((p, q) => p - q);
-  };
   const out = []; let level = L.POOL.level;
   for (let y = RIVER_TOP; y <= 392; y += 3) {
     const [l, r] = crossings(y), x = (l + r) / 2;

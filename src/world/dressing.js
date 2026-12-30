@@ -4,7 +4,7 @@ import * as L from './layout.js';
 import { X, Z } from './world.js';
 
 const WOOD = 0x9c7b52, DARKWOOD = 0x6e5138, OLIVE = 0x5f6b45, KHAKI = 0xb3a274, STEEL = 0x6c7274, DARK = 0x35383a, CANVAS = 0xc9bb93, RED = 0xb3261e, CREAM = 0xf0e6cc, SAND = 0xc2ab7a, BAMBOO = 0xd6b061, THATCH = 0xc79f52, PINK = 0xf27a9b, AQUA = 0x43b8b0;
-const PLAIN = { solid: false };
+const YELLOW = 0xd6a02c, PLAIN = { solid: false };
 
 // Furniture, made from boxes by any `put(x, up, z, width, height, depth, colour, options)`.
 export function kit(put) {
@@ -97,8 +97,16 @@ export function dress(w, { box, block, turned }) {
     const at = (x, y) => [X(x), w.ground(X(x), Z(y)), Z(y)]; let [x, f, z] = at(700, 622); box(x, f + 3, z, 0.12, 6, 0.12, 0, CREAM, { shape: 'y' }); box(x + 1.1, f + 5.7, z, 2, 0.5, 0.5, 0, 0xe8662c, PLAIN); box(x + 0.6, f + 5.7, z, 0.4, 0.52, 0.52, 0, CREAM, PLAIN);
     [x, f, z] = at(662, 625); for (let i = 0; i < 5; i++) box(x + i % 3 * 0.75, f + 0.48, z + (i / 3 | 0) * 0.8, 0.62, 0.95, 0.62, 0, i % 2 ? RED : OLIVE, { shape: 'y' }); }
 
-  // ---- Jetty: hand crane ----
-  { const [x, z] = [X(L.CRANE[0]), Z(L.CRANE[1])], f = 1.25; S.crane = [x, f + 1, z]; box(x, f + 1.4, z, 0.3, 2.8, 0.3, 0, STEEL); box(x, f + 0.1, z, 1, 0.2, 1, 0, DARK, PLAIN); box(x, f + 0.9, z + 0.3, 0.4, 0.4, 0.3, 0, 0xd6a02c, PLAIN); }
+  // ---- Jetty: hand crane, on a concrete block that stands on the sea bed ----
+  { const [x, z] = [X(L.CRANE[0]), Z(L.CRANE[1])], f = 1.25, [a, b] = L.LONG_JETTY, rot = Math.atan2(b[0] - a[0], b[1] - a[1]), [hx, hz] = turned(x, z, rot)(0, 0.3); S.crane = [x, f + 1, z];
+    box(x, f - 3.01, z, 2.2, 6, 2.4, rot, 0xa3a49c); w.decks.push({ cx: x, cz: z, w: 2.2, d: 2.4, rot, top: f, bit: null });
+    box(x, f + 1.85, z, 0.3, 3.7, 0.3, rot, STEEL); box(x, f + 0.1, z, 1, 0.2, 1, rot, DARK, PLAIN); box(hx, f + 0.9, hz, 0.4, 0.4, 0.3, rot, YELLOW, PLAIN);
+    // the arm reaches out over the water, away from the deck. Each part: how far out and how high its two ends are, and how thick it is
+    const arm = turned(x, z, rot - Math.PI / 2), bar = (o0, h0, o1, h1, thick, col, extra) => { const [px, pz] = arm(0, (o0 + o1) / 2); box(px, f + (h0 + h1) / 2, pz, thick, thick, Math.hypot(o1 - o0, h1 - h0), rot - Math.PI / 2, col, { solid: false, tilt: -Math.atan2(h1 - h0, o1 - o0), ...extra }); };
+    const hang = (o, low, high, thick, deep, col, extra) => { const [px, pz] = arm(0, o); box(px, f + (low + high) / 2, pz, thick, high - low, deep, rot - Math.PI / 2, col, { solid: false, ...extra }); };
+    bar(-1.1, 3.25, 3.3, 4.15, 0.22, YELLOW); bar(0.1, 2.1, 1.6, 3.75, 0.14, YELLOW); hang(-0.95, 2.75, 3.4, 0.6, 0.5, DARK); hang(3.1, 3.85, 4.2, 0.12, 0.34, DARK);
+    hang(3.1, 2.3, 3.9, 0.05, 0.05, DARK, { shape: 'y' }); hang(3.1, 2.02, 2.34, 0.2, 0.26, YELLOW); // cable and pulley block
+    hang(3.1, 1.72, 2.04, 0.08, 0.08, STEEL); hang(3.0, 1.66, 1.74, 0.08, 0.28, STEEL); hang(2.88, 1.66, 1.9, 0.08, 0.08, STEEL); } // hook
   // sandbags of the Wreck guns: one old gun on the Hill too, facing the sea
   // ---- Home Island: food in the crate ----
   { const [cx, cy] = L.homeAt(806, 246); S.crate = [X(cx), w.ground(X(cx), Z(cy)) + 0.9, Z(cy)]; }

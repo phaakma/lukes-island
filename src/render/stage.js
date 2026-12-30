@@ -14,7 +14,7 @@ import { BALL_COLOURS, ballMaterial, ballShape, makeBoat, makeCanopy, makeCart, 
 import { makeMood } from './mood.js';
 import { makeParticles } from './particles.js';
 import { makePlane } from './plane.js';
-import { addScenery, placeTrees, rest, restPlane } from './scenery.js';
+import { addScenery, rest, restPlane } from './scenery.js';
 import { makeSecret } from './secret.js';
 import { addLight, makeSky } from './sky.js';
 import { makeFalls, makeSea } from './water.js';
@@ -28,8 +28,8 @@ export function makeStage(canvas, w, rooms, { touch = false, heavy = false } = {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(devicePixelRatio, touch ? 1.5 : 2)); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.info.autoReset = false;
   const camera = new THREE.PerspectiveCamera(70, 1, 0.2, 3600); camera.rotation.order = 'YXZ';
-  const out = new THREE.Scene(), trees = placeTrees(w, heavy ? 6500 : 2300), sky = makeSky(), sea = makeSea(w), falls = makeFalls(w), lights = addLight(out);
-  addLand(out, w, trees); out.add(sky, sea, falls); const scenery = addScenery(out, w, trees, heavy ? 1600 : 700), dressing = addDressing(out, w), mood = makeMood({ scene: out, sky, sea, falls, lights });
+  const out = new THREE.Scene(), trees = heavy ? (w.trees = w.plant(6500)) : w.trees, sky = makeSky(), sea = makeSea(w), falls = makeFalls(w), lights = addLight(out);
+  addLand(out, w, trees); out.add(sky, sea, falls); const scenery = addScenery(out, w, trees, heavy ? (w.rocks = w.strew(1600)) : w.rocks), dressing = addDressing(out, w), mood = makeMood({ scene: out, sky, sea, falls, lights });
   const inside = {}; let secret = null;
   const room = id => { if (!inside[id]) { inside[id] = makeInterior(rooms[id]); if (id === 'below') secret = makeSecret(inside[id], w, rooms.below); } return inside[id]; };
 
