@@ -10,14 +10,16 @@ export const BELOW = {
     [3, 18, 2.5, 12, 3], [10, 12, 1.5, 2.5, 2.3],                                                            // barracks
     [20, 29, 2.5, 11, 3], [23, 25, 1.5, 2.5, 2.3],                                                           // stores, with the way up to the Outpost store
     [31, 39.5, 2.5, 11, 3], [34, 36, 1.5, 2.5, 2.3],                                                         // the Colonel's office
+    [37.5, 39, 11, 14.5, 2.2],                                                                               // and what is behind it
     [40, 68, -14, 16, 9.5],                                                                                  // the dock
     [68, 146, -11.5, -8.5, 2.8], [146, 155, -14, -6, 3.4],                                                   // the long tunnel and its far platform
   ],
-  lamps: [[-3, 2.9, 0], [4, 2.6, 0], [13, 2.6, 0], [21, 2.6, 0], [29, 2.6, 0], [37, 2.6, 0], [9, 3.8, -9], [17, 3.8, -9], [27, 3, -7], [7, 2.8, 7], [14, 2.8, 7], [24.5, 2.8, 7], [35, 2.8, 7]].map(p => [...p, 0xffe2b0, 9, 1.25])
+  lamps: [[-3, 2.9, 0], [4, 2.6, 0], [13, 2.6, 0], [21, 2.6, 0], [29, 2.6, 0], [37, 2.6, 0], [9, 3.8, -9], [17, 3.8, -9], [27, 3, -7], [7, 2.8, 7], [14, 2.8, 7], [24.5, 2.8, 7], [35, 2.8, 7], [38.25, 2.1, 13.4]].map(p => [...p, 0xffe2b0, 9, 1.25])
     .concat([[44, 8, -10], [44, 8, 12], [65, 8, -10], [65, 8, 12], [54, 8.6, 2]].map(p => [...p, 0xe8f0ff, 20, 1.7]), Array.from({ length: 8 }, (_, i) => [74 + i * 10, 2.6, -10, 0xffcf8a, 7, 1]), [[150.5, 3.1, -10, 0xffe2b0, 10, 1.3]]),
 };
 export const TUNNEL = { z: -10.6, from: 70, to: 144 };
 export const HATCHES = { bunker: [-5.1, 0, 0], store: [28, 0, 8.5], bridge: [154, 0, -10] };
+export const BOOKS = { x: 38.25, z: 10.78, slide: 2.3, seconds: 2.6 };
 export const SUB = { x: 54, z: 3, number: 4 }, DARTS = 3, SHELL = 7; // the safe opens on SHELL, DARTS, SUB.number
 
 export function dressBelow(s, k) {
@@ -42,6 +44,7 @@ export function dressBelow(s, k) {
 
   // ---- radio ----
   put(27, 0, -10.5, 4, 0.8, 0.9, WOOD); put(27, 0.8, -10.6, 1.8, 1, 0.6, DARK); for (const e of [-0.6, 0, 0.6]) put(27 + e, 1.35, -10.28, 0.3, 0.3, 0.05, CREAM, { shape: 'z', ...P }); put(27, 0.95, -10.26, 0.24, 0.24, 0.1, BRASS, { shape: 'z', ...P }); S.radio = [27, 1.2, -10.2]; put(25.6, 0.8, -10.4, 0.5, 0.6, 0.5, STEEL, P); put(28.6, 0.8, -10.4, 0.35, 0.12, 0.25, DARK, P);
+  s.sign('DUTY LOG\n4 o\'clock: Colonel goes into his office.\n5 past: office empty.\n6 o\'clock: Colonel comes out. Sand on boots.\nHe says it is "the moustache".', 30.94, 2.35, -4, -Math.PI / 2, 2.3, 1); S.duty = [30.9, 2, -4];
   k.shelf(30.6, -6, 4, Math.PI / 2); put(24, 0, -4, 0.9, 0.9, 0.9, DARKWOOD); S.gramophone = [24, 1.1, -4]; put(24, 0.9, -4, 0.7, 0.2, 0.7, WOOD, P); put(24, 1.1, -4, 0.5, 0.03, 0.5, DARK, { shape: 'y', ...P });
   s.sign('MORSE FOR BEGINNERS\n. . .   stop snoring\n- - -   sausages again\n. - .   the tortoise got out', 23.04, 1.7, -7.4, Math.PI / 2, 2, 1.1);
 
@@ -62,7 +65,10 @@ export function dressBelow(s, k) {
   // ---- the Colonel's office ----
   k.table(35, 9, 2.6, 1.2); put(35, 0.8, 9.1, 0.6, 0.02, 0.4, CREAM, P); put(34.1, 0.8, 9, 0.16, 0.34, 0.16, GREEN, P); put(35, 0, 10.3, 0.7, 1.3, 0.12, RED); put(35, 0, 9.95, 0.7, 0.5, 0.6, RED); S.desk = [35, 1, 8.6];
   put(38.6, 0, 6.6, 1.3, 1.7, 1.4, 0x4a5450); S.safe = [37.9, 1.05, 6.6]; s.safeDoor = put(37.92, 0.2, 6.6, 0.1, 1.35, 1.15, 0x5d6a66, { solid: false }); put(35, 0, 5.4, 3.4, 0.03, 2.4, 0x8a2f2a, P);
-  s.sign('RED: the Sergeant wears it.\nWHITE: how many hit the board.\nBLUE: painted on the boat.', 39.44, 2.35, 6.6, -Math.PI / 2, 2.2, 0.62); s.sign('THE COLONEL\n(moustache: regulation)', 31.06, 1.9, 7, Math.PI / 2, 1.5, 0.45); put(31.1, 0, 4, 0.5, 2, 1.6, WOOD); k.crate(32, 10, 0.7);
+  s.shelf = put(BOOKS.x, 0, 10.78, 2.2, 2.5, 0.44, WOOD, { hidden: true }); s.shelfOpen = put(BOOKS.x - BOOKS.slide, 0, 10.78, 2.2, 2.5, 0.44, WOOD, { hidden: true }); s.shelfOpen.off = true;
+  put(38.25, 0, 14.42, 1.1, 2.05, 0.12, 0x5d6a66, P); put(38.6, 1, 14.32, 0.2, 0.2, 0.1, BRASS, { shape: 'z', ...P }); S.way = [38.25, 1.1, 14.3];
+  S.portrait = [31.1, 1.8, 7]; { const F = (y, z, h, d, c, x = 31.06, o = {}) => put(x, y, z, 0.05, h, d, c, { ...P, ...o }); F(1.28, 7, 1.3, 1.1, BRASS); F(1.35, 7, 1.16, 0.96, 0x3d5548, 31.075); F(1.35, 7, 0.38, 0.8, 0x5f6b45, 31.09); F(1.62, 7, 0.5, 0.42, 0xe0ac86, 31.1); F(2.08, 7, 0.16, 0.5, 0x5f6b45, 31.11); F(2.06, 7, 0.05, 0.62, DARK, 31.13); for (const e of [-0.1, 0.1]) F(1.95, 7 + e, 0.05, 0.05, DARK, 31.125); F(1.84, 7, 0.12, 0.08, 0xd2946f, 31.13); }
+  s.sign('RED: the Sergeant wears it.\nWHITE: how many hit the board.\nBLUE: painted on the boat.', 39.44, 2.35, 6.6, -Math.PI / 2, 2.2, 0.62); s.sign('THE COLONEL\n(moustache: regulation)', 31.06, 0.98, 7, Math.PI / 2, 1.5, 0.45); put(31.1, 0, 4, 0.5, 2, 1.6, WOOD); k.crate(32, 10, 0.7);
 
   // ---- the dock ----
   for (const [x, z, w, d] of [[54, -8.15, 16.3, 0.3], [54, 14.15, 16.3, 0.3], [45.85, 3, 0.3, 22], [62.15, 3, 0.3, 22]]) put(x, 0, z, w, 0.12, d, 0xc7b23c, P);

@@ -3,6 +3,7 @@
 import { clamp, noise, pathDist, rng, segDist, smooth } from './maths.js';
 import { kit } from './dressing.js';
 import { dressBelow, BELOW } from './below.js';
+import { makeTube } from './tube.js';
 import { U, V } from './world.js';
 
 const WOOD = 0x9c7b52, DARKWOOD = 0x6e5138, STEEL = 0x6c7274, DARK = 0x35383a, KHAKI = 0xb3a274, OLIVE = 0x5f6b45, SACK = 0xb79d6e, CREAM = 0xf0e6cc;
@@ -146,4 +147,4 @@ function makeBelow() {
     open: (x, z) => !!find(x, z), floor: (x, z) => (wet(x, z) ? -4 : 0), ceil: (x, z) => find(x, z)?.[4] ?? 2.8, level: (x, z) => (wet(x, z) ? W[4] : -99) });
   dressBelow(s, kit(s.put)); return s;
 }
-export const makeRooms = () => ({ mine: makeMine(), sea: makeSeaCave(), below: makeBelow() });
+export const makeRooms = () => ({ mine: makeMine(), sea: makeSeaCave(), below: makeBelow(), tube: makeTube(makeSpace) });

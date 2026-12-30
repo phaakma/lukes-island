@@ -7,7 +7,7 @@ export const ITEMS = {
   diamond1: { name: 'diamond', kind: 'pack', gem: true }, diamond2: { name: 'diamond', kind: 'pack', gem: true }, lantern: { name: 'lantern', kind: 'pack' }, cavemap: { name: 'map of the Diamond Mine', kind: 'pack' },
   gem1: { name: 'diamond', kind: 'pack', gem: true }, gem2: { name: 'diamond', kind: 'pack', gem: true }, gem3: { name: 'diamond', kind: 'pack', gem: true }, gem4: { name: 'diamond', kind: 'pack', gem: true },
   chute1: { name: 'parachute', kind: 'pack' }, chute2: { name: 'parachute', kind: 'pack' }, chute3: { name: 'parachute', kind: 'pack' },
-  battery: { name: 'battery', kind: 'hand' }, fuel: { name: 'fuel can', kind: 'hand' }, giant: { name: 'giant diamond', kind: 'hand', gem: true },
+  battery: { name: 'battery', kind: 'hand' }, mgun: { name: 'machine gun', kind: 'hand' }, fuel: { name: 'fuel can', kind: 'hand' }, giant: { name: 'giant diamond', kind: 'hand', gem: true },
   propeller: { name: 'propeller', kind: 'hand', part: 'propeller' }, door: { name: 'cockpit door', kind: 'hand', part: 'cockpit door/window' }, radiator: { name: 'radiator', kind: 'hand', part: 'radiator' },
   engine: { name: 'engine', kind: 'big', part: 'engine' }, wing: { name: 'left wing', kind: 'big', part: 'left wing' }, planks: { name: 'planks', kind: 'big' },
 };
@@ -27,6 +27,11 @@ export const PAGES = {
   poem: { title: 'Poem in an old tin', note: POEM.join('\n'), me: 'A poem, under a bunk. Signed T. Finch. What stars?' },
   finch: { title: 'The last note', note: LAST_NOTE, me: 'Thank you, Private Finch. I will leave plenty.' },
   boatready: { me: "Key, spark plug, fuel. The Boat runs! It coughs, it smokes, it leaks a bit. I love it." },
+  allballs: { me: 'I popped every last beach ball. The shaking worked the bolts out of the gun, so it lifts right off its stand. Now, where did I leave the Jeep?' },
+  gunjeep: { me: 'The gun fits on the Jeep. It fires all the way round, and it rains beach balls wherever I go. Best. Jeep. Ever.' },
+  tube: { me: 'The Colonel had a secret door! Behind the bookcase. Now I know why he came back with sand on his boots.' },
+  sub: { me: 'A real submarine, and it WORKS. One dial for depth, one for lights, one for sonar, and one for sandwiches. The Navy thinks of everything.' },
+  voyage: { me: 'I have seen everything there is to see down there. The shark says hello. So does the squid, ten times.' },
   jeepready: { me: 'The Jeep started first time. The horn sounds like a goose.' },
   bridgeready: { me: 'Planks down, Bridge fixed. I drove across with my eyes nearly open.' },
   mine: { me: "There's a tunnel behind the waterfall! Somebody dug this a very long time ago." },
@@ -74,4 +79,5 @@ export const HELP = [
   ['Journal, map and menu', 'J, M and Esc', 'Buttons at the top'], ['Full screen', 'F11, or the button in the menu', 'The button with four corners, at the top. If it is not there, use Share, then Add to Home Screen'], ['Ladder', 'Walk into it. W up, S down', 'Walk into it. Push up, pull down'], ['Ledge', 'Walk along it. Only a jump takes you off', 'The same'],
   ['Life Raft', 'Walk into the sea or the river. Paddle to the bank to get out', 'The same'], ['Jeep and Boat', 'W go, S reverse, A and D steer', 'Left thumb goes, reverses and steers'],
   ['Plane', 'W and S speed, A and D turn, mouse lifts the nose', 'Left thumb: speed and turning. Right thumb lifts the nose'], ['Machine gun', 'Mouse aims, hold left button to fire', 'Right thumb aims, hold Fire'],
-];
+  ['Little submarine', 'W and S go, A and D steer, the mouse looks round. F and R turn the depth dial. 1, 2 and 3 turn the others', 'Left thumb goes and steers. Tap the right or left side of a dial to turn it', 'sub'], ['Jeep with the gun on', 'W, A, S and D drive, the mouse aims, hold left button to fire', 'Left thumb drives, right thumb aims, hold Fire', 'gunjeep'],
+]; // the last ones show up once their page is in the Journal

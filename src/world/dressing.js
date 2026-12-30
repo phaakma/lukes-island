@@ -109,6 +109,7 @@ export function dress(w, { box, block, turned }) {
     hang(3.1, 1.72, 2.04, 0.08, 0.08, STEEL); hang(3.0, 1.66, 1.74, 0.08, 0.28, STEEL); hang(2.88, 1.66, 1.9, 0.08, 0.08, STEEL); } // hook
   // sandbags of the Wreck guns: one old gun on the Hill too, facing the sea
   // ---- Home Island: food in the crate ----
+  { const [x, y] = L.homeAt(746, 220); S.hatchHome = [X(x), w.ground(X(x), Z(y)) + 0.05, Z(y)]; }
   { const [cx, cy] = L.homeAt(806, 246); S.crate = [X(cx), w.ground(X(cx), Z(cy)) + 0.9, Z(cy)]; }
 
   party(w, S, { box, turned });

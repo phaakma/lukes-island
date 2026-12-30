@@ -64,8 +64,8 @@ function rockShell(s, gaps, { split, line } = {}) {
 function builtShell(s) {
   const T = TONES.concrete, B = builder(T, false), C = s.cell, at = (i, j) => [s.x0 + i * C, s.z0 + j * C], mid = (i, j, f) => f(s.x0 + (i + 0.5) * C, s.z0 + (j + 0.5) * C);
   for (let j = 0; j < s.nz; j++) for (let i = 0; i < s.nx; i++) {
-    if (!s.is(i, j)) continue; const lo = mid(i, j, s.floor), hi = mid(i, j, s.ceil), [x0, z0] = at(i, j), x1 = x0 + C, z1 = z0 + C;
-    B.quad([x0, lo, z0], [x0, lo, z1], [x1, lo, z1], [x1, lo, z0], T.floor); B.quad([x0, hi, z0], [x1, hi, z0], [x1, hi, z1], [x0, hi, z1], T.ceil);
+    if (!s.is(i, j)) continue; const clear = s.glass?.(s.x0 + (i + 0.5) * C), lo = mid(i, j, s.floor), hi = mid(i, j, s.ceil), [x0, z0] = at(i, j), x1 = x0 + C, z1 = z0 + C;
+    B.quad([x0, lo, z0], [x0, lo, z1], [x1, lo, z1], [x1, lo, z0], clear && Math.abs(z0 + C / 2) > 1 && Math.hypot(x0 + C / 2 - 64, z0 + C / 2) > 4.4 ? 0xd6a02c : T.floor); if (clear) continue; B.quad([x0, hi, z0], [x1, hi, z0], [x1, hi, z1], [x0, hi, z1], T.ceil); // under the sea there is only a path: the rest is glass
     for (const [di, dj, p, q] of [[0, -1, [x0, z0], [x1, z0]], [0, 1, [x1, z1], [x0, z1]], [-1, 0, [x0, z1], [x0, z0]], [1, 0, [x1, z0], [x1, z1]]]) {
       const open = s.is(i + di, j + dj), a = open ? mid(i + di, j + dj, s.ceil) : lo, f = open ? mid(i + di, j + dj, s.floor) : lo, parts = [];
       if (!open) for (const [y0, y1, tone] of [[lo, 1.05, T.stripe], [1.05, 1.13, 0x3f4a3a], [1.13, hi, T.wall]]) { if (y0 >= y1) continue; const n = Math.max(1, Math.round((y1 - y0) / 1.2)); for (let k = 0; k < n; k++) parts.push([y0 + (y1 - y0) * k / n, y0 + (y1 - y0) * (k + 1) / n, tone]); }
@@ -106,7 +106,7 @@ function knob(first, n) {
 export function makeInterior(s) {
   const M1 = s.id === 'mine' && s, shut = M1 ? Object.assign(Object.create(s), { is: s.plain, isOpen: s.plainOpen }) : s, H = HIDDEN; // as it is with the hidden door shut
   const dim = lampLight(shut), wide = M1 && lampLight(Object.assign(Object.create(s), { lamps: [...s.lamps, ...s.hiddenLamps] })), light = M1 ? (x, y, z, n) => (x > H.x + 0.4 ? wide : dim)(x, y, z, n) : dim;
-  const scene = new THREE.Scene(), anim = [], R = rng(9), fog = { mine: [0x0d0a08, 8, 75], sea: [0x0a1518, 25, 150], below: [0x1c1d1a, 25, 140] }[s.id];
+  const scene = new THREE.Scene(), anim = [], R = rng(9), fog = { mine: [0x0d0a08, 8, 75], sea: [0x0a1518, 25, 150], below: [0x1c1d1a, 25, 140], tube: [0x0b4c68, 5, 50] }[s.id];
   scene.background = new THREE.Color(fog[0]); scene.fog = new THREE.Fog(...fog);
   const hemi = new THREE.HemisphereLight(s.id === 'sea' ? 0x9fd6dc : 0xfff0dc, 0x6b5d50, s.ambient * 3); scene.add(hemi);
   const shell = s.rough ? rockShell(shut, M1 ? [(x, z) => z > 1.5 && Math.abs(x) < 2.5] : [(x, z) => z > 42.5], M1 ? { split: (i, j, di) => di === 1 && s.x0 + i + 1 === H.x && s.z0 + j >= H.z0 && s.z0 + j < H.z1 } : {}) : builtShell(s);
@@ -114,7 +114,7 @@ export function makeInterior(s) {
   const secret = new THREE.Group(); let hidden = null;
   const writing = signs(s.signs, light); if (writing) scene.add(writing);
   const lamps = s.lamps.filter(l => l[4] <= 14 && (l[3] >> 16) > 0xf0 || s.id === 'below'); // the lamps themselves
-  if (lamps.length) scene.add(new THREE.Mesh(merge(lamps.flatMap(([x, y, z, c]) => (s.id === 'below' ? [box(0.9, 0.06, 0.24, x, y + 0.12, z, 0xfff3d6)] : [ball(0.09, x, y, z, 0xffdf9e, 8, 6), drum(0.12, 0.03, x, y + 0.13, z, 0x2c2f30, 8), drum(0.1, 0.03, x, y - 0.13, z, 0x2c2f30, 8), box(0.02, 0.5, 0.02, x, y + 0.38, z, 0x2c2f30)]))), glow()));
+  if (lamps.length) scene.add(new THREE.Mesh(merge(lamps.flatMap(([x, y, z, c]) => (!s.rough ? [box(0.9, 0.06, 0.24, x, y + 0.12, z, 0xfff3d6)] : [ball(0.09, x, y, z, 0xffdf9e, 8, 6), drum(0.12, 0.03, x, y + 0.13, z, 0x2c2f30, 8), drum(0.1, 0.03, x, y - 0.13, z, 0x2c2f30, 8), box(0.02, 0.5, 0.02, x, y + 0.38, z, 0x2c2f30)]))), glow()));
   const shine = (w, h, x, y, z, turn, inner, outer) => { // daylight at a way out
     const c = document.createElement('canvas'); c.width = c.height = 128; const q = c.getContext('2d'), g = q.createRadialGradient(64, 70, 8, 64, 64, 74); g.addColorStop(0, inner); g.addColorStop(1, outer); q.fillStyle = g; q.fillRect(0, 0, 128, 128); const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace;
     const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h).rotateY(turn).translate(x, y, z), new THREE.MeshBasicMaterial({ map, fog: false })); scene.add(m); return m; };

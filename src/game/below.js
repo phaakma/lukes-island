@@ -1,4 +1,5 @@
 // Spoilers! What can be done in the place under the Outpost.
+import { tunnelThings } from './tube.js';
 import { DARTS, HATCHES, SHELL, SUB, TUNNEL } from '../world/below.js';
 
 export const CODE = [SHELL, DARTS, SUB.number];
@@ -31,14 +32,14 @@ export function belowThings(g, room) {
   see('order', P.order, 0.8, 'Read the order', () => g.on('note', { title: 'Pinned to the cage', text: ORDER })); see('desk', P.desk, 1.2, 'Read the letter', () => g.on('note', { title: "On the Colonel's desk", text: LETTER }));
   if (!S.safe) see('safe', P.safe, 0.7, 'Try the safe', () => { g.enter('safe'); g.on('safe', true); }); else if (S.items.cavemap.at === 'world') see('cavemap', P.safe, 0.7, 'Take the map', () => { g.take('cavemap'); g.page('cavemap'); g.on('note', { id: 'cavemap', taken: true }); });
   say('torpedo', P.torpedo, 1.2, 'Knock on a torpedo', ['Clonk. Hollow. It is full of biscuits.', 'I have one biscuit. For science.']);
-  see('sub', P.sub, 1.1, 'Look down the hatch', () => { S.toot = 3; g.on('sound', 'toot'); const n = S.seen.sub || 0; S.seen.sub = n + 1; g.say(['A tiny submarine! I press the only button. PAAARP.', 'Two seats, one steering wheel, eleven sandwich boxes.', 'PAAARP. I could do this all day.'][n % 3], 4); });
+  see('sub', P.sub, 1.1, 'Climb into the submarine', () => { const n = S.seen.sub || 0; S.seen.sub = n + 1; g.dive(); g.say(['Two seats, four dials, eleven sandwich boxes. How hard can it be?', 'Hello again, Wobblegong.', 'Captain Luke, reporting for duty.'][n % 3], 5); }, { hands: true });
   see('button', P.button, 0.6, 'Press the button', () => { if (g.count > 0 || g.show > 0) return g.say('It is already doing it!'); g.count = 10.99; g.on('sound', 'klaxon'); });
   see('scope', P.scope, 0.6, 'Look through the periscope', () => g.enter('scope'));
   see('model', P.model, 2.6, 'Look at the model', () => g.say('The whole island, with little pins. The pin on the south beach says "definitely not a party".', 6));
   say('radar', P.radar, 1, 'Look at the radar', ['Ping. One blip. It is wearing a tiny helmet.', 'Ping. A seagull. Ping. The same seagull.']);
   const T = S.trolley; see('trolley', [T, 0.8, TUNNEL.z], 1.1, 'Ride the trolley', () => g.enter('trolley'));
   for (const [id, x] of [['call1', TUNNEL.from - 1.4], ['call2', TUNNEL.to + 2.8]]) if (Math.abs(T - x) > 8) see(id, [x, 1, TUNNEL.z + 1.6], 0.9, 'Call the trolley', () => { g.calling = x < 100 ? TUNNEL.from + 0.8 : TUNNEL.to; g.on('sound', 'bell'); });
-  return t;
+  tunnelThings(g, room, t); return t;
 }
 // Things that go on by themselves down there.
 export function belowStep(g, dt) {

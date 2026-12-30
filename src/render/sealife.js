@@ -5,14 +5,14 @@ import { ball, loft, merge, skin } from './geometry.js';
 import { solid } from './materials.js';
 
 // A flat fin between a root and a tip, each [x, y, z of the front, z of the back, thickness].
-const fin = (root, tip, col, up = false) => skin([root, tip].map(([x, y, a, b, t]) => { const m = a + (b - a) * 0.4, o = (k, z) => (up ? [x + k, y, z] : [x, y + k, z]); return [o(0, a), o(t, m), o(0, b), o(-t, m)]; }), col);
+export const fin = (root, tip, col, up = false) => skin([root, tip].map(([x, y, a, b, t]) => { const m = a + (b - a) * 0.4, o = (k, z) => (up ? [x + k, y, z] : [x, y + k, z]); return [o(0, a), o(t, m), o(0, b), o(-t, m)]; }), col);
 // Dark above and pale below, with the change at a height that follows the body.
-function twoTone(g, dark, pale, edge) {
+export function twoTone(g, dark, pale, edge) {
   const a = new THREE.Color(dark), b = new THREE.Color(pale), p = g.attributes.position, c = g.attributes.color, q = new THREE.Color();
   for (let i = 0; i < p.count; i++) { const k = Math.min(1, Math.max(0, (edge(p.getZ(i)) - p.getY(i)) * 4 + 0.5)); q.lerpColors(a, b, k).toArray(c.array, i * 3); }
   return g;
 }
-const both = f => [-1, 1].map(f);
+export const both = f => [-1, 1].map(f);
 export function whaleShape() { // 20 m long
   const D = 0x4a6880, body = twoTone(loft([[-10, -0.5, 0.5, 0.45], [-9.3, -0.4, 1.35, 1.15], [-7.5, -0.15, 2, 1.85], [-5, 0, 2.35, 2.2], [-2, 0, 2.45, 2.3], [1, 0.05, 2.15, 2.05], [4, 0.15, 1.45, 1.5], [6.5, 0.25, 0.8, 0.95], [8.6, 0.3, 0.36, 0.5], [9.5, 0.3, 0.2, 0.25]], 14, D, { power: 2.3 }), D, 0xe9e4d6, z => -0.55 + Math.max(0, -z - 3) * 0.15 - Math.max(0, z) * 0.06);
   return merge([body, fin([0, 1.75, 2.6, 5, 0.22], [0, 2.75, 4.6, 5.3, 0.05], D, true), ...both(s => fin([s * 1.9, -0.9, -5.2, -2.8, 0.25], [s * 5.6, -1.9, -1.9, -0.9, 0.06], D)), ...both(s => fin([s * 0.1, 0.3, 8.2, 9.9, 0.22], [s * 3.4, 0.45, 10.2, 10.9, 0.05], D)),
@@ -23,7 +23,7 @@ export function dolphinShape() { // 4 m long
   return merge([body, fin([0, 0.38, -0.25, 0.45, 0.06], [0, 0.88, 0.4, 0.58, 0.015], D, true), ...both(s => fin([s * 0.33, -0.17, -0.85, -0.45, 0.05], [s * 0.85, -0.42, -0.35, -0.15, 0.015], D)), ...both(s => fin([s * 0.02, 0.06, 1.5, 1.85, 0.05], [s * 0.62, 0.08, 1.88, 2.05, 0.015], D)), ...both(s => ball(0.045, s * 0.31, 0.05, -1.32, 0x14181b, 6, 4))]);
 }
 // The back half of the body beats up and down.
-function swimming(length, sway) {
+export function swimming(length, sway) {
   const m = solid({ flatShading: false }), old = m.onBeforeCompile;
   m.onBeforeCompile = s => { old(s); s.vertexShader = 'attribute float beat;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\nfloat tail=smoothstep(-.1,.5,position.z/${length.toFixed(1)});transformed.y+=sin(beat-tail*1.6)*tail*tail*${sway.toFixed(2)};`); };
   m.customProgramCacheKey = () => 'sealife' + length; return m;

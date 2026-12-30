@@ -1,6 +1,8 @@
 // Everything written on the screen: hints, Luke's Journal, the map, notes, menus and settings.
 import { AREAS } from './game/game.js';
 import { BOOKMARKS } from './game/bookmarks.js';
+import { DIALS, found } from './game/deep.js';
+import { SIGHTS } from './world/deep.js';
 import { clock, ENDING, HELP, ITEMS, LIST, PAGE_ONE, PAGES, NUDGES, POEM, timeTaken } from './game/text.js';
 import { HOME_OFFSET } from './world/layout.js';
 import mapPicture from './map.jpg';
@@ -9,7 +11,7 @@ const $ = id => document.getElementById(id), esc = t => String(t).replace(/[&<>"
 const TICKS = AREAS.map(([name, , places]) => { const [x, y] = places[0], home = name === 'Home Island' ? HOME_OFFSET : [0, 0]; return [name, (x - home[0] - 130) / 790 * 100, (y - home[1] - 20) / 1220 * 100]; });
 
 export function makeUI(settings, on) { // on: play, fresh, resume, close, setting, stuck, title, safe, skip, again, explore, visit, picture, cave
-  const ui = { open: null, cave: () => on.cave() }, panels = ['title', 'menu', 'book', 'note', 'safe', 'how', 'set', 'sure', 'end']; let sayUntil = 0, unread = false, back = null, tab = 'pages', game = null, focusFrom = null, wasKeys = '', wasTime = '';
+  const ui = { open: null, cave: () => on.cave() }, panels = ['title', 'menu', 'book', 'note', 'safe', 'how', 'set', 'sure', 'end']; let sayUntil = 0, unread = false, back = null, tab = 'pages', game = null, focusFrom = null, wasKeys = '', wasTime = '', wasSub = '';
   $('mapimg').src = mapPicture;
   ui.show = (id, from = null) => {
     if (!ui.open) focusFrom = document.activeElement; ui.open = id; back = from; for (const p of panels) $(p).hidden = p !== id; $('hud').hidden = !!id; document.body.classList.toggle('paused', !!id && id !== 'title' && id !== 'end');
@@ -21,18 +23,24 @@ export function makeUI(settings, on) { // on: play, fresh, resume, close, settin
   // ---- the line of speech, hints and the thing in reach ----
   ui.say = (text, seconds) => { $('say').textContent = text; $('say').hidden = false; sayUntil = performance.now() + seconds * 1000 + text.length * 22; };
   ui.quiet = () => { sayUntil = 0; $('say').hidden = true; };
-  ui.hud = (g, c, refused) => {
+  let pages = null; ui.hud = (g, c, refused) => { pages = g.S.pages;
     const time = clock(g.S.t); if (time !== wasTime) $('timer').textContent = wasTime = time;
-    if (sayUntil && performance.now() > sayUntil) ui.quiet(); const T = c.device === 'touch', label = g.prompt(), tip = settings.hints ? g.tip(T) : '', m = g.S.mode;
-    const key = [label, tip, T, m, g.p.mode, refused].join('|'); if (key === wasKeys) return; wasKeys = key;
+    if (sayUntil && performance.now() > sayUntil) ui.quiet(); const T = c.device === 'touch', label = g.prompt(), tip = settings.hints ? g.tip(T) : '', m = g.S.mode, armed = m === 'gun' || (m === 'jeep' && g.mounted());
+    { const u = m === 'sub' && g.sub, now = u ? [...DIALS.map(d => u.dials[d.id]), u.sonarText, found(g), Math.round(-u.y), T].join('|') : ''; if (now !== wasSub) { const first = !wasSub; wasSub = now; $('subdash').hidden = !u; if (u) { DIALS.forEach((d, i) => { const b = $('subdials').children[i], n = u.dials[d.id], last = d.marks.length - 1; b.querySelector('i').style.transform = `rotate(${-130 + n / last * 260}deg)`; b.querySelector('b').textContent = d.marks[n] + (d.id === 'depth' && n ? ' m' : ''); b.querySelector('small').textContent = d.name; b.setAttribute('aria-label', `${d.name}: ${d.marks[n]}`); b.querySelector('kbd').hidden = T; }); $('subinfo').textContent = [`Depth ${Math.max(0, Math.round(-u.y))} m`, `Seen: ${found(g)} of ${SIGHTS.length}`, u.sonarText].filter(Boolean).join('   '); } } }
+    const key = [label, tip, T, m, armed, g.p.mode, refused].join('|'); if (key === wasKeys) return; wasKeys = key;
     $('reach').hidden = T || !label || refused; if (label) $('reach').innerHTML = `<kbd>E</kbd> ${esc(label)}`; $('tip').hidden = !tip || refused; $('tip').textContent = tip; $('click').hidden = !refused;
-    $('cross').hidden = ['jeep', 'boat', 'plane', 'lounger', 'trolley'].includes(m); $('cross').classList.toggle('near', !!label && m === 'foot'); $('scope').hidden = m !== 'scope'; $('sight').hidden = m !== 'gun';
+    $('cross').hidden = ['jeep', 'boat', 'plane', 'lounger', 'trolley', 'sub'].includes(m); $('cross').classList.toggle('near', !!label && m === 'foot'); $('scope').hidden = m !== 'scope'; $('sight').hidden = !armed;
     // Jump has the corner, as in other games. The action button keeps its place when there is no Jump, so tapping Jump never sets it off.
-    const walk = m === 'foot' && g.p.mode === 'foot'; c.setPad(!T ? [] : [m === 'gun' ? { id: 'fire', label: 'Fire', at: [0, 0], big: true } : null, { id: 'act', label: label || 'Nothing here', at: [1.4, 0], big: true, off: !label }, walk ? { id: 'jump', label: 'Jump', at: [0, 0], big: true, plain: true } : null, walk ? { id: 'duck', label: 'Duck', at: [0, 1.35] } : null].filter(Boolean));
+    const walk = m === 'foot' && g.p.mode === 'foot'; c.setPad(!T ? [] : [armed ? { id: 'fire', label: 'Fire', at: [0, 0], big: true } : null, { id: 'act', label: label || 'Nothing here', at: [1.4, 0], big: true, off: !label }, walk ? { id: 'jump', label: 'Jump', at: [0, 0], big: true, plain: true } : null, walk ? { id: 'duck', label: 'Duck', at: [0, 1.35] } : null].filter(Boolean));
   };
   ui.unread = v => { unread = v; $('journal').classList.toggle('new', v); };
   ui.fade = (seconds = 0.7, text = '') => { const f = $('fade'); f.textContent = text; f.style.transition = 'none'; f.style.opacity = 1; f.offsetWidth; f.style.transition = `opacity ${seconds}s ease-in`; f.style.opacity = 0; };
   ui.dark = v => { const f = $('fade'); f.textContent = ''; f.style.transition = 'none'; f.style.opacity = v; };
+
+  // ---- the submarine's dials: press the left half to turn one down, the right half to turn it up ----
+  $('subdials').innerHTML = DIALS.map(d => `<button type="button" data-dial="${d.id}"><span><i></i></span><b></b><small></small><kbd>${d.keys}</kbd></button>`).join('');
+  let turned = -999; $('subdials').addEventListener('pointerdown', e => { const b = e.target.closest('button'); if (!b) return; e.preventDefault(); turned = e.timeStamp; const r = b.getBoundingClientRect(); on.dial(b.dataset.dial, e.clientX < r.left + r.width / 2 ? -1 : 1); });
+  $('subdials').addEventListener('click', e => { const b = e.target.closest('button'); if (b && e.detail === 0 && e.timeStamp - turned > 700) on.dial(b.dataset.dial, 1); });
 
   // ---- the Journal ----
   const pageHTML = id => {
@@ -63,7 +71,7 @@ export function makeUI(settings, on) { // on: play, fresh, resume, close, settin
   // ---- menus ----
   ui.title = (saved, note = '') => { $('continue').hidden = !saved; $('start').textContent = saved ? 'New game' : 'Play'; $('start').classList.toggle('main', !saved); $('start').toggleAttribute('data-first', !saved); $('titlenote').textContent = note; ui.show('title'); };
   ui.menu = g => { $('backjeep').hidden = !g.S.jeep.power; $('backboat').hidden = !g.S.boat.ready; ui.show('menu'); };
-  const how = T => { $('howrows').innerHTML = HELP.map(([a, k, t]) => `<tr><th>${esc(a)}</th><td>${esc(T ? t : k)}</td></tr>`).join(''); };
+  const how = T => { $('howrows').innerHTML = HELP.filter(h => !h[3] || pages?.includes(h[3])).map(([a, k, t]) => `<tr><th>${esc(a)}</th><td>${esc(T ? t : k)}</td></tr>`).join(''); };
   ui.how = (T, from) => { how(T); $('howtouch').textContent = T ? 'Show the keyboard controls' : 'Show the touch controls'; $('howtouch').onclick = () => ui.how(!T, from); ui.show('how', from); };
   const showWalk = () => { $('walkshow').textContent = '\u00d7' + settings.walk.toFixed(1); }; showWalk();
   const FIELDS = { music: 'range', effects: 'range', always: 'check', walk: 'range', speed: 'range', invert: 'check', sticky: 'check', hints: 'check', calm: 'check' };

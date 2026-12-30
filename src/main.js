@@ -25,6 +25,7 @@ function begin() {
     play: () => resume(true), fresh, close: () => (mode === 'title' ? title() : resume()), title, tick: () => sound.play('click'), touch: () => controls.device === 'touch',
     setting: k => { useSettings(); keep.set('settings', JSON.stringify(settings)); if (k === 'effects') sound.play('click'); }, stuck: what => { resume(); g.stuck(what); controls.calm(); }, safe: code => { const ok = g.trySafe(code); if (ok) resume(); return ok; },
     cave: () => (cave ||= caveMap(rooms.mine)), picture: (m, c) => stage.picture(m, c),
+    dial: (id, by) => { if (playing) { sound.wake(); g.dial(id, by); } },
     visit: i => { if (mode === 'title') { if (keep.get('save')) resume(true); else { films.stop(); g.start(); mode = 'play'; resume(); } } else resume(); if (!playing) return; g.visit(BOOKMARKS[i]); ui.fade(0.6); save(); },
     skip: () => films.skip(), again: fresh, explore: () => { films.stop(); g.keepExploring(); mode = 'play'; resume(); ui.fade(1.2); save(); },
   });
@@ -43,7 +44,7 @@ function begin() {
   function openMenu() { pause(); save(); ui.menu(g); }
   function openBook(tab) { pause(); ui.book(g, tab); }
   function save() { if (!g.S || mode !== 'play' || g.ended) return; saveAt = 0; keep.set('save', g.save()); }
-  function doIt(name) { if (!playing) return; sound.wake(); if (name === 'act') g.act(); else if (name === 'journal') openBook('pages'); else if (name === 'map') openBook('map'); }
+  function doIt(name, by) { if (!playing) return; sound.wake(); if (name === 'dial') return void (g.S.mode === 'sub' && g.dial(...by)); if (name === 'act') g.act(); else if (name === 'journal') openBook('pages'); else if (name === 'map') openBook('map'); }
   $('journal').onclick = () => openBook('pages'); $('mapbtn').onclick = () => openBook('map'); $('open').onclick = openMenu;
   addEventListener('pagehide', save); document.addEventListener('visibilitychange', () => { if (document.hidden) { save(); if (playing) openMenu(); sound.hidden(true); } else sound.hidden(false); });
 

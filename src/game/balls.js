@@ -110,6 +110,8 @@ export function makeBalls(w, rooms) {
       for (let i = 0; i < 290; i++) { const b = api.add('out', X(128 + R0() * 60), 32 + R0() * 38, Z(824 + R0() * 92), R0() - 0.5, 0, R0() - 0.5); b.wait = i * 0.022; }
       for (let i = 0; i < 64; i++) { const [x, y] = BUNKERS[i % 2], a = R0() * 6.28, r = 5 + R0() * 9; const b = api.add('out', X(x + 5 + Math.cos(a) * r * 0.8), 34 + R0() * 12, Z(y + Math.sin(a) * r), R0() * 2 - 1, 0, R0() * 2 - 1); b.wait = 1 + i * 0.05; }
     },
+    gust(some) { some.forEach((b, i) => { Object.assign(b, { x: X(150 + R0() * 40), y: 24 + R0() * 14, z: Z(850 + R0() * 40), vx: 0, vy: 0, vz: 0, still: 0, sleep: false, wait: i * 0.08 }); }); },
+    shower(x, z) { for (let i = 0; i < 70; i++) { const a = R0() * 6.28, r = 12 + R0() * 50, q = x + Math.cos(a) * r, t = z + Math.sin(a) * r; api.add('out', q, Math.max(0, w.ground(q, t)) + 22 + R0() * 16, t, R0() - 0.5, 0, R0() - 0.5).wait = i * 0.05; } },
     step(spaceOf, p, dt, onHit, movers = []) {
       meet();
       for (const b of list) {
