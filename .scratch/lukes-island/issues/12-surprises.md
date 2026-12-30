@@ -1,0 +1,28 @@
+# Surprises
+
+Type: task
+Status: resolved
+Map: [Luke's Island](../map.md)
+
+## Question
+
+Add the extras Paul and Luke asked for on 30 December 2026.
+
+## Answer
+
+- **Names on the Wrecks:** Holly Dolly, The Talianator, Sophia's Revenge and Nic Cage.
+- **Beach party:** marquee, tiki bar, loungers and volleyball on the beach west of the river mouth.
+- **Beach balls:** a hidden lever in an Outpost bunker drops hundreds as target practice. They pop when shot, can be carried and thrown, and float down the river.
+- **Under the Outpost:** there is something there, with three ways in. What it holds is for Paul and Luke to discover, so it is not written down here.
+- **Sea cave:** reached by Life Raft or Boat through the north cliff, with a climb up to the Diamond Mine and diamonds on the way.
+- **River ride:** stepping into the river launches the Life Raft. It goes over every fall and down to the sea, with no Rescue.
+- **Parachutes:** two in the Hangars and one at the Mountain Wreck. Jumping, not walking, off the summit opens one. It can be steered and is lost on landing. A landing on water launches the Life Raft.
+
+Claude's own choices, to confirm: when all three parachutes are used, they return to where they were found. Heavy Plane Parts cannot ride the river.
+
+## Build record
+
+- **By script (`npm test`):** every item above except how it looks.
+- **In Edge on Paul's PC:** pictures of every place, the opening, saving and continuing, the ending and Keep exploring, with no errors. 60 frames per second; up to 157 draw calls, slightly over the ceiling of 150, and up to 256,000 triangles, over the aim of 200,000.
+- **Touch:** layouts checked at phone sizes on the PC. No real phone or tablet has been tried.
+- **Sound:** runs without errors, but nobody has listened to it.

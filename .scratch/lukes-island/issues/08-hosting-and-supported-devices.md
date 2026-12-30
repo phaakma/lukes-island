@@ -1,7 +1,7 @@
 # Hosting and supported devices
 
 Type: grilling
-Status: open
+Status: resolved
 Map: [Luke's Island](../map.md)
 
 ## Question
@@ -20,3 +20,15 @@ How is the game delivered from its host, and which phones and tablets must it ru
 - **Devices:** which exact phones and tablets will Paul and Luke test on? An iPad ran the [greybox](03-walkable-greybox-of-lukes-map.md) smoothly, even with "Heavy" scenery; no phone, and no 15-minute iPad session, has been tested.
 - **Beta:** who the testers are, how they report problems, and what they are told about phones being untested.
 - **Saves:** is a copy-and-paste save code worth having as a backup?
+
+## Answer
+
+Decided by Claude while building, 30 December 2026, because Paul asked for sensible decisions. Paul and Luke have not yet played it, so treat these as assumptions to confirm.
+
+- **Delivery:** one HTML file. Desktop players can open it directly; phones and tablets use the hosted copy.
+- **Offline on touch devices:** not offered. There is no service worker.
+- **Publishing:** [a workflow](../../../.github/workflows/pages.yml) tests, builds and publishes on every push to `main`. It has not run yet, because there is no GitHub repo. Pages must be set to use GitHub Actions.
+- **Saves:** kept on the device. No save code.
+- **Beta:** the README says phones and tablets are not fully tested.
+
+**Still open:** which phones and tablets Paul and Luke will test, and how testers report problems.

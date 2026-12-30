@@ -35,6 +35,9 @@ The river crossing in the middle of the Mainland, linking the Outpost side to th
 **Diamond Mine**:
 The optional hidden mine behind a waterfall near the top of the Mountain, dug by miners in the 1800s and later discovered by the soldiers.
 
+**Sea Cave**:
+The great cave under the Mountain, entered only from the sea, with a climb up to the Diamond Mine.
+
 ### Things
 
 **Luke**:
@@ -82,6 +85,12 @@ The player's notebook of current goals and discovered clues.
 **Clue Diamond**:
 One of the two diamonds hidden in the Hangars that hint at the Diamond Mine.
 
+**Parachute**:
+A pack that opens when the player jumps from the Mountain's summit, and is used up on landing.
+
+**Beach Ball**:
+The one thing that can only be carried, never put in the backpack.
+
 ### Outcomes
 
 **Escape**:
@@ -91,5 +100,5 @@ Flying the repaired Plane more than one kilometre from both the Mainland and the
 The pilot's own first-class seaplane airline, seen only in the ending after an Escape with diamonds from the Diamond Mine.
 
 **Rescue**:
-Being returned to a safe spot, with progress kept, after a bad fall or a long swim.
+Being returned to a safe spot, with progress kept, after a bad fall on land or a long swim. Going over a waterfall is not a Rescue.
 _Avoid_: Death, respawn

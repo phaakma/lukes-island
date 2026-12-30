@@ -17,7 +17,7 @@ A finished, playable first-person three.js game, delivered as one self-contained
 
 Settled while charting:
 
-- One HTML file with everything inlined, working offline; separate source files plus a build step. **Under review:** this does not hold on iPhone and iPad, which will use the hosted copy; see [Hosting and supported devices](issues/08-hosting-and-supported-devices.md).
+- One HTML file with everything inlined, working offline; separate source files plus a build step. iPhone and iPad use the hosted copy; see [Hosting and supported devices](issues/08-hosting-and-supported-devices.md).
 - Hosted publicly on GitHub Pages from a public GitHub repo.
 - Desktop (keyboard and mouse, WASD, run, jump, duck, climb) and touch. An explanation of the controls is required.
 - Single player, family friendly, no enemies or death. Rescue returns the player to a safe spot with progress kept.
@@ -40,14 +40,15 @@ Settled while charting:
 - [Build the final island](issues/11-build-the-final-island.md) — the real terrain is built and approved: 12 m Outpost cliff, waterfall on the south-west of the Mountain, with the ladder, gap and narrow ledge on the way.
 - [Controls on desktop and touch](issues/04-controls-on-desktop-and-touch.md) — one button does whatever makes sense and says so on its label; left thumb moves and drives, right thumb looks; the Jeep's windscreen must not block the view.
 - [Look of the island](issues/05-look-of-the-island.md) — Golden: smooth shapes, warm light and soft foam; always sunny until the ending's sunset; released to beta testers without full phone testing.
+- [Hauling with the Jeep and Boat](issues/06-hauling-with-the-jeep-and-boat.md) — one button loads and unloads; the menu brings back a stuck vehicle.
+- [Flying and the Escape](issues/07-flying-and-the-escape.md) — sightseeing is allowed; the ending plays more than one kilometre out; Keep exploring returns to just before take-off.
+- [Hosting and supported devices](issues/08-hosting-and-supported-devices.md) — published from `main` to GitHub Pages by a workflow; no offline copy on phones.
+- [Surprises](issues/12-surprises.md) — Wreck names, beach party, beach balls, sea cave, river ride, parachutes and something under the Outpost.
 
 ## Not yet specified
 
-- **Later build stages:** the slices of the real build after [Build the final island](issues/11-build-the-final-island.md), starting from the Golden look, which is [in the game](issues/05-look-of-the-island.md#build-record).
-- **Set dressing:** the contents of the Airfield, Outpost, Jetties and Hill, including the Wrecks and machine guns.
-- **Mine layout:** the layout inside the Diamond Mine; see [The Diamond Mine](issues/09-diamond-mine.md).
-- **Sound:** effects, ambience and music, within the single-file size limit.
-- **Saving:** exactly what is stored, and how a player restarts. "Keep exploring" after the ending must return to just before take-off.
-- **Final testing:** a full playthrough on each kind of device. Phones are covered by beta testers after release, not before.
+- **Playtest:** a full playthrough by Paul and Luke on a computer, then on a tablet and phones. The decisions in tickets 06, 07, 08 and 12 need their agreement.
+- **Sound levels:** effects and music are made in code and need a listen.
+- **Phone speed:** some views are over the triangle aim and the draw call ceiling, so check them on a real phone.
 
 ## Out of scope
