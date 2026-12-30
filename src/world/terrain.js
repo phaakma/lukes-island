@@ -156,6 +156,7 @@ function makeGrid(fn, x0, y0, nx, ny, ox = 0, oy = 0) {
   };
   return g;
 }
-export const makeMainland = () => makeGrid(mainHeight, 196, 140, 168, 262);
-export const makeHome = () => makeGrid(homeHeight, 662, 58, 52, 60, ...L.HOME_OFFSET);
+let main, home; // worked out once, and shared: nothing changes them
+export const makeMainland = () => main ||= makeGrid(mainHeight, 196, 140, 168, 262);
+export const makeHome = () => home ||= makeGrid(homeHeight, 662, 58, 52, 60, ...L.HOME_OFFSET);
 export { T as TRACE };

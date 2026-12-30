@@ -24,7 +24,8 @@ function begin() {
   const ui = makeUI(settings, {
     play: () => resume(true), fresh, close: () => (mode === 'title' ? title() : resume()), title, tick: () => sound.play('click'), touch: () => controls.device === 'touch',
     setting: k => { useSettings(); keep.set('settings', JSON.stringify(settings)); if (k === 'effects') sound.play('click'); }, stuck: what => { resume(); g.stuck(what); controls.calm(); }, safe: code => { const ok = g.trySafe(code); if (ok) resume(); return ok; },
-    cave: () => (cave ||= caveMap(rooms.mine)), picture: (m, c) => stage.picture(m, c),
+    cave: () => (cave ||= caveMap(rooms.mine)), picture: (m, c) => stage.picture(g, m, c),
+    lever: n => { if (playing) { sound.wake(); g.lever(n); } },
     dial: (id, by) => { if (playing) { sound.wake(); g.dial(id, by); } },
     visit: i => { if (mode === 'title') { if (keep.get('save')) resume(true); else { films.stop(); g.start(); mode = 'play'; resume(); } } else resume(); if (!playing) return; g.visit(BOOKMARKS[i]); ui.fade(0.6); save(); },
     skip: () => films.skip(), again: fresh, explore: () => { films.stop(); g.keepExploring(); mode = 'play'; resume(); ui.fade(1.2); save(); },

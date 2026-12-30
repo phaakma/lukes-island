@@ -2,7 +2,9 @@
 import * as THREE from 'three';
 import { at, ball, box, drum, loft, merge, paint, ring, tube } from './geometry.js';
 import { planePieces } from './plane.js';
+import { keyParts, motorParts, wheelPair } from './bike.js';
 import { solid } from './materials.js';
+import { clawParts } from './submarine.js';
 
 const WOOD = 0x9c7b52, DARKWOOD = 0x6e5138, OLIVE = 0x66734a, OLIVE2 = 0x515d3a, STEEL = 0x767d80, DARK = 0x2c2f30, RED = 0xb8352a, CREAM = 0xf0e6cc, BRASS = 0xd6a02c, GREEN = 0x3f5f4a, KHAKI = 0xb3a274;
 // A thing with a material of its own, so it can be lit by the lamps wherever it is.
@@ -60,6 +62,7 @@ const gem = (r = 0.13) => { const g = merge([paint(gemShape(r).translate(0, r * 
 const centred = (name, dx, dy, dz) => merge(planePieces().pieces[name]).translate(dx, dy, dz);
 const pack = () => [box(0.42, 0.5, 0.22, 0, 0.27, 0, 0x6f7a48), box(0.36, 0.42, 0.06, 0, 0.27, -0.13, 0x59633a), box(0.44, 0.04, 0.24, 0, 0.18, 0, CREAM), box(0.44, 0.04, 0.24, 0, 0.38, 0, CREAM), ...[-0.12, 0.12].map(x => tube([x, 0.48, 0.1], [x * 1.3, 0.06, 0.16], 0.022, CREAM)), at(ring(0.05, 0.012, RED, 6, 12), 0.24, 0.34, 0.02, 0, Math.PI / 2)];
 const circuit = icon => () => [box(0.36, 0.025, 0.36, 0, 0.0125, 0, 0x2f7d4f), box(0.3, 0.03, 0.03, 0, 0.015, 0.185, BRASS), box(0.36, 0.006, 0.02, 0, 0.027, -0.15, BRASS), ...[-0.13, -0.045, 0.045, 0.13].map((x, i) => box(0.05, 0.03, 0.035, x, 0.035, 0.135, i % 2 ? DARK : RED)), ...[-1, 1].map(k => drum(0.018, 0.05, k * 0.15, 0.05, -0.12, STEEL, 8)), ...icon.map(g => g.translate(0, 0.031, -0.02))];
+const LEATHER = 0x7a4a2c, gold = () => [[0, 0, 0], [0.24, 0, 0.02], [0.12, 0.13, 0]].map(([x, y, z], i) => { const g = new THREE.CylinderGeometry(0.1, 0.15, 0.13, 4, 1).rotateY(Math.PI / 4).scale(1, 1, 2.2).translate(x - 0.12, y + 0.065, z); return paint(g, i % 2 ? 0xf2b81e : 0xffcf3f); });
 export const ITEM = {
   circuit0: circuit([at(ring(0.05, 0.011, CREAM, 6, 16), -0.03, 0, 0, Math.PI / 2), ...[-0.5, 0, 0.5].map(a => box(0.06, 0.012, 0.016, 0.075 * Math.cos(a) + 0.01, 0, 0.13 * Math.sin(a), CREAM, 0, -a))]),
   circuit1: circuit([at(ring(0.085, 0.012, CREAM, 6, 20), 0, 0, 0, Math.PI / 2), drum(0.024, 0.02, 0, 0, 0, CREAM, 10), ...[0, 1, 2].map(i => at(box(0.085, 0.012, 0.016, 0.042, 0, 0, CREAM), 0, 0, 0, 0, i * 2.094 - 0.52))]),
@@ -79,6 +82,12 @@ export const ITEM = {
   radiator: () => [centred('radiator', 0, -0.9, 2.5), ...[-0.2, -0.1, 0, 0.1, 0.2].map(x => box(0.03, 0.34, 0.02, x, 0.27, -0.72, DARK))],
   engine: () => [centred('engine', 0, -1.28, 2.85)],
   wing: () => [at(centred('left wing', 3.6, -3.3, 0.15), 0, 0.3, 0, 0, Math.PI / 2, 0).scale(0.82, 0.82, 0.82)],
+  wheels: wheelPair, bikemotor: motorParts, bikekey: keyParts,
+  grapple: () => [merge(clawParts()).scale(0.75, 0.75, 0.75).translate(0, 0.32, 0.9)],
+  gold1: gold, gold2: gold, gold3: gold,
+  pickaxe: () => [tube([0, 0.06, -0.55], [0, 0.06, 0.5], 0.03, WOOD, 8), at(paint(new THREE.ConeGeometry(0.045, 0.42, 6), STEEL), 0.22, 0.06, 0.45, 0, 0.18, -Math.PI / 2), at(paint(new THREE.ConeGeometry(0.045, 0.42, 6), STEEL), -0.22, 0.06, 0.45, 0, -0.18, Math.PI / 2), box(0.12, 0.1, 0.1, 0, 0.06, 0.48, STEEL)],
+  divesuit: () => [ball(0.24, 0, 1.02, 0, BRASS, 16, 12), drum(0.27, 0.08, 0, 0.8, 0, BRASS, 16), at(drum(0.13, 0.06, 0, 0, 0, DARK, 14), 0, 1.04, -0.22, Math.PI / 2), at(ring(0.13, 0.022, 0xf2d27a, 6, 16), 0, 1.04, -0.25), ...[-1, 1].map(s => at(drum(0.07, 0.05, 0, 0, 0, DARK, 10), s * 0.23, 1.04, 0, 0, 0, Math.PI / 2)), loft([[-0.17, 0.52, 0.2, 0.24], [0, 0.52, 0.27, 0.27], [0.17, 0.52, 0.2, 0.24]], 12, 0xc2a86a), ...[-1, 1].flatMap(s => [tube([s * 0.24, 0.68, 0], [s * 0.38, 0.3, -0.06], 0.075, 0xc2a86a, 8), ball(0.08, s * 0.39, 0.26, -0.07, LEATHER, 8, 6), box(0.17, 0.3, 0.2, s * 0.12, 0.2, 0, 0xc2a86a), box(0.18, 0.09, 0.32, s * 0.12, 0.045, -0.05, STEEL)])],
+  bell: () => [paint(new THREE.LatheGeometry([[0.02, 0.62], [0.14, 0.6], [0.2, 0.48], [0.23, 0.24], [0.34, 0.06], [0.36, 0.02], [0.3, 0.03]].map(p => new THREE.Vector2(...p)), 18), BRASS), ball(0.07, 0, 0.07, 0, DARK, 8, 6), at(ring(0.08, 0.024, BRASS, 6, 14), 0, 0.69, 0), at(ring(0.235, 0.012, 0xf2d27a, 6, 20), 0, 0.26, 0, Math.PI / 2)],
   planks: () => [0, 1, 2].flatMap(i => [0, 1, 2].map(j => box(0.42, 0.09, 4.2, -0.45 + j * 0.45, 0.05 + i * 0.11, (i * 5 + j * 3) % 4 * 0.08, i % 2 ^ j % 2 ? 0xc39a63 : WOOD))),
 };
 for (const k of ['diamond1', 'diamond2', 'gem1', 'gem2', 'gem3', 'gem4']) ITEM[k] = () => [gem()];

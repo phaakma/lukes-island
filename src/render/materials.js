@@ -1,6 +1,7 @@
 // One material for everything made in code. Indoors, light from the lamps is worked out once and kept with the shape
 // (`baked`), or worked out for the whole object as it moves (`emissive`). Both are multiplied by the object's own colour.
 import * as THREE from 'three';
+import { ART } from './posters.js';
 
 export function solid({ baked = false, ...rest } = {}) {
   const m = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, ...rest });
@@ -23,18 +24,18 @@ function warning(q, text, x, y, w, h) {
   q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillStyle = '#f2c02b'; font(s * 0.72); q.fillText('!', cx, t + s * 0.63); q.fillStyle = dark;
   let size = h * 0.25; font(size); size *= Math.min(1, w * 0.92 / q.measureText(big).width); font(size); q.fillText(big, cx, y + h * 0.6); font(h * 0.14); q.fillText(small, cx, y + h * 0.775);
 }
-export function signs(list, light, S = 2048) { // list: { text, x, y, z, yaw, w, h, style }
+export function signs(list, light, S = 2048, most = 150) { // list: { text, x, y, z, yaw, w, h, style }
   if (!list.length) return null;
   const c = document.createElement('canvas'); c.width = S; c.height = S; const q = c.getContext('2d'), pos = [], nor = [], uv = [], col = [], lit = [];
-  const area = list.reduce((s, k) => s + (k.w + 0.1) * (k.h + 0.1), 0), px = Math.min(150, Math.sqrt(S * S * 0.62 / area)); let x = 4, y = 4, row = 0;
+  const area = list.reduce((s, k) => s + (k.w + 0.1) * (k.h + 0.1), 0), px = Math.min(most, Math.sqrt(S * S * 0.62 / area)); let x = 4, y = 4, row = 0;
   for (const s of [...list].sort((a, b) => b.h - a.h)) {
     const w = Math.min(S - 10, Math.round(s.w * px)), h = Math.round(s.h * px), [back, ink] = LOOK[s.style] || LOOK.stencil; if (x + w + 6 > S) { x = 4; y += row + 6; row = 0; } row = Math.max(row, h);
-    q.save(); q.beginPath(); q.rect(x, y, w, h); q.clip(); if (back) { q.fillStyle = back; q.fillRect(x, y, w, h); q.strokeStyle = ink; q.lineWidth = Math.max(1, h * 0.025); if (s.style !== 'party') q.strokeRect(x + h * 0.04, y + h * 0.04, w - h * 0.08, h - h * 0.08); }
+    q.save(); q.beginPath(); q.rect(x, y, w, h); q.clip(); if (ART[s.style]) { q.translate(x, y); ART[s.style](q, w, h, s.text); q.restore(); } else { if (back) { q.fillStyle = back; q.fillRect(x, y, w, h); q.strokeStyle = ink; q.lineWidth = Math.max(1, h * 0.025); if (s.style !== 'party') q.strokeRect(x + h * 0.04, y + h * 0.04, w - h * 0.08, h - h * 0.08); }
     if (s.style === 'warning') { warning(q, s.text, x, y, w, h); q.restore(); } else {
     const lines = s.text.split('\n'); let size = h / lines.length * (lines.length > 1 ? 0.78 : 0.74); const font = () => { q.font = FONT[s.style in FONT ? s.style : 'stencil'].replace('%', size.toFixed(1)); }; font();
     const wide = Math.max(...lines.map(t => q.measureText(t).width)); if (wide > w * 0.9) { size *= w * 0.9 / wide; font(); }
     q.textAlign = 'center'; q.textBaseline = 'middle'; q.lineJoin = 'round';
-    lines.forEach((t, i) => { const a = x + w / 2, b = y + h / 2 + (i - (lines.length - 1) / 2) * size * 1.15 + size * 0.04; if (s.style === 'name') { q.strokeStyle = '#2b1a14'; q.lineWidth = size * 0.16; q.strokeText(t, a, b); } q.fillStyle = ink; q.fillText(t, a, b); }); q.restore(); }
+    lines.forEach((t, i) => { const a = x + w / 2, b = y + h / 2 + (i - (lines.length - 1) / 2) * size * 1.15 + size * 0.04; if (s.style === 'name') { q.strokeStyle = '#2b1a14'; q.lineWidth = size * 0.16; q.strokeText(t, a, b); } q.fillStyle = ink; q.fillText(t, a, b); }); q.restore(); } }
     const X = Math.cos(s.yaw) * s.w / 2, Z = -Math.sin(s.yaw) * s.w / 2, n = [Math.sin(s.yaw), 0, Math.cos(s.yaw)], H = s.h / 2, P = [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]], l = light ? light(s.x + n[0] * 0.3, s.y, s.z + n[2] * 0.3, n) : [0, 0, 0], up = s.lean || 0;
     for (const [a, b] of P) { pos.push(s.x + X * a + n[0] * (0.015 + up * b), s.y + H * b, s.z + Z * a + n[2] * (0.015 + up * b)); nor.push(...n); uv.push((x + (a + 1) / 2 * w) / S, 1 - (y + (1 - b) / 2 * h) / S); col.push(1, 1, 1); lit.push(...l); }
     if (s.by) for (let i = pos.length - 18; i < pos.length; i += 3) { const v = new THREE.Vector3(...pos.slice(i, i + 3)).applyMatrix4(s.by), m = new THREE.Vector3(...nor.slice(i, i + 3)).transformDirection(s.by); [pos[i], pos[i + 1], pos[i + 2]] = v.toArray(); [nor[i], nor[i + 1], nor[i + 2]] = m.toArray(); }

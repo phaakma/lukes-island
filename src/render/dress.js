@@ -57,7 +57,7 @@ export function addDressing(root, w) {
     add([rust.applyMatrix4(M)]);
     const door = k.has.includes('cockpit door/window'); names.push({ text: k.name, x: 0.755, y: 1.87, z: 0.35, yaw: Math.PI / 2, w: 2.15, h: 0.78, style: 'name', by: M }, { text: k.name, x: -0.775, y: door ? 1.8 : 1.87, z: door ? 0.92 : 0.35, yaw: -Math.PI / 2, w: door ? 1.12 : 2.15, h: door ? 0.5 : 0.78, style: 'name', by: M });
   }
-  const writing = signs([...w.signs, ...names]); root.add(writing);
+  const writing = signs([...w.signs, ...names]); root.add(writing); root.add(signs(w.posters, undefined, 2048, 280));
 
   // ---- the Bridge, once mended ----
   const k = w.bridge.deck, n = Math.ceil(k.d / 0.42), planks = add(Array.from({ length: n }, (_, i) => at(paint(new THREE.BoxGeometry(k.w, 0.12, 0.38), i % 3 ? 0xc39a63 : 0xb0884f), (i * 7 % 5 - 2) * 0.04, -0.06, -k.d / 2 + (i + 0.5) * k.d / n, 0, (i * 5 % 3 - 1) * 0.012)));

@@ -19,6 +19,18 @@ export function kit(put) {
   };
 }
 
+// Bits of engine to leave lying about. They are flat enough to step over, so nothing trips on them.
+const scrap = put => ({
+  barrel(x, z, up = 0) { put(x, up, z, 0.28, 0.44, 0.28, STEEL, { shape: 'y', solid: false }); for (let i = 0; i < 5; i++) put(x, up + 0.05 + i * 0.075, z, 0.42, 0.025, 0.42, 0x8f979a, { shape: 'y', solid: false }); },
+  gear(x, z, up = 0, s = 1) { for (let i = 0; i < 4; i++) put(x, up + 0.01, z, 0.62 * s, 0.05, 0.1 * s, DARK, { turn: i * 0.785, solid: false }); put(x, up, z, 0.5 * s, 0.07, 0.5 * s, DARK, { shape: 'y', solid: false }); put(x, up, z, 0.16 * s, 0.14, 0.16 * s, YELLOW, { shape: 'y', solid: false }); },
+  piston(x, z, turn = 0, up = 0) { put(x, up, z, 0.22, 0.2, 0.22, 0xa9b0b2, { shape: 'y', solid: false }); put(x, up + 0.05, z, 0.23, 0.02, 0.23, DARK, { shape: 'y', solid: false }); put(x + Math.sin(turn) * 0.26, up + 0.03, z + Math.cos(turn) * 0.26, 0.07, 0.05, 0.4, STEEL, { turn, solid: false }); },
+  shaft(x, z, turn = 0, up = 0) { put(x, up + 0.1, z, 1.3, 0.07, 0.07, 0xa9b0b2, { turn, solid: false }); for (let i = 0; i < 5; i++) { const d = -0.5 + i * 0.25; put(x + Math.cos(turn) * d, up + (i % 2) * 0.08, z - Math.sin(turn) * d, 0.06, 0.2, 0.17, STEEL, { turn, solid: false }); } },
+  tyre(x, z, up = 0) { put(x, up, z, 0.82, 0.21, 0.82, 0x232526, { shape: 'y', solid: up < 0.1 }); put(x, up + 0.005, z, 0.36, 0.22, 0.36, STEEL, { shape: 'y', solid: false }); },
+  tools(x, z, turn = 0, up = 0) { put(x, up, z, 0.55, 0.2, 0.26, RED, { turn, solid: false }); put(x, up + 0.2, z, 0.4, 0.05, 0.04, DARK, { turn, solid: false }); put(x + 0.5, up, z + 0.2, 0.34, 0.025, 0.05, 0xa9b0b2, { turn: turn + 0.7, solid: false }); put(x + 0.45, up, z - 0.15, 0.26, 0.025, 0.04, 0xa9b0b2, { turn: turn - 0.5, solid: false }); },
+  oil(x, z, s = 1) { put(x, 0, z, s, 0.012, s * 0.8, 0x2a2724, { shape: 'y', solid: false }); put(x + s * 0.4, 0, z + s * 0.2, s * 0.4, 0.011, s * 0.4, 0x2a2724, { shape: 'y', solid: false }); },
+  blade(x, z, turn = 0, up = 0) { put(x, up, z, 2, 0.05, 0.2, WOOD, { turn, solid: false }); put(x, up, z, 0.24, 0.12, 0.24, STEEL, { shape: 'y', solid: false }); for (const s of [-1, 1]) put(x + Math.cos(turn) * s * 0.92, up + 0.002, z - Math.sin(turn) * s * 0.92, 0.18, 0.052, 0.205, YELLOW, { turn, solid: false }); },
+});
+
 export function dress(w, { box, block, turned }) {
   const S = w.spots = {}, { office, workshop, quarters, store, hangar, hangar2, airhut, boatshed } = w.sites;
   // Put a box at a place measured from the middle of a building, standing on its floor.
@@ -26,7 +38,8 @@ export function dress(w, { box, block, turned }) {
     const put = (dx, up, dz, ww, h, d, col, o = {}) => { const [a, b] = site.at(dx, dz); return box(a, site.floor + up + h / 2, b, ww, h, d, site.rot + (o.turn || 0), col, o); };
     const spot = (dx, up, dz) => { const [a, b] = site.at(dx, dz); return [a, site.floor + up, b]; };
     const sign = (text, dx, up, dz, turn, ww, h, style = 'stencil') => { const [x, y, z] = spot(dx, up, dz); w.signs.push({ text, x, y, z, yaw: site.rot + turn, w: ww, h, style }); };
-    return { put, spot, sign,
+    const poster = (style, text, dx, up, dz, turn, ww, h) => { const [x, y, z] = spot(dx, up, dz), a = site.rot + turn; put(dx, up - h / 2 - 0.04, dz, ww + 0.08, h + 0.08, 0.03, DARKWOOD, { turn, solid: false }); w.posters.push({ text, x: x + Math.sin(a) * 0.02, y, z: z + Math.cos(a) * 0.02, yaw: a, w: ww, h, style }); };
+    return { put, spot, sign, poster, ...scrap(put),
       ...kit(put),
     };
   };
@@ -80,19 +93,43 @@ export function dress(w, { box, block, turned }) {
     S.hatchBridge = [dx, 1.3, dz]; S.bridgeBank = at(11.6, 0);
     for (const [al, s, k] of [[10.6, -3.1, 1.1], [9.2, -3.4, 1.3], [7.4, -3.6, 1.2], [11.6, -3.6, 0.8], [10.8, 3.1, 1.1], [9.3, 3.3, 1.35], [7.5, 3.6, 1.1], [11.8, 3.5, 0.75], [10.9, -1.5, 0.55], [10.8, 1.6, 0.6], [5.6, 3.9, 0.9], [5.4, -3.9, 1]]) { const [x, z] = at(al, s); w.bushes.push([x, w.ground(x, z), z, k, al * 3 + s]); } }
 
+  { // beside the ladder on the Mountain: the way round for anything with wheels and no sense
+    const x = X(424.5), z = Z(309.5), f = w.ground(x, z), r = 0.45; for (const s of [-0.7, 0.7]) box(x + Math.cos(r) * s, f + 0.8, z - Math.sin(r) * s, 0.09, 1.7, 0.09, r, DARKWOOD, PLAIN); box(x, f + 1.4, z, 1.8, 0.7, 0.05, r, DARKWOOD, PLAIN); w.signs.push({ text: '\u2190 BIKES\nHold on tight', x: x + Math.sin(r) * 0.03, y: f + 1.4, z: z + Math.cos(r) * 0.03, yaw: r, w: 1.7, h: 0.6, style: 'stencil' }); }
+
   // ---- Airfield ----
   { const o = inside(hangar); // the engine's hangar
     o.put(-4, 0, 3, 1.6, 0.12, 1.8, STEEL); for (const s of [-0.7, 0.7]) o.put(-4 + s, 0, 3, 0.1, 1.1, 0.1, STEEL, PLAIN); o.put(-4, 0.75, 3, 1.5, 0.1, 0.4, STEEL, PLAIN);
     S.engine = o.spot(-4, 0.85, 3); for (const s of [-1.6, 1.6]) o.put(-4 + s, 0, 4.4, 0.16, 3.4, 0.16, 0xd6a02c); o.put(-4, 3.4, 4.4, 3.5, 0.18, 0.2, 0xd6a02c, PLAIN);
     o.table(4, 12.6, 5, 1.1); S.log = o.spot(5, 0.82, 12.5); o.put(5, 0.8, 12.5, 0.5, 0.06, 0.36, 0x7a2f26, PLAIN);
     o.table(13, 12.6, 5, 1.1); S.plug = o.spot(12.2, 0.8, 12.5); o.put(14, 0.8, 12.6, 0.5, 0.25, 0.3, STEEL, PLAIN); S.diamond1 = o.spot(12.7, 0.06, 11.85);
-    for (let i = 0; i < 4; i++) o.drum(-14.5 + i * 0.8, 12.6, i % 2 ? RED : 0x3f6f8a); o.crate(-15, 4, 1.5); o.crate(-15, 6, 1.3); o.crate(-14.9, 5, 1, 1.2, 0.3); o.sign('HANGAR 1', 0, 9.5, -14.17, Math.PI, 7, 1.4); o.sign('ENGINE SHOP', -4, 3.85, 4.28, Math.PI, 2.2, 0.4); }
+    for (let i = 0; i < 4; i++) o.drum(-14.5 + i * 0.8, 12.6, i % 2 ? RED : 0x3f6f8a); o.crate(-15, 4, 1.5); o.crate(-15, 6, 1.3); o.crate(-14.9, 5, 1, 1.2, 0.3); o.sign('HANGAR 1', 0, 9.5, -14.17, Math.PI, 7, 1.4); o.sign('ENGINE SHOP', -4, 3.85, 4.28, Math.PI, 2.2, 0.4);
+    // the walls
+    const B = 13.79, E = 16.8, P = Math.PI, H = P / 2;
+    o.poster('chalk', 'PARTS TO ORDER\n~Propeller, 1. Pointy sort\n~Spark plugs, 1 box\nWing, left\n~Wing, right. WRONG SIZE. Send back\nSpanner, left-handed (Finch says)\n~Tea\nMore tea\nMotorbike wheels, engine, key.\n   WHO KEEPS TAKING THEM?', 4, 2.75, B, P, 3.9, 2.8);
+    o.poster('motor', 'ENGINE, LARGE, NOISY.  Sheet 1 of 1', -4, 3.1, B, P, 3.6, 2.4); o.poster('seaplane', 'SEAPLANE, SIDE.  The other side is the same', -9.4, 3.1, B, P, 3.6, 2.4); o.poster('island', 'THE ISLAND', 13, 2.9, B, P, 2.2, 2.9);
+    o.poster('trainer', 'TRAINER, FROM ABOVE.  As seen by gulls', E, 2.7, 1, -H, 3.6, 2.4); o.poster('flights', 'LANDINGS THIS YEAR', E, 2.6, 6.6, -H, 2.2, 2.9);
+    o.poster('roster', 'WHO MANS THE OUTPOST\nDay|Who|Doing what\nMON|Finch|Guns\nTUE|Finch|Guns, again\nWED|Finch|Washing up\nTHU|Finch|Says it is not fair\nFRI|The Colonel|Moustache drill\nSAT|Finch|Looking for the Colonel\nSUN|Sgt. Shelldon|Asleep', -E, 2.35, -1.6, H, 2.9, 2.1); o.put(-16.76, 1.17, -0.2, 0.05, 0.05, 0.07, STEEL, PLAIN); S.bikekey = [...o.spot(-16.66, 1.0, -0.2), hangar.rot + H]; o.sign('RETURN THE KEY TO THIS NAIL', -E + 0.02, 0.8, -0.2, H, 1.1, 0.13);
+    // stores, and something behind them
+    o.crate(13.4, -10.5, 1.45, 0, 0.12); o.crate(15.1, -10.1, 1.35, 0, -0.1); o.crate(13.7, -10.4, 0.95, 1.21, 0.4, KHAKI); o.crate(15.3, -10.2, 0.8, 1.13, -0.2); S.wheels = [...o.spot(15.3, 0, -12.4), 0.6];
+    o.shelf(16.35, -4.6, 5, H); o.crate(15.7, -0.6, 1.1, 0, 0.2, KHAKI); o.crate(15.5, 3.4, 1.2); o.crate(15.6, 4.7, 0.9, 0, 0.3, KHAKI); o.drum(-15.9, -4.4); o.drum(-15.9, -5.3, 0x3f6f8a); o.drum(-15.1, -4.9, OLIVE); o.crate(-15.4, -8.4, 1.4, 0, 0.1); o.crate(-15.6, -10, 1.2, 0, -0.2, KHAKI); o.crate(-15.4, -8.5, 0.9, 1.17, 0.5); for (let i = 0; i < 4; i++) o.tyre(-14.9 + (i % 2) * 0.06, -12.2, i * 0.21); o.tyre(-13.8, -12.6);
+    o.crate(9.6, -2.2, 1.3, 0, 0.3, KHAKI); o.crate(11, -2.6, 1.1, 0, -0.2); o.crate(10.2, -2.4, 0.9, 1.1, 0.7); o.drum(9.9, -3.7); o.drum(10.7, -3.9, 0x3f6f8a); // in the middle of the floor, where nobody has finished unpacking
+    // bits of engine
+    o.barrel(-6.6, 2.4); o.barrel(-7.1, 3.1); o.barrel(-6.3, 3.6); o.gear(-2.2, 1.2); o.gear(-1.7, 1.7, 0, 0.7); o.piston(-5.5, 1.1, 0.5); o.piston(-6.0, 0.8, 2); o.shaft(-1.5, 3.4, 0.4); o.tools(-2.4, 4.9, 0.3); o.oil(-4.2, 1.5, 1.5); o.oil(1.2, 6.5, 0.9); o.blade(-8.4, 12.9, 0.05); o.put(-8.6, 0, 11.6, 3.4, 0.75, 0.9, DARKWOOD); o.barrel(-9.8, 11.6, 0.75); o.gear(-9.0, 11.5, 0.75); o.piston(-8.3, 11.7, 1.2, 0.75); o.tools(-7.5, 11.6, 0, 0.75); o.gear(2.2, 12.5, 0.8, 0.7); o.piston(6, 12.4, 2.2, 0.8); o.tools(10.9, 12.6, 0, 0.8); o.barrel(7.8, 12.9); o.barrel(8.3, 12.5); o.gear(9.1, 12.7, 0, 1.2); o.shaft(8.4, 11.5, -0.2); }
   { const o = inside(hangar2);
     for (let i = 0; i < 6; i++) o.locker(-16.4, 5 + i * 0.7, Math.PI / 2); S.diamond2 = o.spot(-15.9, 1.1, 7.8); o.put(-16.0, 0, 7.45, 0.04, 1.7, 0.5, 0x7c8a78, { turn: 0.5, solid: false });
     o.table(0, 12.6, 6, 1.1); o.shelf(9, 13.2, 6); o.drum(15, 12.5); o.drum(15.2, 11.6, 0x3f6f8a); o.crate(14.8, 2, 1.6); o.crate(14.6, 4, 1.2); o.crate(14.9, 3, 1.1, 1.3, 0.5);
     // half-built trainer on trestles, so the hangar is not empty
     for (const dz of [-3, 1.5]) { o.put(2, 0, dz, 2.4, 0.9, 0.16, DARKWOOD); } o.put(2, 0.9, -0.8, 0.14, 0.14, 7, WOOD, PLAIN); o.put(3, 0.9, -0.8, 0.14, 0.14, 7, WOOD, PLAIN); for (let i = 0; i < 7; i++) { const r = 1.2 - Math.abs(i - 2) * 0.13; o.put(2.5, 0.95, -3.8 + i, r, 0.08, 0.08, WOOD, PLAIN); o.put(2.5, 0.95 + r, -3.8 + i, r, 0.08, 0.08, WOOD, PLAIN); for (const s of [-r / 2, r / 2]) o.put(2.5 + s, 0.95, -3.8 + i, 0.08, r, 0.08, WOOD, PLAIN); }
-    o.sign('HANGAR 2', 0, 9.5, -14.17, Math.PI, 7, 1.4); }
+    o.sign('HANGAR 2', 0, 9.5, -14.17, Math.PI, 7, 1.4);
+    const B = 13.79, E = 16.8, P = Math.PI, H = P / 2;
+    o.poster('trainer', 'TRAINER, FROM ABOVE.  As seen by gulls', 0, 3.1, B, P, 4.2, 2.8); o.poster('island', 'MAP, IN CASE OF GETTING LOST', -5.2, 2.7, B, P, 2.3, 3.1); o.poster('motor', 'ENGINE, LARGE, NOISY.  Sheet 1 of 1', 9, 3.6, B, P, 3.6, 2.4);
+    o.poster('chalk', 'TRAINER: STILL TO DO\n~Find some wood\n~Ribs\nSkin\nEngine\n~Ask Finch where the engine is\nAsk Finch AGAIN\nWings (two, matching)\n~Lunch', -E, 2.6, -0.4, H, 3.4, 2.5); o.poster('seaplane', 'SEAPLANE, SIDE.  The other side is the same', E, 2.8, -3, -H, 3.9, 2.6); o.poster('roster', 'WHOSE TURN TO SWEEP\nDay|Who|Swept?\nMON|Finch|Yes\nTUE|Cook|Said he did\nWED|Finch|Yes\nTHU|The Colonel|HA HA\nFRI|Finch|Lost the broom', E, 2.5, 8.6, -H, 2.6, 1.8);
+    // the back corner, where nobody has swept
+    o.crate(-7.9, 12.6, 1.3, 0, 0.1); o.crate(-8.1, 12.7, 0.8, 1.09, 0.5, KHAKI); o.drum(-13.2, 12.8, 0x3f6f8a); o.drum(-14, 12.6, OLIVE); o.crate(-15.6, 11.6, 1.5, 0, 0.1); o.crate(-15.5, 11.7, 1, 1.25, 0.4, KHAKI);
+    o.crate(-15.6, -4.6, 1.5); o.crate(-15.4, -6.3, 1.2, 0, 0.3, KHAKI); o.crate(-15.6, -4.7, 0.9, 1.25, 0.4); for (let i = 0; i < 3; i++) o.tyre(-15.2, -9 + (i % 2) * 0.05, i * 0.21); o.tyre(-14.2, -9.5); o.drum(-15.9, -11.4); o.drum(-15.1, -11.8, 0x3f6f8a); o.shelf(16.35, -4, 5, H); o.table(5.5, 5.2, 2.6, 1.1, 0.2);
+    // a heap of engine bits, and one that is not like the others
+    o.crate(15.5, -8.6, 1.2, 0, 0.2); o.oil(13.6, -10.6, 1.7); o.barrel(12.9, -9.9); o.barrel(13.4, -9.3); o.barrel(14.9, -10); o.gear(13.1, -10.9, 0, 1.2); o.gear(15.6, -10.8); o.shaft(14.2, -9.7, 0.9); o.piston(12.7, -11.6, 0.4); o.piston(13.9, -12.3, 2.4); o.barrel(15.8, -12.1); o.barrel(15.2, -12.7); S.bikemotor = [...o.spot(14.6, 0, -11.4), 0.9];
+    o.gear(-1.9, 12.5, 0.8); o.piston(-1.2, 12.7, 1, 0.8); o.barrel(1.3, 12.7, 0.8); o.tools(5.2, 5.2, 0.2, 0.8); o.gear(6.2, 5.0, 0.8, 0.7); o.barrel(4.6, 1.2); o.barrel(5.0, 0.6); o.piston(0.2, 1.6, 0.9); o.piston(0.5, -3.2, 2.7); o.tools(4.4, -2.6, 0.8); o.shaft(4.8, -0.8, 1.3); o.blade(0.6, -5.6, 0.5); o.oil(4.2, 2.2, 1.1); o.gear(-6.6, 11.2); o.gear(-6.1, 10.7, 0, 0.7); }
   { const o = inside(airhut);
     o.table(-2.2, 2.4, 2.6, 1); o.put(-2.9, 0.8, 2.6, 0.7, 0.45, 0.4, DARK, PLAIN); for (const d of [-3.1, -2.7]) o.put(d, 0.95, 2.38, 0.12, 0.12, 0.04, CREAM, PLAIN);
     o.shelf(2.6, 2.9, 2.6); o.crate(3.4, -1.4, 0.7); S.battery = o.spot(3.4, 0.62, -1.4); o.sign('RADIO AND STORES', 2.6, 2.3, -3.67, Math.PI, 1.9, 0.4); }

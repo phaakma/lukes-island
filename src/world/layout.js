@@ -37,7 +37,7 @@ export const RUNWAY = [[643, 645], [826, 640]];
 export const BRIDGE = [[497, 791], [561, 779]];
 export const PLANE = homeAt(692.5, 214); // at the water's edge, nose to the south
 export const BEACH_TREES = [[716, 192, 1.25], [721, 199, 0.95], [713, 185, 1], [724, 190, 1.35], [719, 232, 1.2], [725, 226, 1], [727, 236, 1.4], [715, 243, 0.9], [730, 212, 1.1]]; // x, y before homeAt, size
-export const BEACH_ROCKS = [[695, 236, 1.5], [692, 239, 0.9], [697, 240, 0.7], [690, 196, 1.2], [687, 193, 0.7], [709, 203, 0.45], [702, 229, 0.4]];
+export const BEACH_ROCKS = [[696, 249, 1.5], [693, 252, 0.9], [698, 253, 0.7], [690, 196, 1.2], [687, 193, 0.7], [709, 203, 0.45], [702, 229, 0.4]];
 export const PATHS = {
   bayBridge: [[566, 646], [590, 690], [592, 745], [566, 778]],
   bridge: [[566, 778], [492, 792]],
@@ -53,6 +53,8 @@ export const PATHS = {
 export const JETTY_BOAT = { x: 596.8, y: 567.9, yaw: -0.41 };                 // the Boat's mooring
 export const RIVER_JETTY = [[506.5, 803], [521.5, 803]];                      // west bank, 15 m south of the Bridge
 export const LONG_JETTY = [[572, 634], [603, 562]];                           // from the beach out to sea
+export const SHORT_JETTY = [[516, 622], [541, 571]];                          // the one beside it
+export const HOME_JETTY = [[PLANE[0] + 4, PLANE[1] + 25], [PLANE[0] - 17, PLANE[1] + 25]]; // the Home Island, 25 m south of the Plane
 export const CRANE = [587.1, 606.7];                                          // on a concrete block beside the longer Jetty
 export const JEEP_START = { x: 345, y: 850, yaw: 0.5 };
 export const PARTY = { x: 620, y: 999, net: [647, 996] };                      // the beach west of the river mouth

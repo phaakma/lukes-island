@@ -10,7 +10,7 @@ const ROCK = 0x917d6c, WALL = 0xa39a86, CONCRETE = 0xa9a698, OLIVE = 0x5f6b45, T
 
 export function buildWorld() {
   const main = makeMainland(), home = makeHome();
-  const boxes = [], solids = [], decks = [], waters = [], wrecks = [], sites = {}, roofs = [], signs = [], bushes = [];
+  const boxes = [], solids = [], decks = [], waters = [], wrecks = [], sites = {}, roofs = [], signs = [], posters = [], bushes = [];
   const A = L.ALCOVE;
   const inAlcove = (x, y) => x > A.x0 && x < A.x1 && y > A.y0 && y < A.y1;
 
@@ -110,7 +110,7 @@ export function buildWorld() {
   building('airhut', 748, 800, 9, 7, 3.4, -0.1, 0xa8a295, 1.6);
   aircraft('Nic Cage', 785, 672, 0.7, ['cockpit door/window']); aircraft('The Talianator', 747, 712, 2.2, ['engine', 'radiator']);
   building('boatshed', 545, 648, 8, 6, 3.4, 0, 0x8f7a60, 3);
-  deck([516, 622], [541, 571], 3, 1.25); deck(...L.LONG_JETTY, 4, 1.25); piles([516, 622], [541, 571], 3, 1.25); piles(...L.LONG_JETTY, 4, 1.25);
+  deck(...L.SHORT_JETTY, 3, 1.25); deck(...L.LONG_JETTY, 4, 1.25); piles(...L.SHORT_JETTY, 3, 1.25); deck(...L.HOME_JETTY, 2.4, 1.25); piles(...L.HOME_JETTY, 2.4, 1.25); piles(...L.LONG_JETTY, 4, 1.25);
 
   // ---- Outpost ----
   building('office', 318, 857, 13, 10, 3.6, 0.2, WALL, 1.6); building('workshop', 366, 842, 10, 10, 3.6, 0.35, WALL, 1.6);
@@ -194,7 +194,7 @@ export function buildWorld() {
     }
     return out;
   }
-  const w = { main, home, sample, ground, surface, safeGround, waterLevel, boxes, solids, decks, waters, plane, ladder, bits, scatter, wrecks, sites, roofs, signs, bushes, bridge };
+  const w = { main, home, sample, ground, surface, safeGround, waterLevel, boxes, solids, decks, waters, plane, ladder, bits, scatter, wrecks, sites, roofs, signs, posters, bushes, bridge };
   w.stream = STREAM.map(([x, y, level, half]) => [X(x), level + 0.12, Z(y), half]);
   for (let i = 1; i < w.stream.length; i++) { // the land is in 4 m squares, so at a steep step it can stand above the water: lift the water over it
     const a = w.stream[i - 1], b = w.stream[i]; let lift = 0;

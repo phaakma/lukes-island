@@ -24,13 +24,13 @@ export function makeControls(canvas, view, on) {
     if (!c.active || e.ctrlKey || e.metaKey || e.altKey) return;
     device('keys'); keys[e.code] = true; if (['Space', 'Tab'].includes(e.code) || e.code.startsWith('Arrow')) e.preventDefault(); if (e.repeat) return;
     if (e.code === 'Escape') { e.stopImmediatePropagation(); return on.menu(); } // or the same press would close it again. When the mouse is free; otherwise the browser frees it and that opens the menu
-    if (e.code === 'Space') jump = true; const dial = { KeyF: ['depth', 1], KeyR: ['depth', -1], Digit1: ['lights', 1], Digit2: ['sonar', 1], Digit3: ['lunch', 1] }[e.code]; if (dial) on.action('dial', dial);
+    if (e.code === 'Space') jump = true; const dial = { KeyF: ['lever', -1], KeyR: ['lever', 1], Digit1: ['lights', 1], Digit2: ['sonar', 1], Digit3: ['lunch', 1] }[e.code]; if (dial) on.action('dial', dial);
     if (c.sticky && e.code.startsWith('Shift')) runOn = !runOn; if (c.sticky && e.code === 'KeyC') duckOn = !duckOn;
     const act = { KeyE: 'act', Enter: 'act', KeyJ: 'journal', KeyM: 'map', Tab: 'journal' }[e.code]; if (act) { e.preventDefault(); e.stopImmediatePropagation(); on.action(act); }
   });
   addEventListener('keyup', e => { keys[e.code] = false; });
   addEventListener('blur', c.clear); document.addEventListener('visibilitychange', () => { if (document.hidden) c.clear(); });
-  let rolled = 0; canvas.addEventListener('wheel', e => { if (!c.active || Math.abs(e.deltaY) < 4 || e.timeStamp - rolled < 160) return; rolled = e.timeStamp; on.action('dial', ['depth', e.deltaY > 0 ? 1 : -1]); }, { passive: true });
+  let rolled = 0; canvas.addEventListener('wheel', e => { if (!c.active || Math.abs(e.deltaY) < 4 || e.timeStamp - rolled < 160) return; rolled = e.timeStamp; on.action('dial', ['lever', e.deltaY > 0 ? -1 : 1]); }, { passive: true });
   canvas.addEventListener('contextmenu', e => e.preventDefault());
   canvas.addEventListener('pointerdown', e => {
     if (!c.active) return; const o = { id: e.pointerId, x: e.clientX, y: e.clientY };
@@ -50,7 +50,7 @@ export function makeControls(canvas, view, on) {
   canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
 
   // Safari on an iPad zooms on a double tap or a pinch whatever the page asks for, so refuse the touch itself. Only the map may be pinched.
-  for (const o of [canvas, box]) for (const t of ['touchstart', 'touchend']) o.addEventListener(t, e => { if (e.cancelable) e.preventDefault(); }, { passive: false });
+  for (const o of [canvas, box, $('subdash'), $('lever')]) for (const t of ['touchstart', 'touchend']) o.addEventListener(t, e => { if (e.cancelable) e.preventDefault(); }, { passive: false });
   for (const t of ['gesturestart', 'gesturechange']) document.addEventListener(t, e => { if (!e.target.closest?.('#tab-map')) e.preventDefault(); }, { passive: false });
 
   // Touch buttons. A drag that starts on a button also turns the view, so one thumb can do both.

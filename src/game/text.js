@@ -10,6 +10,8 @@ export const ITEMS = {
   battery: { name: 'battery', kind: 'hand' }, mgun: { name: 'machine gun', kind: 'hand' }, fuel: { name: 'fuel can', kind: 'hand' }, giant: { name: 'giant diamond', kind: 'hand', gem: true },
   propeller: { name: 'propeller', kind: 'hand', part: 'propeller' }, door: { name: 'cockpit door', kind: 'hand', part: 'cockpit door/window' }, radiator: { name: 'radiator', kind: 'hand', part: 'radiator' },
   engine: { name: 'engine', kind: 'big', part: 'engine' }, wing: { name: 'left wing', kind: 'big', part: 'left wing' }, planks: { name: 'planks', kind: 'big' },
+  grapple: { name: 'grapple arm', kind: 'hand' }, gold1: { name: 'gold bar', kind: 'hand' }, gold2: { name: 'gold bar', kind: 'hand' }, gold3: { name: 'gold bar', kind: 'hand' }, pickaxe: { name: 'pick axe', kind: 'hand' }, divesuit: { name: 'diving suit', kind: 'hand' }, bell: { name: "ship's bell", kind: 'hand' },
+  wheels: { name: 'pair of motorbike wheels', kind: 'hand' }, bikemotor: { name: 'motorbike engine', kind: 'hand' }, bikekey: { name: 'motorbike key', kind: 'pack' },
   circuit1: { short: 'circuit board', name: 'circuit board with a wheel on it', kind: 'pack' }, circuit2: { short: 'circuit board', name: 'circuit board with a propeller on it', kind: 'pack' },
 };
 export const PAGE_ONE = ["Well, that could have gone better. The storm has thrown my plane onto a tiny island. I'm fine. The plane isn't. I've had a good look, and I need:", "There's a bigger island across the water. Maybe I can find some parts there."];
@@ -33,7 +35,14 @@ export const PAGES = {
   tube: { me: 'The Colonel had a secret door! Behind the bookcase. Now I know why he came back with sand on his boots.' },
   launch: { me: 'There is a yellow submarine down there! But the launch sequence circuits are damaged, and need to be repaired first. A fat yellow cable goes from it up through the ceiling.' },
   fuses: { me: 'I put the circuit boards back in the wall and got the levers right, and three fuses lit up. Something is humming. I wonder what I have just switched on.' },
-  sub: { me: 'A real submarine, and it WORKS. One dial for depth, one for lights, one for sonar, and one for sandwiches. The Navy thinks of everything.' },
+  sub: { me: 'A real submarine, and it WORKS. A big lever for up and down, and dials for lights, sonar and sandwiches. The Navy thinks of everything. I wonder if I could go right round the island?' },
+  beneath: { me: 'I took the submarine in through the sea cave UNDER the water. The lagoon has a hole in the bottom, and it goes on down, under the Mountain. Something is glowing in there.' },
+  base: { me: 'The sea cave is a secret submarine base! There is a jetty, a control room, a map room, and a big pair of steel doors that says BISCUIT STORE. Nobody needs a door that thick for biscuits.' },
+  barnacle: { me: 'It was never biscuits. There was a whole submarine behind those doors, sitting on railway tracks. She is called the Barnacle, and now there are two.' },
+  arm: { me: 'I bolted a grapple arm on the front of the submarine. Now I can pick things up off the bottom of the sea, and drop them on a jetty.' },
+  salvage: { me: 'Three gold bars, a pick axe, a diving suit and a bell. The whole sea bed, tidied up. If anybody asks, I am a salvage company.' },
+  bike: { me: 'There was a motorbike under a sheet at the back of the Hangar! Somebody has had the wheels, the engine and the key off it. They cannot have gone far.' },
+  bikeready: { me: 'Wheels on, engine in, key turned. BRRRRM! It is quick, it is skinny, and I think it would go right to the top of the Mountain.' },
   voyage: { me: 'I have seen everything there is to see down there. The shark says hello. So does the squid, ten times.' },
   jeepready: { me: 'The Jeep started first time. The horn sounds like a goose.' },
   bridgeready: { me: 'Planks down, Bridge fixed. I drove across with my eyes nearly open.' },
@@ -82,5 +91,5 @@ export const HELP = [
   ['Journal, map and menu', 'J, M and Esc', 'Buttons at the top'], ['Full screen', 'F11, or the button in the menu', 'The button with four corners, at the top. If it is not there, use Share, then Add to Home Screen'], ['Ladder', 'Walk into it. W up, S down', 'Walk into it. Push up, pull down'], ['Ledge', 'Walk along it. Only a jump takes you off', 'The same'],
   ['Life Raft', 'Walk into the sea or the river. Paddle to the bank to get out', 'The same'], ['Jeep and Boat', 'W go, S reverse, A and D steer', 'Left thumb goes, reverses and steers'],
   ['Plane', 'W and S speed, A and D turn, mouse lifts the nose', 'Left thumb: speed and turning. Right thumb lifts the nose'], ['Machine gun', 'Mouse aims, hold left button to fire', 'Right thumb aims, hold Fire'],
-  ['Little submarine', 'W and S go, A and D steer, the mouse looks round. F and R turn the depth dial. 1, 2 and 3 turn the others', 'Left thumb goes and steers. Tap the right or left side of a dial to turn it', 'sub'], ['Jeep with the gun on', 'W, A, S and D drive, the mouse aims, hold left button to fire', 'Left thumb drives, right thumb aims, hold Fire', 'gunjeep'],
+  ['Little submarine', 'W and S go, A and D steer, the mouse looks round. F pushes the lever down to dive, R pulls it up to rise. 1, 2 and 3 turn the dials. Stop beside any jetty to get out', 'Left thumb goes and steers. Slide the lever: up, stay or down. Tap a dial to turn it. Stop beside any jetty to get out', 'sub'], ['Motorbike', 'W go, S reverse, A and D steer, Shift for full speed', 'Left thumb goes and steers. Push it further out for full speed', 'bikeready'], ['Jeep with the gun on', 'W, A, S and D drive, the mouse aims, hold left button to fire', 'Left thumb drives, right thumb aims, hold Fire', 'gunjeep'],
 ]; // the last ones show up once their page is in the Journal

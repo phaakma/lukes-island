@@ -1,5 +1,6 @@
 // A player made of code: finds its way with the same collision rules as a person, and only uses walk, look and the one button.
-import { boatFits, from, hitsWall, jeepFits, wrap } from '../src/game/vehicles.js';
+import { boatFits, from, hitsWall, jeepFits, tooWet, wrap } from '../src/game/vehicles.js';
+import { BIKE, bikeInside } from '../src/game/bike.js';
 import { makeGame } from '../src/game/game.js';
 import { buildWorld, X, Z, U, V } from '../src/world/world.js';
 import { makeRooms } from '../src/world/rooms.js';
@@ -50,6 +51,8 @@ export function makeBot(quiet = true) {
     for (let k = 0; k < 240 && Math.abs(v.v) > 0.4; k++) g.step({ ...still, fwd: v.v > 0 ? -0.5 : 0.3 }, DT); return true;
   };
   b.jeepTo = (x, y, near = 3, o) => { const v = g.S.jeep; b.space0 = 'out'; const path = search(v.x, v.z, v.y, [X(x), Z(y)], near, 1.5, (a, c, h, yaw) => { const s = w.surface(a, c, h + 1.2).h; return Math.abs(s - h) < 1.2 && jeepFits(w, a, c, s, yaw) && !hitsWall(w, a, c, s, 1.5) ? s : null; }); if (!path) return false; return b.drive('jeep', path.filter((_, i) => i % 3 === 2 || i === path.length - 1), { near: 3, ...o }); };
-  b.boatTo = (x, z, near = 3, o) => { const v = g.S.boat, sp = g.sp(); b.space0 = g.S.space; const path = search(v.x, v.z, 0, [x, z], near, 2, (a, c, h, yaw) => (boatFits(sp, a, c, yaw) && !hitsWall(sp, a, c, 0, 1.6, 3) ? 0 : null)); if (!path) return false; return b.drive('boat', path.filter((_, i) => i % 3 === 2 || i === path.length - 1), { near: 4, ...o }); };
+  b.bikePath = (x, y, near = 3, cell = 1) => { const v = g.S.bike; return search(v.x, v.z, v.y, [X(x), Z(y)], near, cell, (a, c, h, yaw) => { const s = w.surface(a, c, h + 1.2), n = s.h; return n - h < 1.3 && h - n < 1.6 && (s.deck || (!tooWet(w, a, c, n) && s.steep < (n > h ? BIKE.steep - 0.15 : 2.2))) && !bikeInside(w, a, c, n, yaw) ? n : null; }, 400000); };
+  b.bikeTo = (x, y, near = 3, o) => { b.space0 = 'out'; const path = b.bikePath(x, y, near); return path ? b.drive('bike', path.filter((_, i) => i % 2 === 1 || i === path.length - 1), { near: 1.6, slow: 9, ...o }) : false; };
+  b.boatTo = (x, z, near = 3, o) => { const v = g.S.boat, sp = g.sp(); b.space0 = g.S.space; const way = room => search(v.x, v.z, 0, [x, z], near, 2, (a, c, h, yaw) => (boatFits(sp, a, c, yaw) && !hitsWall(sp, a, c, 0, 1.6, 3) && (!room || Math.hypot(a - v.x, c - v.z) < 6 || Math.hypot(a - x, c - z) < 6 || [0.8, -0.8, 1.57].every(k => boatFits(sp, a, c, yaw + k))) ? 0 : null)), path = way(true) || way(false); /* with room to swing round, if there is any */ if (!path) return false; return b.drive('boat', path.filter((_, i) => i % 3 === 2 || i === path.length - 1), { near: 4, ...o }); };
   void from; return b;
 }

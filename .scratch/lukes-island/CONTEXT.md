@@ -36,7 +36,20 @@ The river crossing in the middle of the Mainland, linking the Outpost side to th
 The optional hidden mine behind a waterfall near the top of the Mountain, dug by miners in the 1800s and later discovered by the soldiers.
 
 **Sea Cave**:
-The great cave under the Mountain, entered only from the sea, with a climb up to the Diamond Mine.
+The great cave under the Mountain, entered only from the sea, with a climb up to the Diamond Mine. The Submarine Base is inside it.
+
+**Submarine Base**:
+The secret wartime base in the Sea Cave: a jetty, a control room, a Map Room and the Dry Dock. A submarine can also reach it from under the water.
+
+**Dry Dock**:
+The room behind big steel doors in the Submarine Base, where the grey Submarine is hidden.
+
+**Map Room**:
+A room with a model of both islands on which the submarines, Jeep, Boat and planes move as the real ones do. There is one under the Outpost and one in the Submarine Base.
+
+**Home Jetty**:
+The small jetty on the Home Island, 25 m south of the Plane.
+_Avoid_: Counting it as one of the two Jetties in the Bay
 
 ### Things
 
@@ -59,6 +72,19 @@ The inflatable raft from the Plane that carries the player, but no Plane Parts, 
 
 **Jeep**:
 The old military vehicle that hauls Plane Parts across the Mainland to the Jetties.
+
+**Submarine**:
+One of two small submarines the player can drive: the yellow one under the Outpost and the grey one in the Dry Dock. The player gets in and out beside any jetty.
+
+**Lever**:
+The Submarine's up, stay and down control.
+_Avoid_: Depth dial
+
+**Grapple Arm**:
+The spare part that lets a Submarine pick things up from the sea bed.
+
+**Motorbike**:
+The old bike under a sheet in a Hangar, which needs its wheels, engine and key before it can be ridden.
 
 **Plane Part**:
 One of the five items needed to repair the Plane: left wing, engine, cockpit door/window, propeller, radiator.
