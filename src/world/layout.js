@@ -20,7 +20,7 @@ export const HILL_ROAD = [[350, 872, 13], [362, 912, 12.6], [378, 946, 9.4], [37
 export const SUMMIT = [385, 212];
 export const PEAK = 105;
 export const LADDER = { x: 430, y: 308.4, bottom: 45, top: 50.5 };
-export const TRAIL_LOW = [[440, 470, 3.5], [438, 405, 6], [458, 350, 26], [418, 320, 43.5], [430, 312, LADDER.bottom]];
+export const TRAIL_LOW = [[440, 470, 3.5], [438, 405, 6], [458, 350, 26], [425, 325, 42.5], [424, 316, 44.6], [430, 312, LADDER.bottom]];
 export const TRAIL_HIGH = [[430, 299, LADDER.top], [446, 291, 57.5], [456, 283, 61], [451, 273, 63.5], [436, 272, 68], [414, 262, 80], [418, 232, 94], [...SUMMIT, PEAK]];
 
 // The side path from the trail to the waterfall runs along one grid row, so its rock faces line up.

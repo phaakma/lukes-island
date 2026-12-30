@@ -4,10 +4,10 @@ export const PARTS = ['wing', 'engine', 'door', 'propeller', 'radiator'];
 // pack = goes in the backpack, hand = carried in both hands, big = needs the Jeep's winch
 export const ITEMS = {
   map: { name: 'map', kind: 'pack' }, key: { name: 'Boat Key', kind: 'pack' }, plug: { name: 'spark plug', kind: 'pack' }, poem: { name: 'poem', kind: 'pack' },
-  diamond1: { name: 'diamond', kind: 'pack', gem: true }, diamond2: { name: 'diamond', kind: 'pack', gem: true }, lantern: { name: 'lantern', kind: 'pack' }, medal: { name: 'medal', kind: 'pack' },
+  diamond1: { name: 'diamond', kind: 'pack', gem: true }, diamond2: { name: 'diamond', kind: 'pack', gem: true }, lantern: { name: 'lantern', kind: 'pack' }, cavemap: { name: 'map of the Diamond Mine', kind: 'pack' },
   gem1: { name: 'diamond', kind: 'pack', gem: true }, gem2: { name: 'diamond', kind: 'pack', gem: true }, gem3: { name: 'diamond', kind: 'pack', gem: true }, gem4: { name: 'diamond', kind: 'pack', gem: true },
   chute1: { name: 'parachute', kind: 'pack' }, chute2: { name: 'parachute', kind: 'pack' }, chute3: { name: 'parachute', kind: 'pack' },
-  battery: { name: 'battery', kind: 'hand' }, fuel: { name: 'fuel can', kind: 'hand' },
+  battery: { name: 'battery', kind: 'hand' }, fuel: { name: 'fuel can', kind: 'hand' }, giant: { name: 'giant diamond', kind: 'hand', gem: true },
   propeller: { name: 'propeller', kind: 'hand', part: 'propeller' }, door: { name: 'cockpit door', kind: 'hand', part: 'cockpit door/window' }, radiator: { name: 'radiator', kind: 'hand', part: 'radiator' },
   engine: { name: 'engine', kind: 'big', part: 'engine' }, wing: { name: 'left wing', kind: 'big', part: 'left wing' }, planks: { name: 'planks', kind: 'big' },
 };
@@ -34,7 +34,8 @@ export const PAGES = {
   cave: { me: 'A cave in the cliff, big enough for a ship. I could only have found it from the sea.' },
   through: { me: 'The sea cave goes all the way up to the mine. I have now climbed a mountain from the inside.' },
   below: { me: "There's a secret army bunker under the Outpost. I'm not writing down what's in it. It's SECRET." },
-  medal: { me: 'I opened the safe. Inside was a medal, and now I have a medal. That is how medals work.' },
+  cavemap: { title: 'Old map from the safe', note: "MY BEST FIND. Too big for my pockets, so I have shut it in. Push the rock that looks like a nose. J.H. 1867\n\nUnderneath, in pencil: We never did find the right rock. Whoever opens this safe is cleverer than us. Take the map and have a go! The Colonel", me: "It's a map of a diamond mine behind a waterfall. There's a room on it where there should only be wall." },
+  giant: { me: "I pushed a rock on the nose, and the wall sank into the floor. Behind it was the biggest diamond in the WORLD. It won't fit in my backpack. I'll have to carry it, all the way back." },
   party: { me: "There's a beach party on the south beach. Music, drinks, volleyball. Nobody here. Am I early?" },
   lever: { me: 'I pulled a lever in a bunker. It rained beach balls. I have no further questions.' },
   chute: { me: 'A parachute! Folded by somebody careful, I hope. It only works from somewhere very high, and I would have to jump.' },
@@ -60,13 +61,14 @@ export const NUDGES = [ // the first one that applies: [needed now, Luke's thoug
   [g => g.S.fitted.length < 5, 'I have found every part. The crane on the Jetty can swing big things from the Jeep onto the Boat.'],
   [() => true, 'She is ready to fly. Next stop: home. Unless I want one more look around.'],
 ];
-export const ENDING = { page: 'Five parts, one leaky boat and a very old Jeep. She flies! Next stop: home. And a sandwich.', clue: 'I wonder where these came from…', airline: "LUKE'S AIRLINE", caption: 'First class only. Now boarding.', medal: 'P.S. I wore the medal the whole way home.', credits: 'Map and story by Luke' };
+export const ENDING = { page: 'Five parts, one leaky boat and a very old Jeep. She flies! Next stop: home. And a sandwich.', clue: 'I wonder where these came from…', airline: "LUKE'S AIRLINE", caption: 'First class only. Now boarding.', giant: 'P.S. The giant diamond had the window seat the whole way home.', credits: 'Map and story by Luke' };
 export const DRINKS = ['One coconut, please. Nobody? I will help myself.', 'It is orange, it has an umbrella in it, and it tastes of pineapple.', 'A sign says "Tab closed since 1944". I will risk it.', 'Ice! Where are they getting ICE?', 'That was my fourth. The seagull is judging me.'];
 export const HEAP = ['A handful of stars!', 'And a few more. There is room next to my socks.', 'My backpack is starting to sparkle.', 'It clinks when I walk.', 'Leaving plenty for the next explorer.'];
+export const ROCKS = ['It does not budge.', 'Nothing. This one looks more like a potato.', 'I push. The rock wins.', 'Nope. That is just a rock.', 'More of an ear, really. Nothing happens.'];
 export const HELP = [
   ['Walk and look', 'WASD or arrows, and the mouse', 'Left thumb walks, right thumb looks'], ['Run', 'Hold Shift', 'Push the left thumb further out'],
   ['Jump', 'Space', 'Jump button'], ['Duck', 'Hold C', 'Duck button, on and off'], ['Everything else: pick up, get in, push, switch', 'E', 'The big button'],
-  ['Journal and map', 'J and M', 'Buttons at the top'], ['Ladder', 'Walk into it. W up, S down', 'Walk into it. Push up, pull down'], ['Ledge', 'Walk along it. Only a jump takes you off', 'The same'],
+  ['Journal, map and menu', 'J, M and Esc', 'Buttons at the top'], ['Ladder', 'Walk into it. W up, S down', 'Walk into it. Push up, pull down'], ['Ledge', 'Walk along it. Only a jump takes you off', 'The same'],
   ['Life Raft', 'Walk into the sea or the river. Paddle to the bank to get out', 'The same'], ['Jeep and Boat', 'W go, S reverse, A and D steer', 'Left thumb goes, reverses and steers'],
   ['Plane', 'W and S speed, A and D turn, mouse lifts the nose', 'Left thumb: speed and turning. Right thumb lifts the nose'], ['Machine gun', 'Mouse aims, hold left button to fire', 'Right thumb aims, hold Fire'],
 ];

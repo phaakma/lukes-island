@@ -59,3 +59,7 @@ The diamonds change only the ending. They give no advantage on the island.
 
 - The island needs a waterfall, a ledge behind it, a pool below, and the adventure bits on the path. The greybox had none of these on 30 December 2026.
 - Controls must cover ladders, ledges and pushing the cart, on desktop and touch.
+
+### Added later (30 December 2026)
+
+- Something found elsewhere on the island is a map of the cave. It leads to a hidden room, opened by pushing the right rock, with a giant diamond that has to be carried home by hand.

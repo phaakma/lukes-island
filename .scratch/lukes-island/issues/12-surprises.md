@@ -25,6 +25,8 @@ Settled by Paul (30 December 2026):
 - The Boat can go up the river, under the Bridge, as far as the foot of the falls. Luke gets out at the Jetties, beside the Plane and in the sea cave. A small Jetty on the west bank, 15 m south of the Bridge, was added for this.
 - The theme music plays all the time unless turned off in Settings, which has separate sliders for music and effects.
 - Five clicks on the Settings title within five seconds show a hidden walking speed slider, from 0.5 to 3. Shift doubles whatever is set.
+- The same five clicks show 12 picture bookmarks that jump straight to the main places. They never mention the cave or anything underground.
+- The Jeep can park at the foot of the Mountain ladder.
 
 ## Build record
 

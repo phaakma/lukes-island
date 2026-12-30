@@ -39,6 +39,8 @@ const sea = Math.hypot(L.PLANE[0] - 592, L.PLANE[1] - 566);
 check('Jetties to Plane about 245 m', Math.abs(sea - 245) < 5, `${sea.toFixed(0)} m, Life Raft ${(sea / SPEED.raft).toFixed(0)} s`);
 let gap = Infinity;
 for (const a of TRACE.home) for (const b of TRACE.mainland) gap = Math.min(gap, Math.hypot(a[0] + L.HOME_OFFSET[0] - b[0], a[1] + L.HOME_OFFSET[1] - b[1]));
+{ let dry = '', low = ''; const s = w.stream; for (let i = 1; i < s.length; i++) for (const t of [0, 0.25, 0.5, 0.75]) { const [x, h, z, half] = s[i - 1].map((v, k) => v + (s[i][k] - v) * t), top = q => { let m = -99; for (let o = 0; o < 5; o++) m = Math.max(m, w.ground(x + q * (half + o), z)); return m; }; for (let k = -0.8; k < 0.81; k += 0.05) if (w.ground(x + k * half, z) > h - 0.02) { dry += ` ${V(z).toFixed(0)}`; break; } if (Math.min(top(-1), top(1)) < h - 1) low += ` ${V(z).toFixed(0)}`; }
+  check('water right across the river, all the way down', !dry, dry); check('and banks to hold it in', !low, low); }
 check('islands at least 140 m apart', gap >= 140, `${gap.toFixed(0)} m`);
 for (const y of [820, 846, 872, 896]) {
   const top = w.ground(X(240), Z(y)), foot = w.ground(X(230), Z(y));

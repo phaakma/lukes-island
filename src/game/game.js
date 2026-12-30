@@ -2,10 +2,10 @@
 import * as L from '../world/layout.js';
 import { clamp, pathDist } from '../world/maths.js';
 import { X, Z, U, V } from '../world/world.js';
-import { trackAt, TRACK } from '../world/rooms.js';
+import { HIDDEN, trackAt, TRACK } from '../world/rooms.js';
 import { TUNNEL } from '../world/below.js';
 import { newPlayer, place, rescue, step } from '../player.js';
-import { ITEMS, PARTS, NUDGES, DRINKS, HEAP } from './text.js';
+import { ITEMS, PARTS, NUDGES, DRINKS, HEAP, ROCKS } from './text.js';
 import { boatFits, drive, from, hitsWall, jeepStop, LAUNCH, offshore, wrap, riverDepth } from './vehicles.js';
 import { makeBalls } from './balls.js';
 import { movers } from './movers.js';
@@ -24,7 +24,7 @@ export function makeGame(w, rooms, on = () => {}) {
   const beside = (name, dx, dz, yaw = 0) => { const k = wreck(name), [x, z] = k.at(dx, dz); return [x, w.surface(x, z, k.y + 2).h, z, k.rot + yaw]; };
 
   function fresh() {
-    const S = { v: 1, t: 0, quiet: 0, space: 'out', mode: 'foot', hand: null, items: {}, pages: [], nudged: [], areas: [], seen: {}, did: {}, fitted: [], bridge: false, heap: false, crack: false, safe: false, music: true, radio: 0, gramophone: false, peach: false, fed: false, toot: 0, trolley: TUNNEL.from + 0.8, popped: 0, ended: false,
+    const S = { v: 1, t: 0, quiet: 0, space: 'out', mode: 'foot', hand: null, items: {}, pages: [], nudged: [], areas: [], seen: {}, did: {}, fitted: [], bridge: false, heap: false, crack: false, secret: false, safe: false, music: true, radio: 0, gramophone: false, peach: false, fed: false, toot: 0, trolley: TUNNEL.from + 0.8, popped: 0, ended: false,
       jeep: { x: X(L.JEEP_START.x), z: Z(L.JEEP_START.y), y: 0, yaw: L.JEEP_START.yaw, v: 0, pitch: 0, bank: 0, power: false, load: [] },
       boat: { x: X(L.JETTY_BOAT.x), z: Z(L.JETTY_BOAT.y), y: 0, yaw: L.JETTY_BOAT.yaw, v: 0, load: [], has: [], ready: false, space: 'out' },
       plane: { x: w.plane.x, z: w.plane.z, y: 0, yaw: w.plane.yaw, v: 0, pitch: 0, bank: 0, air: false, out: false }, cart: { s: 0.6, right: false, smashed: false } };
@@ -32,20 +32,20 @@ export function makeGame(w, rooms, on = () => {}) {
     const put = (id, [x, y, z, yaw = 0], space = 'out') => { S.items[id] = { at: 'world', space, x, y, z, yaw }; };
     put('map', O.crate); put('key', O.key); put('plug', O.plug); put('poem', O.poem); put('diamond1', O.diamond1); put('diamond2', O.diamond2); put('radiator', O.radiator); put('battery', O.battery); put('fuel', O.fuel); put('engine', O.engine); put('planks', [...O.planks, O.planksTurn]);
     put('propeller', beside("Sophia's Revenge", -2.4, -3.4, 0.6)); put('door', beside('Nic Cage', -2, -0.6, 0.3)); put('wing', beside('Holly Dolly', -4.4, 0.4, 0.25));
-    put('lantern', rooms.mine.spots.lantern, 'mine'); put('medal', rooms.below.spots.safe, 'below'); rooms.sea.spots.gems.forEach((q, i) => put('gem' + (i + 1), q, 'sea'));
+    put('lantern', rooms.mine.spots.lantern, 'mine'); put('cavemap', rooms.below.spots.safe, 'below'); put('giant', rooms.mine.spots.giant, 'mine'); rooms.sea.spots.gems.forEach((q, i) => put('gem' + (i + 1), q, 'sea'));
     CHUTES.forEach((id, i) => put(id, CHUTE_AT[i]())); return S;
   }
   const S = () => g.S, CHUTE_AT = [() => { const h = w.sites.hangar, [x, z] = h.at(-16.1, 7.6); return [x, h.floor, z, 0.4]; }, () => { const h = w.sites.hangar2, [x, z] = h.at(15.9, 5.4); return [x, h.floor, z, 1.9]; }, () => beside("Sophia's Revenge", 1.3, 2.6, 0.5)];
   g.putChute = id => { const [x, y, z, yaw] = CHUTE_AT[CHUTES.indexOf(id)](); g.S.items[id] = { at: 'world', space: 'out', x, y, z, yaw }; }; g.wall = (x, z, y, r) => hitsWall(w, x, z, y, r);
   function apply() { // make the world agree with the state
-    const s = g.S; w.bridge.fix(s.bridge); rooms.mine.boards.off = s.cart.smashed;
+    const s = g.S; w.bridge.fix(s.bridge); rooms.mine.boards.off = s.cart.smashed; rooms.mine.door.off = s.secret; g.door = 0;
     const i = w.solids.indexOf(w.plane.solid); if (s.plane.out && i >= 0) w.solids.splice(i, 1); if (!s.plane.out && i < 0) w.solids.push(w.plane.solid);
     g.shell = { x: 5.4, z: 4.6, yaw: 0, i: 0, rest: 3, happy: 0, walk: 0, t: 0 }; g.balls = makeBalls(w, rooms); g.rides ||= makeRides(g, { sound }); g.rides.reset(); g.landed = null; g.count = g.show = 0; g.calling = null; g.ended = null; g.label = g.target = null; p.duck = false;
   }
   g.start = () => { g.S = fresh(); g.before = null; apply(); const [x, y] = L.PLACES.Plane; place(w, p, X(x), Z(y)); p.space = 'out'; view.yaw = Math.atan2(p.x - w.plane.x, p.z - w.plane.z); view.pitch = 0; on('start'); };
   g.save = () => { const s = g.S, land = p.mode === 'ladder' || p.mode === 'chute' || (p.mode === 'foot' && !p.on) ? p.safe : [p.x, p.z, p.y]; return JSON.stringify({ ...s, mode: ['jeep', 'boat', 'plane'].includes(s.mode) ? s.mode : 'foot', p: [...land, view.yaw, view.pitch] }); };
   g.load = text => {
-    const s = JSON.parse(text); if (s.v !== 1 || !s.p) throw new Error('Old save'); { const f = fresh(); g.S = { ...f, ...s, items: { ...f.items, ...s.items } }; for (const id of CHUTES) if (g.S.items[id].at === 'used') g.putChute(id); } apply(); const [x, z, y, yaw, pitch] = s.p; p.space = s.space;
+    const s = JSON.parse(text); if (s.v !== 1 || !s.p) throw new Error('Old save'); { const f = fresh(); g.S = { ...f, ...s, items: { ...f.items, ...Object.fromEntries(Object.entries(s.items).filter(([id]) => ITEMS[id])) } }; /* things that older versions had are left out */ for (const id of CHUTES) if (g.S.items[id].at === 'used') g.putChute(id); for (const i of Object.values(g.S.items)) if (i.at === 'world' && i.space === 'out' && i.moved) i.y = w.surface(i.x, i.z, i.y + 1.2).h; /* the land may have changed since */ } apply(); const [x, z, y, yaw, pitch] = s.p; p.space = s.space;
     if (s.plane.air) Object.assign(g.S.plane, LAUNCH, { y: 0, v: 0, air: false, pitch: 0, bank: 0 });
     { const v = g.S.boat; if (v.space === 'out' && !boatFits(w, v.x, v.z, v.yaw)) out: for (let r = 0.3; r < 8; r += 0.3) for (let a = 0; a < 6.28; a += 0.3) { const q = v.x + Math.cos(a) * r, t = v.z + Math.sin(a) * r; if (boatFits(w, q, t, v.yaw)) { v.x = q; v.z = t; break out; } } } // something new was built where it was left
     place(spaceOf(s.space), p, x, z, y + 0.5); view.yaw = yaw; view.pitch = pitch; for (const k of ['jeep', 'boat', 'plane']) g.S[k].v = 0; if (s.hand === 'ball') g.S.hand = 'ball'; on('start');
@@ -63,7 +63,8 @@ export function makeGame(w, rooms, on = () => {}) {
   g.take = id => {
     const i = g.S.items[id], k = ITEMS[id]; g.S.quiet = 0; i.moved = true; sound(k.gem ? 'gem' : 'pick');
     if (k.kind === 'pack') { i.at = 'pack'; g.say(k.gem ? 'A diamond! A real one!' : `The ${k.name} is in your backpack`); } else { i.at = 'hand'; g.S.hand = id; g.put = null; }
-    if (id === 'map') g.page('map'); if (id === 'poem') { g.page('poem'); on('note', { id: 'poem' }); } if (id === 'diamond2') g.page('scrap'); if (CHUTES.includes(id)) g.page('chute'); if (id === 'key' || id === 'plug' || id === 'fuel') on('found', id);
+    if (id === 'giant' && !g.S.pages.includes('giant')) { g.page('giant'); g.say('It is ENORMOUS! It will never fit in my backpack. I will have to carry it.', 5); }
+    if (id === 'map') g.page('map'); if (id === 'poem') { g.page('poem'); on('note', { id: 'poem', taken: true }); } if (id === 'diamond2') g.page('scrap'); if (CHUTES.includes(id)) g.page('chute'); if (id === 'key' || id === 'plug' || id === 'fuel') on('found', id);
   };
   function go(space, x, z, y, yaw, how = 'fade') { // to another place, behind a short fade
     g.S.space = p.space = space; place(spaceOf(space), p, x, z, y); if (yaw !== undefined) view.yaw = yaw; view.pitch = 0; g.soft = 1; p.duck = false; on(how); on('space', space);
@@ -114,6 +115,11 @@ export function makeGame(w, rooms, on = () => {}) {
     if (lying.length) return { why: 'The Boat is full: one big part, or the small ones together.' };
     return { why: onJeep.length ? 'The Jeep has to be nearer the crane.' : 'The crane moves things between the Jeep, the Jetty and the Boat. There is nothing to move.' };
   }
+  // Into the Plane goes the giant diamond too, if it is in Luke's arms, in the Boat alongside or lying close by.
+  function loadPlane() {
+    const s = g.S, i = s.items.giant, v = s.plane, by = i.at === 'hand' || (i.at === 'boat' && s.boat.space === 'out' && near(s.boat, v.x, v.z) < 28) || (i.at === 'world' && i.space === 'out' && near(i, v.x, v.z) < 12); g.before = g.save(); if (!by) return;
+    if (i.at === 'hand') s.hand = null; if (i.at === 'boat') s.boat.load.splice(s.boat.load.indexOf('giant'), 1); i.at = 'plane'; g.say('The giant diamond gets the window seat. Seat belt on!', 5);
+  }
   function outThings(t) {
     const s = g.S, add = (id, [x, y, z], r, label, run, extra) => t.push({ id, x, y, z, r, label, run, ...extra });
     for (const id of ['jeep', 'boat']) if (s[id].space !== 'sea') vehicleThings(t, id);
@@ -126,11 +132,11 @@ export function makeGame(w, rooms, on = () => {}) {
     if (!s.plane.out) {
       const can = [s.hand, ...(s.boat.space === 'out' && near(s.boat, w.plane.x, w.plane.z) < 28 ? s.boat.load : [])].filter(k => PARTS.includes(k)), fit = can.find(k => k !== 'propeller' || s.fitted.includes('engine')), five = s.fitted.length === 5;
       add('plane', [w.plane.x, 1.5, w.plane.z], 3.2, five ? 'Get in the Plane' : fit ? `Fit ${an(fit)}` : can.length ? 'Fit the propeller' : 'Look at the Plane', () => {
-        if (five) { g.before = g.save(); s.plane.out = true; apply2(); Object.assign(s.plane, LAUNCH, { y: 0, v: 0 }); if (s.hand) { if (s.hand !== 'ball') s.items[s.hand].at = 'used'; s.hand = null; } g.soft = 1; on('fade'); return g.enter('plane'); }
+        if (five) { loadPlane(); s.plane.out = true; apply2(); Object.assign(s.plane, LAUNCH, { y: 0, v: 0 }); if (s.hand) { if (s.hand !== 'ball') s.items[s.hand].at = 'used'; s.hand = null; } g.soft = 1; on('fade'); return g.enter('plane'); }
         if (!fit) return g.say(can.length ? 'The propeller needs an engine to go on.' : `She still needs ${5 - s.fitted.length} part${s.fitted.length === 4 ? '' : 's'}. Poor thing.`, 4);
         s.fitted.push(fit); if (s.hand === fit) s.hand = null; else s.boat.load.splice(s.boat.load.indexOf(fit), 1); s.items[fit].at = 'fitted'; s.quiet = 0; sound('hammer'); on('found', fit); g.say(['One on, four to go.', 'Two on. She looks better already.', 'Three on. More plane than hole!', 'Four on. Just one to go!', 'All five! She is ready to fly.'][s.fitted.length - 1], 4); if (s.fitted.length === 5) g.page('ready');
       }, { reach: 3 });
-    } else add('plane', [s.plane.x, 1.5, s.plane.z], 3, 'Get in the Plane', () => { if (s.hand && s.hand !== 'ball') return g.say(`Put ${an(s.hand)} down first.`); if (s.hand) s.hand = null; g.before = g.save(); g.enter('plane'); }, { reach: 6 });
+    } else add('plane', [s.plane.x, 1.5, s.plane.z], 3, 'Get in the Plane', () => { if (s.hand && s.hand !== 'ball' && s.hand !== 'giant') return g.say(`Put ${an(s.hand)} down first.`); if (s.hand === 'ball') s.hand = null; loadPlane(); g.enter('plane'); }, { reach: 6 });
     // Outpost
     O.guns.forEach((q, i) => add('gun', [q.x, q.y, q.z], 0.7, 'Use the gun', () => { g.gun = i; g.enter('gun'); }, { hands: true }));
     add('lever', O.lever, 0.3, 'Pull the lever', () => { if (g.pulled > 0) return g.say('Clunk. It needs a moment to fill up again.'); g.pulled = 12; sound('lever'); g.balls.rain(); g.page('lever'); g.say('Clunk. Rumble... Look at the window!', 4); });
@@ -148,12 +154,14 @@ export function makeGame(w, rooms, on = () => {}) {
   function things() {
     const s = g.S, t = [], add = (id, [x, y, z], r, label, run, extra) => t.push({ id, x, y, z, r, label, run, ...extra });
     for (const [id, i] of Object.entries(s.items)) {
-      if (i.at !== 'world' || i.space !== s.space || id === 'medal' || Math.hypot(i.x - p.x, i.z - p.z) > 9) continue; const k = ITEMS[id];
+      if (i.at !== 'world' || i.space !== s.space || id === 'cavemap' || (id === 'giant' && !s.secret) || Math.hypot(i.x - p.x, i.z - p.z) > 9) continue; const k = ITEMS[id];
       if (k.kind !== 'big') { add(id, [i.x, i.y + 0.2, i.z], 0.4, id === 'map' ? 'Open the crate' : `Pick up ${an(id)}`, () => { if (s.hand && k.kind === 'hand') return g.say(`Your hands are full. Put ${an(s.hand)} down first.`); g.take(id); }, { item: true, full: k.kind === 'hand' && s.hand }); continue; }
       const j = s.jeep, close = j.power && near(j, i.x, i.z) < 16;
       add(id, [i.x, i.y + 0.5, i.z], id === 'wing' ? 2 : 1.2, close ? `Winch ${an(id)} onto the Jeep` : `Look at ${an(id)}`, () => { s.quiet = 0; if (!close) return g.say(id === 'planks' ? 'Good strong planks. Too heavy to carry: I need the Jeep and its winch.' : 'Far too heavy for me. This needs a winch.', 4); if (!room(j, id)) return g.say('The Jeep is full: one big part, or the small ones together.', 4); i.at = 'jeep'; i.moved = true; j.load.push(id); sound('winch'); on('found', id); g.say(`${name(id)[0].toUpperCase() + name(id).slice(1)} aboard!`); });
     }
     const b = g.balls.closest(s.space, p.x, p.y + 0.4, p.z, 2.2); if (b && !s.hand) add('ball', [b.x, b.y, b.z], 0.4, 'Pick up the beach ball', () => { g.balls.pop(b); s.hand = 'ball'; g.tone = b.tone; sound('ball'); did('ball'); });
+    if (s.hand && s.hand !== 'ball') for (const l of ladders(g.sp())) if (Math.abs(p.y - l.top) < 0.9) add('lower', [l.x, l.top + 0.8, l.z], 0.5, `Lower ${an(s.hand)} down the ladder`, () => { // then climb down after it
+      const k = s.hand, x = l.x + l.nx * 1.5, z = l.z + l.nz * 1.5; Object.assign(s.items[k], { at: 'world', space: s.space, x, z, y: g.sp().surface(x, z, l.bottom + 1).h, yaw: view.yaw }); s.hand = null; sound('winch'); did('drop'); g.say(`Gently... gently... ${an(k)} is at the bottom.`); }, { reach: 1.6 });
     if (s.space === 'out') outThings(t);
     else if (s.space === 'mine') {
       const M = rooms.mine.spots, c = trackAt(s.cart.s, s.cart.right);
@@ -161,7 +169,10 @@ export function makeGame(w, rooms, on = () => {}) {
       add('switch', M.lever, 0.5, 'Switch the track', () => { if (s.cart.s > TRACK.fork + 0.2) return g.say('Pull the cart back first.'); s.cart.right = !s.cart.right; sound('lever'); });
       add('note', M.note, 0.7, 'Read the note', () => { g.page('finch'); on('note', { page: 'finch' }); }); if (!s.seen.initials) add('initials', [-1.6, 1.5, -6.6], 0.3, 'Look at the letters', () => { s.seen.initials = 1; g.say('"J.H. 1867." Who was J.H.? The rock is not telling.', 5); });
       M.heaps.forEach((q, i) => add('heap', [q[0], 0.6, q[2]], q[3], 'Take some diamonds', () => { const n = s.seen.heap || 0; s.seen.heap = n + 1; s.heap = true; sound('gem'); g.say(HEAP[Math.min(n, 4)]); }));
-      add('slide', M.slide, 1.1, 'Slide down', () => { sound('slide'); go('out', X(348), Z(257), L.POOL.level, 0); g.say('Wheeee... SPLASH!'); }, { hands: true });
+      add('slide', M.slide, 1.1, 'Slide down', () => { sound('slide'); go('out', X(348), Z(257), L.POOL.level, 0); g.say('Wheeee... SPLASH!'); });
+      rooms.mine.knobs.forEach((k, i) => { if (i || !s.secret) add('rock' + i, [k.x, k.y, k.z], 0.25, 'Push the rock', () => {
+        if (i) { const n = s.seen.rock || 0; s.seen.rock = n + 1; sound('bump'); return g.say(ROCKS[n % ROCKS.length]); }
+        s.secret = true; s.quiet = 0; g.door = HIDDEN.seconds; sound('grind'); g.say('Click. Rumble... the WALL is moving!', 5); }, { reach: 1.3 }); });
       add('crack', M.crack, 1.3, 'Go down the tunnel', () => { if (!s.crack) return g.say('Boarded up, from the other side. Cold air comes through, and it smells of the sea.', 5); const q = rooms.sea.spots.crack; go('sea', q[0], q[2] + 1.6, q[1], Math.PI); });
     } else if (s.space === 'sea') {
       const C = rooms.sea.spots; if (s.boat.space === 'sea') vehicleThings(t, 'boat');
@@ -193,8 +204,8 @@ export function makeGame(w, rooms, on = () => {}) {
   g.stop = () => {
     const s = g.S, m = s.mode, v = s[m], sp = g.sp();
     if (m === 'jeep') {
-      if (Math.abs(v.v) > 2.5) return g.say('Slow down first'); let spot = null, wet = false;
-      for (const [a, b] of [[-1.8, 0], [1.8, 0], [0, 2.9], [0, -2.9], [-1.8, 1.5], [1.8, 1.5]]) { const [x, z] = from(v, a, b), h = w.surface(x, z, v.y + 1); if (Math.abs(h.h - v.y) < 1.3 && !hitsWall(w, x, z, h.h, 0.42)) { if (!h.deck && [[0, 0], [1.5, 0], [-1.5, 0], [0, 1.5], [0, -1.5]].some(([c, d]) => riverDepth(w, x + c, z + d, w.ground(x + c, z + d)) > 0.15)) { wet = true; continue; } spot = [x, z, h.h + 0.5]; break; } }
+      if (Math.abs(v.v) > 2.5) return g.say('Slow down first'); let spot = null, slope = null, wet = false;
+      for (const [a, b] of [[-1.8, 0], [1.8, 0], [0, 2.9], [0, -2.9], [-1.8, 1.5], [1.8, 1.5]]) { const [x, z] = from(v, a, b), h = w.surface(x, z, v.y + 1); if (Math.abs(h.h - v.y) < 1.3 && !hitsWall(w, x, z, h.h, 0.42)) { if (!h.deck && [[0, 0], [1.5, 0], [-1.5, 0], [0, 1.5], [0, -1.5]].some(([c, d]) => riverDepth(w, x + c, z + d, w.ground(x + c, z + d)) > 0.15)) { wet = true; continue; } if (!h.deck && h.steep > 0.8) { slope ||= [x, z, h.h + 0.5]; continue; } spot = [x, z, h.h + 0.5]; break; } } spot ||= slope; // somewhere flat enough to walk away from, if there is one
       if (!spot) return g.say(wet ? 'Not in the river! Drive to the bank first.' : 'No room to get out here'); // the river would carry Luke off, with no way back up to the Jeep
       place(w, p, ...spot);
     } else if (m === 'boat') {
@@ -221,9 +232,10 @@ export function makeGame(w, rooms, on = () => {}) {
   g.prompt = () => { const s = g.S; if (g.ended) return null; if (s.mode !== 'foot') return STOP[s.mode]; if (p.mode === 'ladder') return null; const t = nearest(); g.target = t; if (t && !t.full && !(t.hands && s.hand)) return t.label; return s.hand ? (s.hand === 'ball' ? 'Throw the beach ball' : `Put down ${an(s.hand)}`) : null; };
 
   // ---- moving ----
+  const ladders = sp => (sp.all ||= sp.ladders?.length ? sp.ladders : sp.ladder ? [sp.ladder] : []);
   function walk(i, dt) {
     const s = g.S, sp = g.sp(), low = sp.solids.some(b => b.duck && Math.abs(p.x - b.cx) < b.w / 2 + 0.45 && Math.abs(p.z - b.cz) < b.d / 2 + 0.45); p.duck = i.duck || (p.duck && low);
-    const heavy = s.hand && s.hand !== 'ball', all = sp.all ||= sp.ladders?.length ? sp.ladders : sp.ladder ? [sp.ladder] : []; let lad = null, n = 1e9; for (const l of all) { const d = Math.hypot(l.x - p.x, l.z - p.z) + Math.min(Math.abs(p.y - l.bottom), Math.abs(p.y - l.top)) * 0.2; if (d < n) { n = d; lad = l; } } sp.ladder = heavy ? null : lad;
+    const heavy = s.hand && s.hand !== 'ball', all = ladders(sp); let lad = null, n = 1e9; for (const l of all) { const d = Math.hypot(l.x - p.x, l.z - p.z) + Math.min(Math.abs(p.y - l.bottom), Math.abs(p.y - l.top)) * 0.2; if (d < n) { n = d; lad = l; } } sp.ladder = heavy ? null : lad;
     const sn = Math.sin(view.yaw), k = Math.cos(view.yaw), slow = p.duck ? 0.55 : 1, was = p.mode, top = lad && p.y > lad.top - 0.4, old = { x: p.x, y: p.y, z: p.z, on: p.on, high: p.high };
     let dx = (i.side * k - i.fwd * sn) * slow, dz = (-i.side * sn - i.fwd * k) * slow;
     if (p.mode === 'ladder' && sp.ladder) { if (g.hold && Math.abs(i.fwd) < 0.1) g.hold = false; const up = g.hold ? -1 : i.fwd; dx = -lad.nx * up; dz = -lad.nz * up; } // forward is always up, wherever you look
@@ -258,7 +270,7 @@ export function makeGame(w, rooms, on = () => {}) {
       if (s.space === 'out') { const m = w.sites.seaMouth; if (near(v, m.x, m.z) < 6) { v.space = 'sea'; const C = rooms.sea.spots.start, sp0 = Math.min(v.v, 4); go('sea', C[0], C[2], 0, 0); Object.assign(v, { x: C[0], z: C[2], yaw: 0, v: sp0 }); p.x = v.x; p.z = v.z; g.page('cave'); } else if (offshore(v.x, v.z) > FAR_OUT) { v.yaw += Math.PI; view.yaw += Math.PI; v.v = 2; g.say('Just sea out there. Back to the islands.'); } }
       else if (v.z > rooms.sea.spots.mouth) { v.space = 'out'; leaveCave(); const m = w.sites.seaMouth; Object.assign(v, { x: m.outX, z: m.outZ, yaw: m.yaw, v: 3 }); p.x = v.x; p.z = v.z; }
     }
-    if (id === 'plane') { const d = v.air || v.v > 1 ? offshore(v.x, v.z) : 0; g.away = d; if (d > ESCAPE && v.air && !s.ended) { s.ended = true; g.ended = { diamonds: s.heap ? 'mine' : ['diamond1', 'diamond2', 'gem1', 'gem2', 'gem3', 'gem4'].some(g.has) ? 'clue' : 'none', medal: g.has('medal') }; on('ending', g.ended); } else if (!v.air && d > FAR_OUT * 2) { v.yaw += Math.PI; view.yaw += Math.PI; v.v = 3; } }
+    if (id === 'plane') { const d = v.air || v.v > 1 ? offshore(v.x, v.z) : 0; g.away = d; if (d > ESCAPE && v.air && !s.ended) { s.ended = true; g.ended = { diamonds: s.heap ? 'mine' : ['diamond1', 'diamond2', 'gem1', 'gem2', 'gem3', 'gem4'].some(g.has) ? 'clue' : 'none', giant: s.items.giant.at === 'plane' }; on('ending', g.ended); } else if (!v.air && d > FAR_OUT * 2) { v.yaw += Math.PI; view.yaw += Math.PI; v.v = 3; } }
   }
   function pushCart(i, dt) {
     const c = g.S.cart, last = c.s, end = c.right ? (c.smashed ? TRACK.far : TRACK.smash) : TRACK.end; c.s = clamp(c.s + i.fwd * 1.8 * dt, 0.6, end); g.rolling = Math.abs(c.s - last) / dt;
@@ -272,7 +284,7 @@ export function makeGame(w, rooms, on = () => {}) {
   }
 
   g.step = (i, dt) => {
-    const s = g.S; if (!s || g.ended) return; s.t += dt; s.quiet += dt; g.pulled = Math.max(0, (g.pulled || 0) - dt); g.far = Math.max(0, (g.far || 0) - dt); const m = s.mode;
+    const s = g.S; if (!s || g.ended) return; s.t += dt; s.quiet += dt; g.pulled = Math.max(0, (g.pulled || 0) - dt); if (g.door > 0) { g.door = Math.max(0, g.door - dt); if (g.door < 0.6) rooms.mine.door.off = true; } g.far = Math.max(0, (g.far || 0) - dt); const m = s.mode;
     if (m === 'foot') walk(i, dt); else if (m === 'jeep' || m === 'boat' || m === 'plane') ride(i, dt); else if (m === 'cart') pushCart(i, dt); else if (m === 'gun') shoot(i, dt); else if (m === 'lounger') { const q = O.loungers[g.lie]; p.x = q.x; p.z = q.z; p.y = q.y; }
     else if (m === 'trolley') { g.calling = null; g.tv = (g.tv || 0) + ((view.yaw < 0 ? 1 : -1) * i.fwd * 6 - (g.tv || 0) * 0.5) * dt; g.tv = clamp(g.tv, -11, 11); const n = clamp(s.trolley + g.tv * dt, TUNNEL.from + 0.8, TUNNEL.to); if (n === s.trolley) g.tv = 0; s.trolley = n; p.x = n; p.z = TUNNEL.z; p.y = 0.45; g.rolling = Math.abs(g.tv); }
     if (m !== 'trolley') g.tv = 0; if (m !== 'cart' && m !== 'trolley') g.rolling = 0; if (m !== 'gun') g.firing = false;
@@ -290,6 +302,9 @@ export function makeGame(w, rooms, on = () => {}) {
     if (what === 'boat' || (!what && s.mode === 'boat')) { const v = s.boat, riding = s.mode === 'boat'; Object.assign(v, { x: X(L.JETTY_BOAT.x), z: Z(L.JETTY_BOAT.y), yaw: L.JETTY_BOAT.yaw, v: 0, space: 'out' }); if (riding) { s.space = p.space = 'out'; view.yaw = v.yaw; p.x = v.x; p.z = v.z; p.y = 0; on('space', 'out'); } on('fade'); return g.say('The Boat is back at the Jetty, with everything in it.', 4); }
     if (s.mode === 'plane') { Object.assign(s.plane, LAUNCH, { y: 0, v: 0, pitch: 0, bank: 0, air: false }); view.yaw = LAUNCH.yaw; view.pitch = 0; return on('fade'); }
     if (s.mode !== 'foot') return g.stop(); rescue(g.sp(), p); g.soft = 1; on('rescue');
+  };
+  g.visit = m => { // straight to a bookmark, on foot, with whatever is being carried
+    const s = JSON.parse(g.save()); g.load(JSON.stringify({ ...s, space: 'out', mode: 'foot', p: [m.x, m.z, w.surface(m.x, m.z, 400).h, m.yaw, m.pitch] })); g.soft = 1; on('space', 'out');
   };
   g.keepExploring = () => { const b = g.before; g.load(b); g.S.ended = false; g.before = b; g.ended = null; };
 

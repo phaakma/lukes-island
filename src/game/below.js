@@ -29,7 +29,7 @@ export function belowThings(g, room) {
   say('rack', P.rack, 1.2, 'Look at the brooms', 'Six brooms, in a gun rack, all polished. Sweep, two, three, four.');
   say('hopper', P.hopper, 1.4, 'Look in the cage', 'Beach balls, up to the ceiling. A big pipe goes up towards the bunkers.');
   see('order', P.order, 0.8, 'Read the order', () => g.on('note', { title: 'Pinned to the cage', text: ORDER })); see('desk', P.desk, 1.2, 'Read the letter', () => g.on('note', { title: "On the Colonel's desk", text: LETTER }));
-  if (!S.safe) see('safe', P.safe, 0.7, 'Try the safe', () => { g.enter('safe'); g.on('safe', true); }); else if (S.items.medal.at === 'world') see('medal', P.safe, 0.7, 'Take the medal', () => { g.take('medal'); g.page('medal'); });
+  if (!S.safe) see('safe', P.safe, 0.7, 'Try the safe', () => { g.enter('safe'); g.on('safe', true); }); else if (S.items.cavemap.at === 'world') see('cavemap', P.safe, 0.7, 'Take the map', () => { g.take('cavemap'); g.page('cavemap'); g.on('note', { id: 'cavemap', taken: true }); });
   say('torpedo', P.torpedo, 1.2, 'Knock on a torpedo', ['Clonk. Hollow. It is full of biscuits.', 'I have one biscuit. For science.']);
   see('sub', P.sub, 1.1, 'Look down the hatch', () => { S.toot = 3; g.on('sound', 'toot'); const n = S.seen.sub || 0; S.seen.sub = n + 1; g.say(['A tiny submarine! I press the only button. PAAARP.', 'Two seats, one steering wheel, eleven sandwich boxes.', 'PAAARP. I could do this all day.'][n % 3], 4); });
   see('button', P.button, 0.6, 'Press the button', () => { if (g.count > 0 || g.show > 0) return g.say('It is already doing it!'); g.count = 10.99; g.on('sound', 'klaxon'); });

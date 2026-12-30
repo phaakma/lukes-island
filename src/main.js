@@ -6,6 +6,8 @@ import { makeControls, coarse } from './input.js';
 import { makeUI } from './ui.js';
 import { makeSound } from './sound.js';
 import { makeFilms } from './film.js';
+import { BOOKMARKS } from './game/bookmarks.js';
+import { caveMap } from './cavemap.js';
 
 const $ = id => document.getElementById(id), query = new URLSearchParams(location.search), testing = query.has('test');
 const keep = { get(k) { try { return localStorage.getItem('lukes-island-' + k); } catch { return null; } }, set(k, v) { try { localStorage.setItem('lukes-island-' + k, v); return true; } catch { return false; } }, wipe(k) { try { localStorage.removeItem('lukes-island-' + k); } catch { /* nothing kept */ } } };
@@ -14,13 +16,15 @@ const settings = { music: 0.7, effects: 0.7, always: true, walk: 1, speed: 1, in
 function begin() {
   const w = buildWorld(), rooms = makeRooms(), canvas = $('view');
   let stage; try { stage = makeStage(canvas, w, rooms, { touch: coarse, heavy: query.has('heavy') }); } catch (e) { console.error(e); $('loading').textContent = 'Sorry, this device cannot draw the island. Try another browser or a newer device.'; return; }
-  const sound = makeSound(w, settings); let playing = false, refused = false, saveAt = 0, mode = 'title';
+  const sound = makeSound(w, settings); let cave = '', playing = false, refused = false, saveAt = 0, mode = 'title';
   const g = makeGame(w, rooms, event), { view } = g;
   const controls = makeControls(canvas, view, { action: doIt, menu: () => { if (playing) openMenu(); }, device: () => document.body.classList.toggle('touch', controls.device === 'touch'), refused: () => { refused = playing; } });
   const films = makeFilms(stage, g, sound, () => ui);
   const ui = makeUI(settings, {
     play: () => resume(true), fresh, close: () => (mode === 'title' ? title() : resume()), title, tick: () => sound.play('click'), touch: () => controls.device === 'touch',
     setting: k => { useSettings(); keep.set('settings', JSON.stringify(settings)); if (k === 'effects') sound.play('click'); }, stuck: what => { resume(); g.stuck(what); controls.calm(); }, safe: code => { const ok = g.trySafe(code); if (ok) resume(); return ok; },
+    cave: () => (cave ||= caveMap(rooms.mine)), picture: (m, c) => stage.picture(m, c),
+    visit: i => { if (mode === 'title') { if (keep.get('save')) resume(true); else { films.stop(); g.start(); mode = 'play'; resume(); } } else resume(); if (!playing) return; g.visit(BOOKMARKS[i]); ui.fade(0.6); save(); },
     skip: () => films.skip(), again: fresh, explore: () => { films.stop(); g.keepExploring(); mode = 'play'; resume(); ui.fade(1.2); save(); },
   });
   const useSettings = () => { controls.speed = settings.speed; controls.invert = settings.invert; controls.sticky = settings.sticky; g.pace = Math.max(0.5, Math.min(3, settings.walk)); sound.volume(); }; useSettings();
@@ -48,7 +52,7 @@ function begin() {
     if (name === 'say') ui.say(d.text, d.seconds); else if (name === 'start') { stage.reset(g); controls.clear(); ui.quiet(); ui.unread(false); }
     else if (name === 'journal') { ui.unread(true); save(); } else if (name === 'note') { pause(); ui.note(d); } else if (name === 'safe') { if (d) { pause(); ui.safe(); } }
     else if (name === 'fade') ui.fade(0.8); else if (name === 'rescue') { ui.fade(1.3, 'Back to safety'); controls.calm(); } else if (name === 'mode') { controls.calm(); saveSoon = 1; } else if (name === 'found' || name === 'space') saveSoon = 1;
-    else if (name === 'ending') { const e = d; pause(); mode = 'end'; $('hud').hidden = true; if (g.before) keep.set('save', g.before); sound.pause(false); films.ending(e, () => { ui.end(e.diamonds, e.medal); }); }
+    else if (name === 'ending') { const e = d; pause(); mode = 'end'; $('hud').hidden = true; if (g.before) keep.set('save', g.before); sound.pause(false); films.ending(e, () => { ui.end(e.diamonds, e.giant); }); }
   }
   let saveSoon = 0;
 

@@ -1,5 +1,6 @@
 // Everything written on the screen: hints, Luke's Journal, the map, notes, menus and settings.
 import { AREAS } from './game/game.js';
+import { BOOKMARKS } from './game/bookmarks.js';
 import { ENDING, HELP, ITEMS, LIST, PAGE_ONE, PAGES, NUDGES, POEM } from './game/text.js';
 import { HOME_OFFSET } from './world/layout.js';
 import mapPicture from './map.jpg';
@@ -7,8 +8,8 @@ import mapPicture from './map.jpg';
 const $ = id => document.getElementById(id), esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])), lines = t => esc(t).replace(/\n/g, '<br>');
 const TICKS = AREAS.map(([name, , places]) => { const [x, y] = places[0], home = name === 'Home Island' ? HOME_OFFSET : [0, 0]; return [name, (x - home[0] - 130) / 790 * 100, (y - home[1] - 20) / 1220 * 100]; });
 
-export function makeUI(settings, on) { // on: play, fresh, resume, close, setting, stuck, title, safe, skip, again, explore
-  const ui = { open: null }, panels = ['title', 'menu', 'book', 'note', 'safe', 'how', 'set', 'sure', 'end']; let sayUntil = 0, unread = false, back = null, tab = 'pages', game = null, focusFrom = null, wasKeys = '';
+export function makeUI(settings, on) { // on: play, fresh, resume, close, setting, stuck, title, safe, skip, again, explore, visit, picture, cave
+  const ui = { open: null, cave: () => on.cave() }, panels = ['title', 'menu', 'book', 'note', 'safe', 'how', 'set', 'sure', 'end']; let sayUntil = 0, unread = false, back = null, tab = 'pages', game = null, focusFrom = null, wasKeys = '';
   $('mapimg').src = mapPicture;
   ui.show = (id, from = null) => {
     if (!ui.open) focusFrom = document.activeElement; ui.open = id; back = from; for (const p of panels) $(p).hidden = p !== id; $('hud').hidden = !!id; document.body.classList.toggle('paused', !!id && id !== 'title' && id !== 'end');
@@ -34,20 +35,20 @@ export function makeUI(settings, on) { // on: play, fresh, resume, close, settin
   // ---- the Journal ----
   const pageHTML = id => {
     if (id.startsWith('nudge')) return `<article class="thought"><p>${esc(NUDGES[+id.slice(5)][1])}</p></article>`; const p = PAGES[id]; if (!p) return '';
-    return `<article>${p.note ? `<div class="scrap${id === 'poem' ? ' poem' : ''}"><b>${esc(p.title)}</b><p>${lines(p.note)}</p></div>` : ''}${p.me ? `<p>${lines(p.me)}</p>` : ''}</article>`;
+    return `<article>${p.note ? `<div class="scrap${id === 'poem' ? ' poem' : ''}"><b>${esc(p.title)}</b>${id === 'cavemap' ? ui.cave() : ''}<p>${lines(p.note)}</p></div>` : ''}${p.me ? `<p>${lines(p.me)}</p>` : ''}</article>`;
   };
   ui.book = (g, which) => {
     game = g; tab = which || tab; const s = g.S; ui.unread(false);
     $('pages').innerHTML = `<article><h2>Day 1</h2><p>${esc(PAGE_ONE[0])}</p><ul class="parts">${LIST.map(([id, n]) => { const done = s.fitted.includes(id), got = g.found(id); return `<li class="${done ? 'done' : ''}"><span>${esc(n)}</span>${done ? '' : got ? ' <i>found!</i>' : ''}</li>`; }).join('')}</ul><p>${esc(PAGE_ONE[1])}</p></article>${s.pages.map(pageHTML).join('')}`;
-    const gems = ['diamond1', 'diamond2', 'gem1', 'gem2', 'gem3', 'gem4'].filter(g.has).length, pack = Object.keys(s.items).filter(id => g.has(id) && !ITEMS[id].gem).map(id => (id === 'poem' ? '<button type="button" class="link" data-poem>a poem in an old tin</button>' : id === 'map' ? 'an army map' : esc('a ' + ITEMS[id].name)));
+    const gems = ['diamond1', 'diamond2', 'gem1', 'gem2', 'gem3', 'gem4'].filter(g.has).length, pack = Object.keys(s.items).filter(id => g.has(id) && !ITEMS[id].gem).map(id => (id === 'poem' ? '<button type="button" class="link" data-poem>a poem in an old tin</button>' : id === 'cavemap' ? '<button type="button" class="link" data-cave>a map of the Diamond Mine</button>' : id === 'map' ? 'an army map' : esc('a ' + ITEMS[id].name)));
     if (gems) pack.push(gems === 1 ? 'one diamond' : `${gems} diamonds`); if (s.heap) pack.push('handfuls and handfuls of diamonds'); if (s.peach) pack.push('tinned peaches'); if (s.hand) pack.push(`in my hands: ${s.hand === 'ball' ? 'a beach ball' : 'the ' + esc(ITEMS[s.hand].name)}`);
     $('bag').innerHTML = pack.length ? pack.map(p => `<li>${p}</li>`).join('') : '<li>Nothing yet. Not even a sandwich.</li>';
     const map = g.has('map'); $('ticks').innerHTML = map ? TICKS.filter(t => s.areas.includes(t[0])).map(([n, x, y]) => `<svg viewBox="0 0 40 40" style="left:${x}%;top:${y}%" role="img" aria-label="${n}: visited"><path d="M6 22 L15 33 L35 5"/></svg>`).join('') : ''; $('mapbox').hidden = !map; $('nomap').hidden = map;
     ui.tab(tab); ui.show('book'); if (tab === 'pages') { const l = $('pages').lastElementChild; $('pages').scrollTop = l === $('pages').firstElementChild ? 0 : l.offsetTop - 60; }
   };
   ui.tab = t => { tab = t; for (const b of document.querySelectorAll('[data-tab]')) { b.setAttribute('aria-selected', b.dataset.tab === t); $('tab-' + b.dataset.tab).hidden = b.dataset.tab !== t; } };
-  ui.note = d => {
-    const n = d.id === 'poem' ? { title: 'A poem in an old tin', text: POEM.join('\n') + '\n\nT. Finch', poem: true } : d.page ? { title: PAGES[d.page].title, text: PAGES[d.page].note } : d; $('notetitle').textContent = n.title; $('notetext').innerHTML = lines(n.text); $('note').classList.toggle('poem', !!n.poem); ui.show('note');
+  ui.note = (d, bag) => { // read where it lies, just picked up, or taken out of the backpack
+    const n = d.id === 'cavemap' ? { title: PAGES.cavemap.title, text: PAGES.cavemap.note, picture: ui.cave() } : d.id === 'poem' ? { title: 'A poem in an old tin', text: POEM.join('\n') + '\n\nT. Finch', poem: true } : d.page ? { title: PAGES[d.page].title, text: PAGES[d.page].note } : d; $('notetitle').textContent = n.title; $('notetext').innerHTML = (n.picture || '') + lines(n.text); $('note').classList.toggle('poem', !!n.poem); $('note').classList.toggle('wide', !!n.picture); $('noteback').textContent = bag ? 'Put it back in my backpack' : d.taken ? 'Put it in my backpack' : 'Put it back'; ui.show('note', bag ? 'book' : null);
   };
 
   // ---- the safe ----
@@ -66,13 +67,18 @@ export function makeUI(settings, on) { // on: play, fresh, resume, close, settin
   const FIELDS = { music: 'range', effects: 'range', always: 'check', walk: 'range', speed: 'range', invert: 'check', sticky: 'check', hints: 'check', calm: 'check' };
   for (const [k, kind] of Object.entries(FIELDS)) { const f = $('s-' + k); if (kind === 'range') f.value = settings[k]; else f.checked = settings[k]; f.addEventListener('input', () => { settings[k] = kind === 'range' ? +f.value : f.checked; showWalk(); on.setting(k); }); }
   // Five clicks on the title within five seconds show the walking speed.
-  let taps = []; $('settitle').addEventListener('click', e => { taps = [...taps.filter(t => e.timeStamp - t < 5000), e.timeStamp]; if (taps.length >= 5) $('walkfield').hidden = false; });
-  ui.end = (kind, medal) => { $('endline').textContent = medal ? ENDING.medal : ''; $('endmore').textContent = kind === 'mine' ? '' : kind === 'clue' ? 'Somewhere on the island, there are more where those came from.' : 'The island still has a secret or two.'; ui.show('end'); };
+  let taps = []; $('settitle').addEventListener('click', e => { taps = [...taps.filter(t => e.timeStamp - t < 5000), e.timeStamp]; if (taps.length >= 5) { $('walkfield').hidden = false; gallery(); } });
+  const gallery = () => { // and pictures of places to jump to
+    if (!$('marks').hidden) return; $('marks').hidden = false; $('set').classList.add('wide');
+    const pics = BOOKMARKS.map((m, i) => { const b = document.createElement('button'), c = document.createElement('canvas'); b.type = 'button'; c.width = 320; c.height = 200; b.append(c, m.name); b.onclick = () => on.visit(i); $('gallery').append(b); return c; });
+    const next = i => { if (i < pics.length) { on.picture(BOOKMARKS[i], pics[i]); setTimeout(next, 20, i + 1); } }; setTimeout(next, 60, 0);
+  };
+  ui.end = (kind, giant) => { $('endline').textContent = giant ? ENDING.giant : ''; $('endmore').textContent = kind === 'mine' ? '' : kind === 'clue' ? 'Somewhere on the island, there are more where those came from.' : 'The island still has a secret or two.'; ui.show('end'); };
   const click = (id, f) => { $(id).onclick = f; };
   click('continue', () => on.play()); click('start', () => { if ($('continue').hidden) on.fresh(); else ui.sure('title'); }); ui.sure = from => { ui.show('sure', from); }; click('sureyes', () => on.fresh()); click('sureno', () => ui.back());
   click('resume', () => on.close()); click('m-stuck', () => on.stuck()); click('backjeep', () => on.stuck('jeep')); click('backboat', () => on.stuck('boat')); click('m-new', () => ui.sure('menu')); click('m-title', () => on.title()); click('again', () => on.fresh()); click('explore', () => on.explore());
   for (const b of document.querySelectorAll('[data-how]')) b.onclick = () => ui.how(on.touch(), ui.open); for (const b of document.querySelectorAll('[data-set]')) b.onclick = () => ui.show('set', ui.open); for (const b of document.querySelectorAll('[data-back]')) b.onclick = () => ui.back(); for (const b of document.querySelectorAll('[data-tab]')) b.onclick = () => ui.tab(b.dataset.tab);
-  $('bag').onclick = e => { if (e.target.closest('[data-poem]')) ui.note({ id: 'poem' }); };
+  $('bag').onclick = e => { const id = e.target.closest('[data-poem]') ? 'poem' : e.target.closest('[data-cave]') ? 'cavemap' : ''; if (id) ui.note({ id }, true); };
   addEventListener('keydown', e => { if (!ui.open || e.repeat) return; const quit = e.code === 'Escape' || (['KeyJ', 'KeyM', 'Tab'].includes(e.code) && ui.open === 'book') || (e.code === 'KeyE' && ['note', 'book'].includes(ui.open)); if (quit && !(e.code === 'Tab' && e.shiftKey)) { e.preventDefault(); if (e.code === 'KeyM' && tab !== 'map') return ui.tab('map'); if (e.code === 'KeyJ' && tab !== 'pages') return ui.tab('pages'); ui.back(); } });
 
   // ---- words over a film ----

@@ -118,7 +118,7 @@ function build(sp) {
   }
   for (const q of sp.signs) if (q.w) l.push(block(q.x, q.y, q.z, q.w, q.h, 0.03, axes(q.yaw)));
   if (!out) {
-    if (sp.id === 'mine') { for (const [x, , z, r] of sp.spots.heaps) l.push(cone(x, z, r * 1.05, -0.05, r * 0.6)); for (const [x, y, z, r] of sp.stones) if (r > 0.1) l.push(egg(x, y, z, r * 0.85, r * 0.85)); }
+    if (sp.id === 'mine') { for (const [x, , z, r] of sp.spots.heaps) l.push(cone(x, z, r * 1.05, -0.05, r * 0.6)); for (const [x, y, z, r] of sp.stones) if (r > 0.1) l.push(egg(x, y, z, r * 0.85, r * 0.85)); for (const k of sp.knobs) l.push(egg(k.x, k.y, k.z, 0.3, 0.3)); }
     if (sp.id === 'sea') for (const [x, y, z, k] of sp.spikes) l.push(cone(x, z, k * 0.28, y + k, y));
     if (sp.id === 'below') {
       const { x, z } = SUB, [x0, x1, z0, z1] = BELOW.water, [mx, my, mz] = sp.spots.model, [gx, gy, gz] = sp.spots.gramophone, tube = (a, b, c, r, h) => block(x + a, b, z + c, r * 2, h, r * 2, undefined, 1);

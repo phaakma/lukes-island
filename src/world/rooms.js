@@ -10,10 +10,10 @@ const WOOD = 0x9c7b52, DARKWOOD = 0x6e5138, STEEL = 0x6c7274, DARK = 0x35383a, K
 // open(x, z), floor(x, z) and ceil(x, z) describe the hollow; walls are worked out from where it is open.
 export function makeSpace(o) {
   const s = { cell: 1, rough: true, lamps: [], ambient: 0.2, level: () => -99, slopes: true, ...o, boxes: [], solids: [], decks: [], signs: [], spots: {}, ladders: [], ladder: null, bits: {}, paths: [] };
-  const { cell, x0, z0, x1, z1 } = s, nx = Math.round((x1 - x0) / cell), nz = Math.round((z1 - z0) / cell), map = new Uint8Array(nx * nz);
-  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) map[j * nx + i] = s.open(x0 + (i + 0.5) * cell, z0 + (j + 0.5) * cell) ? 1 : 0;
-  s.nx = nx; s.nz = nz; s.is = (i, j) => i >= 0 && j >= 0 && i < nx && j < nz && map[j * nx + i] === 1;
-  s.isOpen = (x, z) => s.is(Math.floor((x - x0) / cell), Math.floor((z - z0) / cell));
+  const { cell, x0, z0, x1, z1 } = s, nx = Math.round((x1 - x0) / cell), nz = Math.round((z1 - z0) / cell), map = new Uint8Array(nx * nz); // 1 = open, 2 = open, but behind a hidden door
+  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const x = x0 + (i + 0.5) * cell, z = z0 + (j + 0.5) * cell; map[j * nx + i] = s.open(x, z) ? 1 : s.hide?.(x, z) ? 2 : 0; }
+  s.nx = nx; s.nz = nz; s.is = (i, j) => i >= 0 && j >= 0 && i < nx && j < nz && map[j * nx + i] > 0; s.plain = (i, j) => s.is(i, j) && map[j * nx + i] === 1;
+  const cellAt = f => (x, z) => f(Math.floor((x - x0) / cell), Math.floor((z - z0) / cell)); s.isOpen = cellAt(s.is); s.plainOpen = cellAt(s.plain); // plain: as it looks with the hidden door shut
   // Walls: runs of closed cells beside open ones, in pieces short enough for the player's collision check.
   const T = 1, piece = Math.round(12 / cell);
   const run = (n, m, test, make) => { for (let a = 0; a < m; a++) for (let b = 0; b < n;) { if (!test(b, a)) { b++; continue; } const from = b; while (b < n && b - from < piece && test(b, a)) b++; make(from, b, a); } };
@@ -61,14 +61,19 @@ export function trackAt(s, right) {
   const T = TRACK, [x, z] = T.start; if (s <= T.fork || !right) return { x, z: z - s, rot: 0 };
   const k = s - T.fork; return { x: x + T.right[0] * k, z: z - T.fork + T.right[1] * k, rot: Math.atan2(-T.right[0], -T.right[1]) };
 }
+// A room nobody knows about, and the door to it. z0 and z1 are its sides; x is where the cave wall was.
+export const HIDDEN = { x: 38, z0: -23, z1: -20, room: [45.4, -21.5, 4.1], seconds: 3.6 };
 function makeMine() {
+  const H = HIDDEN, [hx, hz, hr] = H.room;
   const caves = [[20, -28, 11], [30, -36, 9.5], [31, -21, 7], [12.5, -28.5, 4]], deep = (x, z) => (x > 9 && z < -13 && z > -47 ? blob(caves, x, z) : 9);
-  const s = makeSpace({ id: 'mine', x0: -6, x1: 44, z0: -54, z1: 4, ambient: 0.17, colour: 'rock',
+  const s = makeSpace({ id: 'mine', x0: -6, x1: 52, z0: -54, z1: 4, ambient: 0.17, colour: 'rock',
+    hide: (x, z) => (x > H.x && x < H.x + 4 && z > H.z0 && z < H.z1) || (x > 40 && Math.hypot(x - hx, z - hz) < hr),
     open: (x, z) => (Math.abs(x) < 1.7 && z > -17.5 && z < 2) || (Math.abs(x) < 5 && z > -33 && z < -17) || (x >= 5 && x < 11 && z > -31 && z < -26) || deep(x, z) < 0 || (Math.abs(x - 25) < 1.6 && z < -42 && z > -52),
     floor: (x, z) => { const d = Math.hypot(x - POOL.x, z - POOL.z); return d < POOL.r ? -2 * smooth(POOL.r, 0, d) : 0; },
-    ceil: (x, z) => { const f = deep(x, z); return Math.abs(x) < 5 && z < -17 ? 4 : f < 0 ? 3 + 8 * smooth(0, 9, -f) : 2.8; },
+    ceil: (x, z) => { const f = deep(x, z); if (x > 40.5 && Math.abs(z - hz) < 6) return 2.8 + 2.6 * smooth(4.6, 1.5, Math.hypot(x - hx, z - hz)); return Math.abs(x) < 5 && z < -17 ? 4 : f < 0 ? 3 + 8 * smooth(0, 9, -f) : 2.8; },
     level: (x, z) => (Math.hypot(x - POOL.x, z - POOL.z) < POOL.r + 0.5 ? POOL.level : -99),
-    lamps: [[0, 1.8, 1, 0xffe3b8, 9, 1.5], [0, 2, -7, 0xff9d4a, 6, 0.5], [0, 2, -14.5, 0xff9d4a, 6, 0.5], [-3.5, 2.4, -20, 0xffa85a, 9, 0.9], [3.5, 2.4, -31, 0xffa85a, 8, 0.7], [16, 3, -36, 0xffa85a, 10, 0.7], [POOL.x, 6, POOL.z, 0xfff0cc, 15, 2.6], [31, 2, -16, 0xcfe9ee, 8, 0.8], [25, 2, -47, 0xffa85a, 6, 0.4]] });
+    lamps: [[0, 1.8, 1, 0xffe3b8, 9, 1.5], [0, 2, -7, 0xff9d4a, 6, 0.5], [0, 2, -14.5, 0xff9d4a, 6, 0.5], [-3.5, 2.4, -20, 0xffa85a, 9, 0.9], [3.5, 2.4, -31, 0xffa85a, 8, 0.7], [16, 3, -36, 0xffa85a, 10, 0.7], [POOL.x, 6, POOL.z, 0xfff0cc, 15, 2.6], [31, 2, -16, 0xcfe9ee, 8, 0.8], [25, 2, -47, 0xffa85a, 6, 0.4]],
+    hiddenLamps: [[hx, 3.6, hz, 0x9fe4ff, 10, 2.1], [H.x + 2.5, 2, hz, 0x9fe4ff, 5, 0.5]] });
   const { spots: S } = s, k = kit(s.put);
   for (const z of [-1.5, -5.5, -13.5]) props(s, 0, z); for (const z of [-19, -24, -29]) props(s, 0, z, 4.4, 3.5); for (const x of [7, 10]) { s.put(x, 0, -30.4, 0.2, 2.4, 0.2, DARKWOOD, { solid: false }); s.put(x, 0, -26.5, 0.2, 2.4, 0.2, DARKWOOD, { solid: false }); s.put(x, 2.4, -28.4, 0.24, 0.2, 4.6, DARKWOOD, { solid: false }); }
   // a fallen roof beam, to duck under
@@ -92,8 +97,15 @@ function makeMine() {
   s.put(25, 0, -51.7, 2.9, 2.3, 0.14, DARKWOOD, { solid: false }); s.put(25, 1.1, -51.55, 2.9, 0.2, 0.1, STEEL, { solid: false });
   s.cave = { deep, caves };
   // diamonds set in the walls and roof: the first of them are large enough to bounce off
-  const R = rng(9), glints = s.glints = []; for (let n = 0; n < 9000 && glints.length < 620; n++) { const x = 9 + R() * 34, z = -47 + R() * 34, d = deep(x, z); if (d > 0 || !s.isOpen(x, z)) continue; if (R() < 0.5) glints.push([x, s.ceil(x, z) - 0.15, z]); else if (d > -1.6) { const a = Math.atan2(z + 31, x - 25); glints.push([x + Math.cos(a) * 0.4, 0.4 + R() * (s.ceil(x, z) - 0.6), z + Math.sin(a) * 0.4]); } }
-  s.stones = glints.slice(0, 420).map((p, i) => [...p, 0.08 + (i * 0.37 % 1) ** 2 * 0.3]); return s;
+  const R = rng(9), glints = s.glints = []; for (let n = 0; n < 9000 && glints.length < 620; n++) { const x = 9 + R() * 34, z = -47 + R() * 34, d = deep(x, z); if (d > 0 || !s.plainOpen(x, z)) continue; if (R() < 0.5) glints.push([x, s.ceil(x, z) - 0.15, z]); else if (d > -1.6) { const a = Math.atan2(z + 31, x - 25); glints.push([x + Math.cos(a) * 0.4, 0.4 + R() * (s.ceil(x, z) - 0.6), z + Math.sin(a) * 0.4]); } }
+  s.stones = glints.slice(0, 420).map((p, i) => [...p, 0.08 + (i * 0.37 % 1) ** 2 * 0.3]);
+  // the hidden door: nothing is set in it, and the stone that opens it is one of several around the walls
+  const onDoor = ([x, y, z]) => x > H.x - 1.1 && y < 3.1 && z > H.z0 - 0.4 && z < H.z1 + 0.4; s.glints = glints.filter(q => !onDoor(q)); s.stones = s.stones.filter(q => !onDoor(q));
+  s.hiddenAt = H; s.door = s.box(H.x + 0.5, 0, (H.z0 + H.z1) / 2, 1, 300, H.z1 - H.z0, 0, 0, { hidden: true });
+  s.knobs = [[34, -23.95, 1, 0], [34, -17.6, 1, 0.12], [33, -26.4, 1, -0.1], [30, -36, 0.75, -0.66], [30, -36, -0.4, -0.9], [20, -28, -0.75, 0.66], [22, -28, -0.2, -1], [20, -28, 0.1, 1], [28, -20, -0.35, 1]].map(([x, z, a, c]) => { const n = Math.hypot(a, c); a /= n; c /= n; while (s.plainOpen(x + a * 0.1, z + c * 0.1)) { x += a * 0.1; z += c * 0.1; } return { x, y: 1.35, z, dx: a, dz: c }; });
+  s.put(hx, 0, hz, 1.05, 0.5, 1.05, 0x7d6f62, { rock: true, turn: 0.4 }); s.put(hx, 0.5, hz, 0.72, 0.16, 0.72, 0x8a7663, { turn: 0.1 }); S.giant = [hx, 0.62, hz, 0.3];
+  { const q = rng(27); for (let i = 0; i < 90; i++) { const a = q() * 6.28, up = q(), c = [hx + Math.cos(a) * (hr - 0.15), 0.2 + up * 2.7, hz + Math.sin(a) * (hr - 0.15)]; if (c[0] < hx - 2.6 && Math.abs(c[2] - hz) < 2.3) continue; s.glints.push(c); s.stones.push([...c, 0.1 + q() ** 2 * 0.34]); } }
+  return s;
 }
 
 // ---- the sea cave: open to the sea, with a way up to the mine ----

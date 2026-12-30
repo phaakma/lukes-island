@@ -65,7 +65,8 @@ export const ITEM = {
   plug: () => [drum(0.05, 0.12, 0, 0.12, 0, CREAM, 8), drum(0.07, 0.06, 0, 0.06, 0, STEEL, 6), drum(0.02, 0.07, 0, 0.21, 0, STEEL, 6), drum(0.035, 0.05, 0, 0.02, 0, STEEL, 8)],
   poem: () => [box(0.34, 0.16, 0.24, 0, 0.08, 0, RED), box(0.36, 0.04, 0.26, 0, 0.16, 0, BRASS), box(0.2, 0.01, 0.14, 0.02, 0.185, 0, CREAM, 0, 0.2)],
   lantern: () => [drum(0.11, 0.05, 0, 0.025, 0, DARK), drum(0.085, 0.18, 0, 0.14, 0, 0xffd98a, 10), drum(0.11, 0.05, 0, 0.255, 0, DARK, 12, 0.05), at(ring(0.1, 0.012, DARK, 5, 14), 0, 0.33, 0)],
-  medal: () => [box(0.12, 0.16, 0.02, 0, 0.26, 0, RED), box(0.04, 0.16, 0.024, 0, 0.26, 0, CREAM), at(drum(0.1, 0.025, 0, 0, 0, BRASS, 10), 0, 0.1, 0, Math.PI / 2)],
+  cavemap: () => [box(0.34, 0.012, 0.26, 0, 0.02, 0, 0xd9c08a), box(0.17, 0.012, 0.25, -0.06, 0.035, 0.01, 0xe6d3a0, 0, 0.12), box(0.05, 0.006, 0.012, 0.09, 0.03, 0.04, RED, 0, 0.8), box(0.05, 0.006, 0.012, 0.09, 0.03, 0.04, RED, 0, -0.8)],
+  giant: () => [paint(new THREE.CylinderGeometry(0.25, 0.42, 0.2, 8).translate(0, 0.66, 0), 0xe9fcff), paint(new THREE.CylinderGeometry(0.42, 0.42, 0.05, 8).translate(0, 0.535, 0), 0xffffff), paint(new THREE.CylinderGeometry(0.42, 0.2, 0.29, 8).rotateY(Math.PI / 8).translate(0, 0.365, 0), 0xbdeafa), paint(new THREE.ConeGeometry(0.21, 0.22, 8).rotateX(Math.PI).rotateY(Math.PI / 8).translate(0, 0.11, 0), 0x9adcf2)],
   battery: () => [box(0.5, 0.34, 0.3, 0, 0.17, 0, DARK), box(0.52, 0.05, 0.32, 0, 0.34, 0, 0x4a5052), drum(0.04, 0.08, -0.16, 0.4, 0, RED, 8), drum(0.04, 0.08, 0.16, 0.4, 0, STEEL, 8), box(0.3, 0.14, 0.31, 0, 0.17, 0, BRASS)],
   fuel: () => [box(0.36, 0.46, 0.18, 0, 0.23, 0, RED), box(0.3, 0.06, 0.12, 0, 0.49, 0, RED), box(0.06, 0.05, 0.05, 0.12, 0.54, 0, DARK), ...[-0.08, 0, 0.08].map(x => box(0.025, 0.05, 0.16, x, 0.55, 0, RED)), tube([-0.13, 0.1, -0.095], [0.13, 0.36, -0.095], 0.012, 0x8a231b), tube([0.13, 0.1, -0.095], [-0.13, 0.36, -0.095], 0.012, 0x8a231b)],
   propeller: () => [at(centred('propeller', 0, -1.9, 3.92), 0, 0.16, 0, Math.PI / 2).scale(0.8, 0.8, 0.8)],
@@ -78,7 +79,7 @@ export const ITEM = {
 for (const k of ['diamond1', 'diamond2', 'gem1', 'gem2', 'gem3', 'gem4']) ITEM[k] = () => [gem()];
 export function makeItem(id) {
   const m = mover(ITEM[id](), { smooth: id === 'engine' });
-  if (/^(diamond|gem)/.test(id)) { m.gem = true; m.material.emissive.set(0x4a8a9a); m.material.emissiveIntensity = 1; }
+  if (/^(diamond|gem|giant)/.test(id)) { m.gem = true; m.material.emissive.set(0x4a8a9a); m.material.emissiveIntensity = 1; }
   if (id === 'lantern') m.lamp = true; return m;
 }
 // ---- the beach ball: six coloured stripes. The first colour changes from ball to ball ----

@@ -49,20 +49,20 @@ export function makeFilms(stage, g, sound, getUI) {
           }
         } });
     },
-    ending({ diamonds }, done) {
-      const D = new THREE.Vector3(-0.9, 0, 0.2).normalize(), yaw = Math.atan2(-D.x, -D.z), mine = diamonds === 'mine', gems = []; let over = false; hoard.clear();
+    ending({ diamonds, giant }, done) {
+      const D = new THREE.Vector3(-0.9, 0, 0.2).normalize(), yaw = Math.atan2(-D.x, -D.z), mine = diamonds === 'mine', best = mine || giant, gems = []; let over = false; hoard.clear();
       if (diamonds !== 'none') { const R = rng(4), n = mine ? 64 : 2; for (let i = 0; i < n; i++) { const m = { position: new THREE.Vector3(), rotation: new THREE.Euler(), scale: new THREE.Vector3() }; m.position.set(mine ? -0.55 + R() * 1.15 : 0.02 + i * 0.28, 2.42 + (mine ? R() * 0.1 : 0), mine ? -1.08 + R() * 0.3 : -0.95); m.rotation.set(R() * 6, R() * 6, R() * 6); m.scale.setScalar(mine ? 0.16 + R() * 0.26 : 0.4); gems.push(m); } const one1 = makeItem('gem1'), all = new THREE.InstancedMesh(one1.geometry, one1.material, n); gems.forEach((m, i) => all.setMatrixAt(i, new THREE.Matrix4().compose(m.position, new THREE.Quaternion().setFromEuler(m.rotation), m.scale))); all.castShadow = false; hoard.add(all); hoard.glow = one1.material; stage.plane.group.add(hoard); }
-      const finish = () => { if (over) return; over = true; getUI().skip(false); say(''); done(); }, tab = () => { if (stage.tableau) return; tableau ||= makeTableau(); stage.tableau = tableau; sound.restart('theme'); dark(1); getUI().fade(1.4); };
-      run({ name: 'sunset', flies: true, skip: () => { if (mine && films.time < 24) films.time = 24; else finish(); },
+      const finish = () => { if (over) return; over = true; getUI().skip(false); say(''); done(); }, tab = () => { if (stage.tableau) return; tableau ||= makeTableau(); tableau.show(mine, giant); stage.tableau = tableau; sound.restart('theme'); dark(1); getUI().fade(1.4); };
+      run({ name: 'sunset', flies: true, skip: () => { if (best && films.time < 24) films.time = 24; else finish(); },
         camera(cam, t) {
-          if (t < 11) return cockpit(cam, { t, shake: 0.5, pitch: 0.02 - 0.22 * ease(part(t, 3.5, 5)) * (1 - ease(part(t, 8, 9.5))) * (diamonds === 'none' ? 0 : 1), yaw: Math.sin(t * 0.3) * 0.05 });
+          if (t < 11) return cockpit(cam, { t, shake: 0.5, pitch: 0.02 - 0.22 * ease(part(t, 3.5, 5)) * (1 - ease(part(t, 8, 9.5))) * (diamonds === 'none' && !giant ? 0 : 1), yaw: Math.sin(t * 0.3) * 0.05 - (giant ? 0.5 * ease(part(t, 4, 5.5)) * (1 - ease(part(t, 8.5, 10))) : 0) });
           if (t < 24) { const k = part(t, 11, 24); cam.position.set(plane.x + D.x * (15 - k * 8) - D.z * (7 - k * 4), plane.y + 1 + k * 2.4, plane.z + D.z * (15 - k * 8) + D.x * (7 - k * 4)); cam.lookAt(look.set(plane.x, plane.y + 1.9, plane.z)); cam.fov = 58; return; }
           cam.position.set(-1040, 9, 40); cam.lookAt(look.set(plane.x, Math.max(16, plane.y * 0.8), plane.z)); cam.fov = 46;
         },
         step(t, dt) {
           films.engine = stage.tableau ? null : 'plane'; films.power = 34 * (t > 26 ? Math.max(0, 1 - (t - 26) / 16) : 1); films.music = 0.7; const go = t < 24 ? t * 30 : 24 * 24 + (t - 24) * 26; plane.x = -620 + D.x * go; plane.z = -30 + D.z * go; plane.y = 46 + Math.sin(t * 0.5) * 1.6 + Math.max(0, t - 24) * 1.5; if (t > 24) { plane.x = -1062 + D.x * (t - 24) * 26; plane.z = 44 + D.z * (t - 24) * 26; } plane.yaw = yaw; plane.pitch = Math.sin(t * 0.6) * 0.02 + 0.02; plane.bank = Math.sin(t * 0.45) * 0.07; plane.spin = 34;
-          stage.mood('sunset', 1); once('in', () => { dark(1); getUI().fade(1.5); }); if (t > 1.5) once('a', () => say(ENDING.page)); if (t > 11) once('cut', () => { dark(0.6); getUI().fade(0.6); say(diamonds === 'clue' ? ENDING.clue : ''); }); if (hoard.glow) hoard.glow.emissiveIntensity = 0.9 + 0.35 * Math.sin(t * 4);
-          if (t > 24) { if (mine) { once('tab', tab); tableau.update(t - 24, dt); if (t > 26 && !over) once('air', () => say(ENDING.caption, ENDING.airline)); if (t > 34) once('end', finish); } else { once('last', () => { dark(0.6); getUI().fade(0.8); say(''); }); if (t > 26 && !over) once('name', () => say('', "Luke's Island")); if (t > 31) once('end', finish); } }
+          stage.mood('sunset', 1); once('in', () => { dark(1); getUI().fade(1.5); }); if (t > 1.5) once('a', () => say(ENDING.page)); if (t > 11) once('cut', () => { dark(0.6); getUI().fade(0.6); say(diamonds === 'clue' && !giant ? ENDING.clue : ''); }); if (hoard.glow) hoard.glow.emissiveIntensity = 0.9 + 0.35 * Math.sin(t * 4);
+          if (t > 24) { if (best) { once('tab', tab); tableau.update(t - 24, dt); if (t > 26 && !over) once('air', () => say(ENDING.caption, ENDING.airline)); if (t > 34) once('end', finish); } else { once('last', () => { dark(0.6); getUI().fade(0.8); say(''); }); if (t > 26 && !over) once('name', () => say('', "Luke's Island")); if (t > 31) once('end', finish); } }
         } });
     },
   });

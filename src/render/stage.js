@@ -1,7 +1,7 @@
 // Draws the game: the place the player is in, everything that moves there, and the view.
 import * as THREE from 'three';
 import { homeAt } from '../world/layout.js';
-import { trackAt } from '../world/rooms.js';
+import { HIDDEN, trackAt } from '../world/rooms.js';
 import { X, Z } from '../world/world.js';
 import { ITEMS } from '../game/text.js';
 import { MOST } from '../game/balls.js';
@@ -19,9 +19,9 @@ import { makeSecret } from './secret.js';
 import { addLight, makeSky } from './sky.js';
 import { makeFalls, makeSea } from './water.js';
 
-const SEAT = { jeep: [-0.4, 1.78, 0.25], boat: [0, 1.75, 0.6], plane: [-0.33, 2.72, 0.05] }, GEM = [0.07, 0.25, 0.32], NONE = [0, 0, 0];
-const HOLD = { propeller: [0, -0.75, -1.35, 0.7], door: [0, -0.95, -1.3, 0.85], radiator: [0, -0.72, -1.05, 0.8], battery: [0, -0.62, -0.9, 0.9], fuel: [0.22, -0.72, -0.85, 0.9], ball: [0, -0.42, -1.0, 0.95] };
-const LOADS = { jeep: { engine: [0, 0.75, 1.05], wing: [0, 1.95, 0.4], planks: [0, 2.14, 0.6], ball: [0.38, 1.35, 0.3], small: [[-0.36, 0.7, 1.05], [0.36, 0.7, 1.05], [0, 0.7, 1.35], [0, 1, 1.0]] }, boat: { engine: [0, 0.12, -1.45], wing: [0.98, 0.62, 0.1], ball: [-0.55, 0.85, 1.0], small: [[-0.5, 0.12, 1.5], [0.5, 0.12, 1.5], [0, 0.12, -1.3], [0.4, 0.12, 0.4]] } };
+const SEAT = { jeep: [-0.4, 1.78, 0.25], boat: [0, 1.75, 0.6], plane: [-0.33, 2.72, 0.05] }, GEM = [0.07, 0.25, 0.32], BIG = [0, 0.05, 0.09], NONE = [0, 0, 0];
+const HOLD = { propeller: [0, -0.75, -1.35, 0.7], door: [0, -0.95, -1.3, 0.85], radiator: [0, -0.72, -1.05, 0.8], battery: [0, -0.62, -0.9, 0.9], fuel: [0.22, -0.72, -0.85, 0.9], giant: [0, -1.0, -1.1, 0.9], ball: [0, -0.42, -1.0, 0.95] };
+const LOADS = { jeep: { engine: [0, 0.75, 1.05], wing: [0, 1.95, 0.4], planks: [0, 2.14, 0.6], giant: [0.42, 0.95, 0.25], ball: [0.38, 1.35, 0.3], small: [[-0.36, 0.7, 1.05], [0.36, 0.7, 1.05], [0, 0.7, 1.35], [0, 1, 1.0]] }, boat: { engine: [0, 0.12, -1.45], giant: [0, 0.12, 1.75], wing: [0.98, 0.62, 0.1], ball: [-0.55, 0.85, 1.0], small: [[-0.5, 0.12, 1.5], [0.5, 0.12, 1.5], [0, 0.12, -1.3], [0.4, 0.12, 0.4]] } };
 const turnTo = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
 
 export function makeStage(canvas, w, rooms, { touch = false, heavy = false } = {}) {
@@ -55,11 +55,12 @@ export function makeStage(canvas, w, rooms, { touch = false, heavy = false } = {
   function drawItems(g, time, alpha) {
     const s = g.S; hold.clear();
     for (const id in s.items) {
-      const i = s.items[id]; if (id === 'map') continue; let m = items[id]; const here = i.at === 'world' && i.space === cur && (id !== 'medal' || s.safe) && Math.hypot(i.x - g.p.x, i.z - g.p.z) < 130, inHand = s.hand === id && !film, load = (i.at === 'jeep' || i.at === 'boat') && !film;
+      const i = s.items[id]; if (id === 'map') continue; let m = items[id]; const here = i.at === 'world' && i.space === cur && (id !== 'cavemap' || s.safe) && (id !== 'giant' || s.secret) && Math.hypot(i.x - g.p.x, i.z - g.p.z) < 130, inHand = s.hand === id && !film, load = ((i.at === 'jeep' || i.at === 'boat') && !film) || i.at === 'plane';
       if (!here && !inHand && !load) { if (m) m.visible = false; continue; } if (!m) { m = items[id] = makeItem(id); m.rotation.order = 'YXZ'; }
-      const base = m.gem ? GEM : m.lamp ? [0.35, 0.25, 0.1] : NONE; m.visible = true; m.scale.setScalar(1);
+      const base = id === 'giant' ? BIG : m.gem ? GEM : m.lamp ? [0.35, 0.25, 0.1] : NONE; m.visible = true; m.scale.setScalar(1);
       if (here) { show(m, i.space, i.x, i.y, i.z, base); m.position.set(i.x, i.y + (m.gem ? 0.03 : 0), i.z); m.rotation.set(0, i.yaw || 0, 0); if (ITEMS[id].kind === 'pack' && Math.random() < 0.012 && Math.hypot(i.x - g.p.x, i.z - g.p.z) < 12) particles.add(i.x + (Math.random() - 0.5) * 0.25, i.y + 0.15 + Math.random() * 0.25, i.z + (Math.random() - 0.5) * 0.25, 0, 0.12, 0, 0xfff2b8, 0.05, 0.9, 0); }
       else if (inHand) { const h = HOLD[id]; hold.add(m); m.position.set(h[0], h[1], h[2]); m.rotation.set(0.12, id === 'propeller' ? 0 : 0.15, 0); m.scale.setScalar(h[3]); lamp(m, g.p.x, g.p.y + 1, g.p.z, base); }
+      else if (i.at === 'plane') { plane.group.add(m); m.position.set(0.36, 1.86, -0.15); m.rotation.set(0, 0.3, 0); lamp(m, 0, 0, 0, base); }
       else { const v = i.at === 'jeep' ? jeep : boat, L = LOADS[i.at], n = s[i.at].load.filter(k => !L[k]).indexOf(id), q = L[id] || L.small[n % 4]; v.add(m); m.position.set(...q); m.rotation.set(0, id === 'propeller' ? 0.4 * n : 0, id === 'wing' && i.at === 'boat' ? 1.35 : 0); if (!L[id]) m.scale.setScalar(id === 'battery' ? 1 : 0.62); lamp(m, s[i.at].x, 1, s[i.at].z, base); }
     }
     handBall.visible = s.hand === 'ball' && !film; if (handBall.visible) { const h = HOLD.ball; hold.add(handBall); handBall.position.set(h[0], h[1], h[2]); handBall.rotation.set(0.5, 0.4, 0.3); handBall.material.tone.value.copy(tones[g.tone || 0]); lamp(handBall, g.p.x, g.p.y + 1, g.p.z); }
@@ -113,6 +114,7 @@ export function makeStage(canvas, w, rooms, { touch = false, heavy = false } = {
       if (show(cart, 'mine')) { const c = trackAt(o ? mix(o.cart, s.cart.s, k) : s.cart.s, s.cart.right); cart.position.set(c.x, 0.12, c.z); cart.rotation.y = c.rot; lamp(cart, c.x, 1, c.z); }
       if (show(mineLever, 'mine', 1.3, 0.6, -23.2)) { mineLever.position.set(1.3, 0, -23.2); mineLever.rotation.z += ((s.cart.right ? -0.5 : 0.5) - mineLever.rotation.z) * Math.min(1, dt * 9); }
       show(boards, 'mine', 4.6, 1, -28.4); boards.visible &&= !s.cart.smashed; if (smash > 0) smash -= dt; flying.forEach((m, i) => { if (show(m, 'mine') && smash > 0) { m.v[1] -= 9 * dt; m.position.x += m.v[0] * dt; m.position.y += m.v[1] * dt; m.position.z += m.v[2] * dt; if (m.position.y < 0.15 + i * 0.03) { m.position.y = 0.15 + i * 0.03; m.v = m.v.map(q => q * 0.6); m.r = m.r.map(q => q * 0.6); } m.rotation.x += m.r[0] * dt; m.rotation.y += m.r[1] * dt; m.rotation.z += m.r[2] * dt; lamp(m, m.position.x, 1, m.position.z); } else m.visible = false; });
+      if (cur === 'mine') { const t = s.secret ? 1 - (g.door || 0) / HIDDEN.seconds : 0; inside.mine.hidden(t, time); if (t > 0.12 && t < 1 && dt) for (let i = 0; i < 3; i++) particles.add(HIDDEN.x - Math.random() * 0.7, Math.random() < 0.7 ? 0.1 : 3.2, HIDDEN.z0 + Math.random() * (HIDDEN.z1 - HIDDEN.z0), -0.6 * Math.random(), 0.3, Math.random() - 0.5, 0xb09878, 0.2, 1.2, 0.6); }
       if (show(wallLever, 'out')) { const pull = (g.pulled || 0) > 0 ? 1 : 0; lever += (pull - lever) * Math.min(1, dt * (pull ? 12 : 0.8)); wallLever.rotation.z = 0.5 + lever * 1.9; }
       flash -= dt; gunKick *= Math.exp(-dt * 18); guns.forEach((m, i) => { if (!show(m, 'out')) return; const q = w.spots.guns[i], used = s.mode === 'gun' && g.gun === i && !film; m.position.set(q.x, q.y, q.z); m.rotation.set(used ? view.pitch : -0.06, used ? view.yaw : Math.PI / 2 + (i ? 0.12 : -0.15), 0); if (used) m.position.addScaledVector(V3.set(Math.sin(view.yaw), 0, Math.cos(view.yaw)), gunKick * 0.05); m.flash.visible = used && flash > 0; m.flash.rotation.z = time * 60; });
       for (const t of tracers) { if (t.life > 0) { t.life -= dt; t.position.x += t.v[0] * 260 * dt; t.position.y += t.v[1] * 260 * dt; t.position.z += t.v[2] * 260 * dt; show(t, 'out'); } else t.visible = false; } for (let i = splashes.length - 1; i >= 0; i--) if ((splashes[i][0] -= dt) < 0) { if (cur === 'out') particles.splash(splashes[i][1], 0.05, splashes[i][2], 12, 1.3); splashes.splice(i, 1); }
@@ -143,6 +145,10 @@ export function makeStage(canvas, w, rooms, { touch = false, heavy = false } = {
       drawItems(g, time, alpha); drawBalls(g); particles.update(dt);
       if (cur === 'out') { for (const m of [sky, sea, falls]) m.material.uniforms.t.value = time % 3600; sky.position.copy(camera.position); sea.position.set(camera.position.x, 0, camera.position.z); lights(camera.position); scenery.update(camera, time % 3600); dressing.update(time, s.music); }
       else { inside[cur].update(camera, time % 3600, s.items.lantern.at === 'pack'); if (cur === 'below') secret.update(g, time, dt); }
+    },
+    picture(m, c) { // a small view of a place, drawn in a corner of the canvas and copied out. The next frame covers it
+      const cam = new THREE.PerspectiveCamera(66, c.width / c.height, 0.2, 3600), V = renderer.getViewport(new THREE.Vector4()), k = renderer.getPixelRatio(), W = c.width / k, H = c.height / k; cam.rotation.order = 'YXZ'; cam.position.set(m.x, w.surface(m.x, m.z, 400).h + 1.9, m.z); cam.rotation.set(m.pitch, m.yaw, 0); cam.updateMatrixWorld();
+      sky.position.copy(cam.position); sea.position.set(m.x, 0, m.z); lights(cam.position); scenery.update(cam, 0); const p = particles.points.visible; particles.points.visible = false; renderer.setViewport(0, 0, W, H); renderer.render(out, cam); renderer.setViewport(V); particles.points.visible = p; c.getContext('2d').drawImage(canvas, 0, canvas.height - c.height, c.width, c.height, 0, 0, c.width, c.height);
     },
     render() { renderer.info.reset(); if (stage.tableau) renderer.render(stage.tableau.scene, stage.tableau.camera); else renderer.render(scene, camera); return renderer.info.render; },
   };

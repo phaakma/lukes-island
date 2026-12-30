@@ -1,9 +1,10 @@
 // The places inside the rock: walls worked out from the same map the player walks on, with the lamps' light baked in.
 import * as THREE from 'three';
 import { noise, rng } from '../world/maths.js';
-import { blockGeometry, box, drum, merge, paint, ball } from './geometry.js';
+import { at, blockGeometry, box, drum, merge, paint, ball } from './geometry.js';
 import { glow, signs, solid } from './materials.js';
 import { NOISE } from './golden.js';
+import { HIDDEN } from '../world/rooms.js';
 
 const TONES = { rock: { floor: 0x9a8468, wall: 0x8a7663, ceil: 0x6f6054 }, concrete: { floor: 0x8b8a80, wall: 0xb4b19f, ceil: 0xa3a194, stripe: 0x66735a } };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -32,28 +33,32 @@ function builder(tones, rough) {
   return { quad(a, b, d, e, tone) { tri(a, b, d, tone); tri(a, d, e, tone); }, done() { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals(); return g; } };
 }
 // Rock: the edge of the map is smoothed, and walls bulge and lean.
-function rockShell(s, gaps) {
-  const W = s.nx + 1, H = s.nz + 1, N = W * H, X = new Float32Array(N), Z = new Float32Array(N), edge = new Uint8Array(N), used = new Uint8Array(N), ox = new Float32Array(N), oz = new Float32Array(N), T = TONES.rock, B = builder(T, true), links = Array.from({ length: N }, () => []);
+// `split` makes some walls a mesh of their own; `line` holds corners shared with another shell, so that the two meet.
+function rockShell(s, gaps, { split, line } = {}) {
+  const W = s.nx + 1, H = s.nz + 1, N = W * H, X = new Float32Array(N), Z = new Float32Array(N), edge = new Uint8Array(N), used = new Uint8Array(N), ox = new Float32Array(N), oz = new Float32Array(N), T = TONES.rock, B = builder(T, true), B2 = split && builder(T, true), pin = new Uint8Array(N), links = Array.from({ length: N }, () => []);
   for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
     const k = j * W + i; X[k] = s.x0 + i * s.cell; Z[k] = s.z0 + j * s.cell; let n = 0, ax = 0, az = 0;
     for (const [a, b] of [[-1, -1], [0, -1], [-1, 0], [0, 0]]) if (s.is(i + a, j + b)) { n++; ax += a + 0.5; az += b + 0.5; }
     used[k] = n > 0; edge[k] = n > 0 && n < 4; const l = Math.hypot(ax, az) || 1; ox[k] = -ax / l; oz[k] = -az / l;
     if (s.is(i, j) !== s.is(i, j - 1)) { links[k].push(k + 1); if (i + 1 < W) links[k + 1].push(k); } if (s.is(i, j) !== s.is(i - 1, j)) { links[k].push(k + W); if (j + 1 < H) links[k + W].push(k); }
   }
-  for (let n = 0; n < 3; n++) { const x = X.slice(), z = Z.slice(); for (let k = 0; k < N; k++) if (edge[k] && links[k].length === 2) { const [a, b] = links[k]; X[k] = x[k] * 0.5 + (x[a] + x[b]) * 0.25; Z[k] = z[k] * 0.5 + (z[a] + z[b]) * 0.25; } }
+  line?.forEach(([k, q]) => { pin[k] = 1; [X[k], Z[k], ox[k], oz[k]] = q; });
+  for (let n = 0; n < 3; n++) { const x = X.slice(), z = Z.slice(); for (let k = 0; k < N; k++) if (edge[k] && !pin[k] && links[k].length === 2) { const [a, b] = links[k]; X[k] = x[k] * 0.5 + (x[a] + x[b]) * 0.25; Z[k] = z[k] * 0.5 + (z[a] + z[b]) * 0.25; } }
   const lo = new Float32Array(N), hi = new Float32Array(N), top = s.over;
-  for (let k = 0; k < N; k++) if (used[k]) { if (edge[k]) { X[k] += ox[k] * 0.3; Z[k] += oz[k] * 0.3; } lo[k] = s.floor(X[k], Z[k]); hi[k] = Math.max(lo[k] + 2.4, top(X[k], Z[k]) + s.lump(X[k], Z[k]) * (edge[k] ? 0.25 : 0.75)); }
+  for (let k = 0; k < N; k++) if (used[k]) { if (edge[k] && !pin[k]) { X[k] += ox[k] * 0.3; Z[k] += oz[k] * 0.3; } lo[k] = s.floor(X[k], Z[k]); hi[k] = Math.max(lo[k] + 2.4, top(X[k], Z[k]) + s.lump(X[k], Z[k]) * (edge[k] ? 0.25 : 0.75)); }
+  line?.forEach(([k, q]) => { lo[k] = q[4]; hi[k] = q[5]; });
   const P = (k, y) => [X[k], y, Z[k]];
   for (let j = 0; j < s.nz; j++) for (let i = 0; i < s.nx; i++) {
     if (!s.is(i, j)) continue; const a = j * W + i, b = a + 1, c = a + W + 1, d = a + W;
     B.quad(P(a, lo[a]), P(d, lo[d]), P(c, lo[c]), P(b, lo[b]), T.floor); B.quad(P(a, hi[a]), P(b, hi[b]), P(c, hi[c]), P(d, hi[d]), T.ceil);
-    const wall = (p, q) => { // seen from inside, p is on the left
+    const wall = (p, q, di, dj) => { // seen from inside, p is on the left
+      const B0 = split?.(i, j, di) ? B2 : B; if (line && s.beside(i + di, j + dj)) return;
       if (gaps.some(g => g(X[p], Z[p]) && g(X[q], Z[q]))) return; const n = 6; // the same everywhere, so neighbouring pieces meet without cracks
       const at = (k, t) => { const y = lo[k] + (hi[k] - lo[k]) * t, bulge = Math.sin(t * Math.PI) * (0.3 + 0.55 * noise(X[k] / 1.9 + y * 0.7, Z[k] / 1.9 - y * 0.6)); return [X[k] + ox[k] * bulge, y, Z[k] + oz[k] * bulge]; };
-      for (let r = 0; r < n; r++) B.quad(at(p, r / n), at(q, r / n), at(q, (r + 1) / n), at(p, (r + 1) / n), T.wall); };
-    if (!s.is(i, j - 1)) wall(a, b); if (!s.is(i, j + 1)) wall(c, d); if (!s.is(i - 1, j)) wall(d, a); if (!s.is(i + 1, j)) wall(b, c);
+      for (let r = 0; r < n; r++) B0.quad(at(p, r / n), at(q, r / n), at(q, (r + 1) / n), at(p, (r + 1) / n), T.wall); if (B0 === B2) { const [e, f] = [P(p, hi[p]), P(q, hi[q])]; B2.quad(e, f, [f[0] + 0.9, f[1], f[2]], [e[0] + 0.9, e[1], e[2]], T.wall); } };
+    if (!s.is(i, j - 1)) wall(a, b, 0, -1); if (!s.is(i, j + 1)) wall(c, d, 0, 1); if (!s.is(i - 1, j)) wall(d, a, -1, 0); if (!s.is(i + 1, j)) wall(b, c, 1, 0);
   }
-  return B.done();
+  const g = B.done(); if (split) { g.part = B2.done(); g.corner = (i, j) => { const k = j * W + i; return [k, [X[k], Z[k], ox[k], oz[k], lo[k], hi[k]]]; }; } return g;
 }
 // Concrete: straight walls with a painted band, and a step wherever the ceiling changes height.
 function builtShell(s) {
@@ -91,12 +96,22 @@ function twinkles(points, colour, size, moving) {
     }` })); m.frustumCulled = false; m.renderOrder = 3; return m;
 }
 
+// The stones that stick out of the mine's walls. The first of them is shaped like a big nose.
+function knob(first, n) {
+  const g = first ? [at(ball(0.16, 0, 0, 0, 0x8a7663, 9, 7).scale(1, 2.5, 1), 0, 0.16, 0.05, -0.34), ball(0.2, 0, -0.1, 0.2, 0x917c68, 10, 8), ball(0.13, -0.18, -0.13, 0.1, 0x8a7663, 9, 7), ball(0.13, 0.18, -0.13, 0.1, 0x8a7663, 9, 7), ball(0.055, -0.1, -0.245, 0.19, 0x2a221d, 7, 5), ball(0.055, 0.1, -0.245, 0.19, 0x2a221d, 7, 5)]
+    : [paint(new THREE.IcosahedronGeometry(0.27 + (n * 7 % 4) * 0.025, 1).scale(1 + (n * 5 % 3) * 0.16, 0.8 + (n * 3 % 4) * 0.14, 0.8).rotateZ(n * 1.3), n % 2 ? 0x8a7663 : 0x837060)];
+  return merge(g);
+}
+
 export function makeInterior(s) {
-  const scene = new THREE.Scene(), light = lampLight(s), anim = [], R = rng(9), fog = { mine: [0x0d0a08, 8, 75], sea: [0x0a1518, 25, 150], below: [0x1c1d1a, 25, 140] }[s.id];
+  const M1 = s.id === 'mine' && s, shut = M1 ? Object.assign(Object.create(s), { is: s.plain, isOpen: s.plainOpen }) : s, H = HIDDEN; // as it is with the hidden door shut
+  const dim = lampLight(shut), wide = M1 && lampLight(Object.assign(Object.create(s), { lamps: [...s.lamps, ...s.hiddenLamps] })), light = M1 ? (x, y, z, n) => (x > H.x + 0.4 ? wide : dim)(x, y, z, n) : dim;
+  const scene = new THREE.Scene(), anim = [], R = rng(9), fog = { mine: [0x0d0a08, 8, 75], sea: [0x0a1518, 25, 150], below: [0x1c1d1a, 25, 140] }[s.id];
   scene.background = new THREE.Color(fog[0]); scene.fog = new THREE.Fog(...fog);
   const hemi = new THREE.HemisphereLight(s.id === 'sea' ? 0x9fd6dc : 0xfff0dc, 0x6b5d50, s.ambient * 3); scene.add(hemi);
-  const shell = s.rough ? rockShell(s, s.id === 'mine' ? [(x, z) => z > 1.5 && Math.abs(x) < 2.5] : [(x, z) => z > 42.5]) : builtShell(s);
-  const add = g => { const m = new THREE.Mesh(bake(g, light), solid({ baked: true })); scene.add(m); return m; }; add(shell); if (s.boxes.length) add(merge(s.boxes.filter(b => b !== s.safeDoor).map(blockGeometry)));
+  const shell = s.rough ? rockShell(shut, M1 ? [(x, z) => z > 1.5 && Math.abs(x) < 2.5] : [(x, z) => z > 42.5], M1 ? { split: (i, j, di) => di === 1 && s.x0 + i + 1 === H.x && s.z0 + j >= H.z0 && s.z0 + j < H.z1 } : {}) : builtShell(s);
+  const add = g => { const m = new THREE.Mesh(bake(g, dim), solid({ baked: true })); scene.add(m); return m; }; add(shell); if (s.boxes.length) add(merge(s.boxes.filter(b => b !== s.safeDoor && !(M1 && b.cx > H.x)).map(blockGeometry)));
+  const secret = new THREE.Group(); let hidden = null;
   const writing = signs(s.signs, light); if (writing) scene.add(writing);
   const lamps = s.lamps.filter(l => l[4] <= 14 && (l[3] >> 16) > 0xf0 || s.id === 'below'); // the lamps themselves
   if (lamps.length) scene.add(new THREE.Mesh(merge(lamps.flatMap(([x, y, z, c]) => (s.id === 'below' ? [box(0.9, 0.06, 0.24, x, y + 0.12, z, 0xfff3d6)] : [ball(0.09, x, y, z, 0xffdf9e, 8, 6), drum(0.12, 0.03, x, y + 0.13, z, 0x2c2f30, 8), drum(0.1, 0.03, x, y - 0.13, z, 0x2c2f30, 8), box(0.02, 0.5, 0.02, x, y + 0.38, z, 0x2c2f30)]))), glow()));
@@ -105,14 +120,21 @@ export function makeInterior(s) {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h).rotateY(turn).translate(x, y, z), new THREE.MeshBasicMaterial({ map, fog: false })); scene.add(m); return m; };
   if (s.id === 'mine') {
     shine(5, 4, 0, 1.4, 2.25, Math.PI, '#fffaf0', '#8fc3cc'); const P = s.spots.pool; anim.push(calmWater(P[0] - 5, P[0] + 5, P[2] - 5, P[2] + 5, P[1], 0x0d3a44, 0xbfeaf0)); scene.add(anim.at(-1));
-    const pts = [...s.glints];
+    const back = p => p[0] > H.x + 1, pts = s.glints.filter(p => !back(p));
     for (const [x, , z, r] of s.spots.heaps) for (let i = 0; i < 26; i++) { const a = R() * 6.28, q = R() * r; pts.push([x + Math.cos(a) * q, 0.12 + (r - q) * 0.62, z + Math.sin(a) * q]); }
     const T = twinkles(pts, 0xdff8ff, 0.34, true); anim.push(T); scene.add(T);
     // diamonds: heaped on the floor and set in the walls
     const g = merge([paint(new THREE.CylinderGeometry(0.62, 1, 0.45, 6).translate(0, 0.22, 0), 0xe6fbff), paint(new THREE.ConeGeometry(1, 0.8, 6).rotateX(Math.PI).translate(0, -0.4, 0), 0xa9e2f3)]), at = [];
     for (const [x, , z, r] of s.spots.heaps) for (let i = 0; i < r * 110; i++) { const a = R() * 6.28, q = r * Math.sqrt(R()); at.push([x + Math.cos(a) * q, Math.max(0.05, (r - q) * 0.6 * (0.75 + R() * 0.3)), z + Math.sin(a) * q, 0.05 + R() * 0.075]); }
-    at.push(...s.stones);
-    const I = new THREE.InstancedMesh(g, solid({ emissive: 0x3f6f7c }), at.length), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(); at.forEach(([x, y, z, k], i) => I.setMatrixAt(i, M.compose(new THREE.Vector3(x, y, z), Q.setFromEuler(E.set(R() * 6, R() * 6, R() * 6)), new THREE.Vector3(k, k, k)))); scene.add(I);
+    at.push(...s.stones.filter(p => !back(p)));
+    const jewels = (at, into) => { const I = new THREE.InstancedMesh(g, solid({ emissive: 0x3f6f7c }), at.length), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(); at.forEach(([x, y, z, k], i) => I.setMatrixAt(i, M.compose(new THREE.Vector3(x, y, z), Q.setFromEuler(E.set(R() * 6, R() * 6, R() * 6)), new THREE.Vector3(k, k, k)))); into.add(I); }; jewels(at, scene);
+    // the hidden room, and the piece of wall that sinks into the floor to show it
+    const i0 = H.x - s.x0, j0 = H.z0 - s.z0, line = []; for (let j = j0; j <= H.z1 - s.z0; j++) line.push(shell.corner(i0, j));
+    const inner = Object.assign(Object.create(s), { is: (i, j) => s.is(i, j) && !s.plain(i, j), beside: s.plain }), put = (geo, l, into) => { const m = new THREE.Mesh(bake(geo, l), solid({ baked: true })); into.add(m); return m; };
+    put(rockShell(inner, [], { line }), wide, secret); put(merge(s.boxes.filter(b => b.cx > H.x).map(blockGeometry)), wide, secret); jewels(s.stones.filter(back), secret); { const t = twinkles(s.glints.filter(back), 0xdff8ff, 0.4, true); anim.push(t); secret.add(t); } secret.visible = false; scene.add(secret);
+    const slab = put(shell.part, dim, scene), glow = new THREE.PointLight(0x9fe4ff, 0, 15, 1.3), ray = new THREE.Raycaster(), rock = [scene.children.find(m => m.geometry === shell), slab]; glow.position.set(H.x + 5, 2.6, (H.z0 + H.z1) / 2); scene.add(glow);
+    scene.updateMatrixWorld(true); const stones = s.knobs.map((k, n) => { ray.set(new THREE.Vector3(k.x - k.dx * 2, k.y, k.z - k.dz * 2), new THREE.Vector3(k.dx, 0, k.dz)); const hit = ray.intersectObjects(rock)[0], d = hit ? hit.distance - 2 : 0.4, geo = knob(!n, n).rotateY(Math.atan2(-k.dx, -k.dz)).translate(k.x + k.dx * d, k.y, k.z + k.dz * d); return put(geo, dim, scene); });
+    hidden = (t, time) => { const k = s.knobs[0], e = Math.max(0, Math.min(1, (t * H.seconds - 0.5) / (H.seconds - 0.6))), push = Math.min(1, t * H.seconds / 0.3) * 0.16; stones[0].position.set(k.dx * push, 0, k.dz * push); secret.visible = t > 0; slab.visible = e < 1; slab.position.y = -4.3 * e * e * (3 - 2 * e); slab.position.z = e > 0 && e < 1 ? Math.sin(time * 70) * 0.012 : 0; glow.intensity = e * 14; };
   }
   if (s.id === 'sea') {
     const sky = shine(24, 14, 0, 3.5, 44.6, Math.PI, '#fff3d6', '#8fc6cf'); sky.renderOrder = -1; anim.push(calmWater(-20, 20, -18, 47, 0, 0x0b4a55, 0x9fe6dc, 0.3)); scene.add(anim.at(-1));
@@ -125,5 +147,5 @@ export function makeInterior(s) {
   if (s.id === 'below') { const [x0, x1, z0, z1, y] = [46, 62, -8, 14, -0.6]; anim.push(calmWater(x0, x1, z0, z1, y, 0x0b2c33, 0xa8d8d0, 0.25)); scene.add(anim.at(-1)); }
   // light carried by the player
   const torch = new THREE.PointLight(0xffc987, 0, 20, 1.6); scene.add(torch);
-  return { scene, light, torch, anim, update(camera, time, lantern) { for (const a of anim) { a.material.uniforms.t.value = time; if (a.material.uniforms.px) a.material.uniforms.px.value = innerHeight * 0.9; } torch.position.copy(camera.position); torch.position.y -= 0.25; torch.intensity = lantern ? 11 + Math.sin(time * 9) * 0.4 + Math.sin(time * 23) * 0.3 : s.id === 'below' ? 0.4 : 1.6; } };
+  return { scene, light, torch, anim, hidden, update(camera, time, lantern) { for (const a of anim) { a.material.uniforms.t.value = time; if (a.material.uniforms.px) a.material.uniforms.px.value = innerHeight * 0.9; } torch.position.copy(camera.position); torch.position.y -= 0.25; torch.intensity = lantern ? 11 + Math.sin(time * 9) * 0.4 + Math.sin(time * 23) * 0.3 : s.id === 'below' ? 0.4 : 1.6; } };
 }

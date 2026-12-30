@@ -96,12 +96,21 @@ export function buildWorld() {
     for (let i = 0, n = Math.floor(k.d / 0.9); i < n; i++) { const q = -k.d / 2 + (i + 0.5) * k.d / n; box(k.cx + Math.sin(k.rot) * q, top - 0.05, k.cz + Math.cos(k.rot) * q, width + 0.06 + (i * 7 % 5) * 0.03, 0.12, 0.44, k.rot, i % 3 ? 0x8a6b45 : 0xab8a5e, { solid: false }); }
   }
 
+  // Wooden piles under a jetty, in pairs with a beam across, each standing on the sea bed.
+  function piles(a, b, width, top) {
+    const [ax, az, bx, bz] = [X(a[0]), Z(a[1]), X(b[0]), Z(b[1])], n = Math.hypot(bx - ax, bz - az), rot = Math.atan2(bx - ax, bz - az), c = Math.cos(rot), q = Math.sin(rot), pairs = Math.round((n - 0.6) / 4.2);
+    for (let i = 0; i <= pairs; i++) {
+      const d = 0.3 + (n - 0.6) * i / pairs, x = ax + q * d, z = az + c * d, e = width / 2 - 0.2; if (ground(x, z) > top - 0.6) continue; box(x, top - 0.52, z, width - 0.1, 0.24, 0.24, rot, POST, { solid: false });
+      for (const s of [-e, e]) { const px = x + c * s, pz = z - q * s, bed = ground(px, pz) - 0.8; box(px, (top - 0.4 + bed) / 2, pz, 0.34, top - 0.4 - bed, 0.34, rot, POST, { shape: 'y' }); }
+    }
+  }
+
   // ---- Airfield and Bay ----
   building('hangar', 664, 752, 34, 28, 8, 0.04, 0x9aa19c, 24); building('hangar2', 716, 748, 34, 28, 8, 0.04, 0x9aa19c, 24);
   building('airhut', 748, 800, 9, 7, 3.4, -0.1, 0xa8a295, 1.6);
   aircraft('Nic Cage', 785, 672, 0.7, ['cockpit door/window']); aircraft('The Talianator', 747, 712, 2.2, ['engine', 'radiator']);
   building('boatshed', 545, 648, 8, 6, 3.4, 0, 0x8f7a60, 3);
-  deck([516, 622], [541, 571], 3, 1.25); deck(...L.LONG_JETTY, 4, 1.25);
+  deck([516, 622], [541, 571], 3, 1.25); deck(...L.LONG_JETTY, 4, 1.25); piles([516, 622], [541, 571], 3, 1.25); piles(...L.LONG_JETTY, 4, 1.25);
 
   // ---- Outpost ----
   building('office', 318, 857, 13, 10, 3.6, 0.2, WALL, 1.6); building('workshop', 366, 842, 10, 10, 3.6, 0.35, WALL, 1.6);
@@ -116,7 +125,7 @@ export function buildWorld() {
     deck(a, b, 4.5, top, 0, 0.42); deck(a, b, 4.5, top, 0.58, 1); deck(a, b, 1.1, top, 0.4, 0.6, 0xc39a63);
     for (const t of [0.3, 0.42, 0.58, 0.7]) { const q = { x: X(lerp(a[0], b[0], t)), z: Z(lerp(a[1], b[1], t)), w: 3, d: 0.7, rot: Math.atan2(b[0] - a[0], b[1] - a[1]) }; bridge.posts.push(q); box(q.x, top / 2 - 2, q.z, q.w, top + 3, q.d, q.rot, POST, { solid: false }); } }
 
-  { const [a, b] = L.RIVER_JETTY; deck(a, b, 2.4, 1.25); for (const x of [512.5, 517, 521]) for (const s of [-1.1, 1.1]) box(X(x), -0.6, Z(a[1] + s), 0.24, 4.6, 0.24, 0, POST, { solid: false }); }
+  { const [a, b] = L.RIVER_JETTY; deck(a, b, 2.4, 1.25); piles(a, b, 2.4, 1.25); }
 
   // ---- Hill, lower Mountain and Home Island ----
   aircraft('Holly Dolly', 396, 1066, 1.1, ['left wing']); aircraft("Sophia's Revenge", 424, 388, 2.6, ['propeller']);
@@ -187,6 +196,11 @@ export function buildWorld() {
   }
   const w = { main, home, sample, ground, surface, safeGround, waterLevel, boxes, solids, decks, waters, plane, ladder, bits, scatter, wrecks, sites, roofs, signs, bushes, bridge };
   w.stream = STREAM.map(([x, y, level, half]) => [X(x), level + 0.12, Z(y), half]);
+  for (let i = 1; i < w.stream.length; i++) { // the land is in 4 m squares, so at a steep step it can stand above the water: lift the water over it
+    const a = w.stream[i - 1], b = w.stream[i]; let lift = 0;
+    for (let t = 0; t <= 1; t += 0.1) for (let k = -0.7; k < 0.71; k += 0.1) lift = Math.max(lift, ground(a[0] + (b[0] - a[0]) * t + a[3] * k, a[2] + (b[2] - a[2]) * t) + 0.25 - a[1] - (b[1] - a[1]) * t);
+    a[1] += lift; b[1] += lift;
+  }
   dress(w, { box, block, turned });
   const beach = list => list.map(([x, y, s]) => { const [a, b] = L.homeAt(x, y), wx = X(a), wz = Z(b); return [wx, ground(wx, wz), wz, s, x]; });
   w.plant = (count = 2300) => [...scatter(count, 7, 10, true).filter(open), ...beach(L.BEACH_TREES)]; w.strew = (count = 700) => [...scatter(count, 99, 3, false).filter(open).map(([x, h, z, s, turn]) => [x, h, z, s < 1.17 ? 0.4 + (s - 0.75) * 0.85 : 1.5 + (s - 1.17) * 2.5, turn]), ...beach(L.BEACH_ROCKS)];

@@ -33,7 +33,7 @@ function carve(h, x, y, path, core, fade) {
 }
 // The trail is two pieces with a rock step between them, where the ladder stands.
 function carveTrail(h, x, y) {
-  return carve(h, x, y, pathDist(x, y, L.TRAIL_LOW) < pathDist(x, y, L.TRAIL_HIGH) ? L.TRAIL_LOW : L.TRAIL_HIGH, 6, 13);
+  return pathDist(x, y, L.TRAIL_LOW) < pathDist(x, y, L.TRAIL_HIGH) ? carve(h, x, y, L.TRAIL_LOW, 8.5, 15) : carve(h, x, y, L.TRAIL_HIGH, 6, 13); // room for the Jeep below the ladder
 }
 const outpost = y => smooth(775, 812, y) * (1 - smooth(926, 962, y)); // north to south extent of the plateau
 
@@ -91,7 +91,7 @@ function fallsSite(x, y, h) {
   const near = 1 - smooth(15, 27, side);
   if (y <= 241) return lerp(h, side < 3 ? F.top - 0.8 : F.top + 0.8, smooth(212, 226, y) * near);
   const r = Math.hypot(x - P.x, y - P.y);
-  if (y > 262 && side < 7) return Math.min(h, P.level - 0.5); // outflow
+  if (y > 262 && x > 334 && x < 357) return y < 269 ? P.level - 0.5 : Math.min(h, P.level - 0.5); // outflow, as wide as the river
   if (r < P.r) return lerp(P.floor, P.level + 0.5, clamp((r - 7) / (P.r - 7), 0, 1));
   const bank = lerp(Math.max(h, P.level + 1), P.level + 0.7, 1 - smooth(P.r, P.r + 9, r));
   return y < 254 ? Math.min(bank, F.ledge - 2) : bank; // keep the land below the ledge
@@ -112,8 +112,11 @@ function mainHeight(x, y) {
     const r = signed(T.river, x, y);
     if (y >= RIVER_TOP) {
       const upstream = y < 380, level = y < 392 ? streamLevel(y) : 0;
-      if (r > 0) h = Math.min(h, level - (upstream ? 0.5 : 0.3 + Math.min(r * 0.3, 2.4)));
-      else if (r > -12) h = lerp(level + 0.2, h, smooth(0, 12, -r));
+      if (r > 0) h = y < 365 ? level - 0.5 : Math.min(h, level - (upstream ? 0.5 : 0.3 + Math.min(r * 0.3, 2.4)));
+      else if (r > -12) {
+        h = lerp(level + 0.2, h, smooth(0, 12, -r));
+        if (y < 374) h = Math.max(h, lerp(streamLevel(y) + 0.3 + 0.4 * smooth(0, 3, -r), h, smooth(6, 12, -r))); // a bank to hold the water in, even near the coast
+      }
     }
     if (y > 930) h = Math.min(h, lerp(-2.4, h, smooth(7, 14, segDist(x, y, [698, 994], [760, 951])[0]))); // river mouth
     if (y > 205 && y < 310 && x > 315 && x < 445) {
