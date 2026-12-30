@@ -155,7 +155,7 @@ export function buildWorld() {
     const rocky = (dx, dz, ww, d, lo, hi) => { const [a, b] = at(dx, dz); box(a, (lo + hi) / 2, b, ww, hi - lo, d, rot, 0x84705f, { rock: true }); };
     rocky(0, 5, 22, 13, 8.5, 21); rocky(1, 1.5, 19, 12, 20, 33); rocky(-8.6, 5, 6.5, 14, -6, 13); rocky(8.6, 4.4, 6.5, 13, -6, 13); rocky(-5.6, 9.5, 3, 4, 5.6, 9.5); rocky(5.4, 9.3, 3.4, 4, 6.2, 9.5); rocky(-9.5, 13.5, 3.4, 3, -6, 2.6);
     const [a, b] = at(0, -1.5); box(a, 2, b, 14, 16, 1, rot, dark, { solid: false });
-    const [mx, mz] = at(0, 6), [ox, oz] = at(0, 24); bits.seaCave = { ends: [] }; Object.assign(sites, { seaMouth: { x: mx, z: mz, outX: ox, outZ: oz, yaw: rot + Math.PI } }); }
+    const [mx, mz] = at(0, 6), [ox, oz] = at(0, 24); Object.assign(sites, { seaMouth: { x: mx, z: mz, outX: ox, outZ: oz, yaw: rot + Math.PI } }); }
   waters.push({ x: X(P.x), z: Z(P.y), r: P.r + 1.5, level: P.level });
 
   // ---- trees and loose rocks: [X, height, Z, size, turn] ----

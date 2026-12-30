@@ -101,7 +101,7 @@ function hollow(x, y, h) {
 }
 
 function mainHeight(x, y) {
-  const d = signed(T.mainland, x, y);
+  let d = signed(T.mainland, x, y);
   let h = landBase(x, y, d);
   if (d > -12) {
     const r = signed(T.river, x, y);
@@ -119,7 +119,7 @@ function mainHeight(x, y) {
       h = x > 412 ? carveTrail(h, x, y) : h;
     }
   }
-  { const C = L.SEA_CAVE, [n] = segDist(x, y, C.inner, C.outer); if (n < C.wide + 1) h = Math.min(h, -4); } // the way into the sea cave
+  { const C = L.SEA_CAVE, [n] = segDist(x, y, C.inner, C.outer); if (n < C.wide + 1) { h = Math.min(h, -4); d = Math.min(d, -6); } } // the way into the sea cave
   return [h, d];
 }
 function homeHeight(x, y) {

@@ -1,0 +1,67 @@
+// The words of the game. The story text was agreed with Paul and Luke: see ticket 10 in .scratch.
+export const PARTS = ['wing', 'engine', 'door', 'propeller', 'radiator'];
+// pack = goes in the backpack, hand = carried in both hands, big = needs the Jeep's winch
+export const ITEMS = {
+  map: { name: 'map', kind: 'pack' }, key: { name: 'Boat Key', kind: 'pack' }, plug: { name: 'spark plug', kind: 'pack' }, poem: { name: 'poem', kind: 'pack' },
+  diamond1: { name: 'diamond', kind: 'pack', gem: true }, diamond2: { name: 'diamond', kind: 'pack', gem: true }, lantern: { name: 'lantern', kind: 'pack' }, medal: { name: 'medal', kind: 'pack' },
+  gem1: { name: 'diamond', kind: 'pack', gem: true }, gem2: { name: 'diamond', kind: 'pack', gem: true }, gem3: { name: 'diamond', kind: 'pack', gem: true }, gem4: { name: 'diamond', kind: 'pack', gem: true },
+  battery: { name: 'battery', kind: 'hand' }, fuel: { name: 'fuel can', kind: 'hand' },
+  propeller: { name: 'propeller', kind: 'hand', part: 'propeller' }, door: { name: 'cockpit door', kind: 'hand', part: 'cockpit door/window' }, radiator: { name: 'radiator', kind: 'hand', part: 'radiator' },
+  engine: { name: 'engine', kind: 'big', part: 'engine' }, wing: { name: 'left wing', kind: 'big', part: 'left wing' }, planks: { name: 'planks', kind: 'big' },
+};
+export const PAGE_ONE = ["Well, that could have gone better. The storm has thrown my plane onto a tiny island. I'm fine. The plane isn't. I've had a good look, and I need:", "There's a bigger island across the water. Maybe I can find some parts there."];
+export const LIST = [['wing', 'left wing'], ['engine', 'engine'], ['door', 'cockpit door/window'], ['propeller', 'propeller'], ['radiator', 'radiator']];
+export const POEM = ['Where the old giant wears his cap of stone,', 'He weeps all day, but not alone.', 'Step behind his curtain of tears,', 'Where stars have slept a thousand years.'];
+export const LAST_NOTE = 'We sail in an hour. The Sergeant says take only what we need, and nobody needs stars. If you followed my poem, well done. Take some. Leave some for the next explorer. T. Finch';
+// Journal pages by id. `note` is copied from something found; `me` is Luke's remark.
+export const PAGES = {
+  map: { me: "Found an army map in a washed-up crate, with some tinned food. TOP SECRET, it says. Not any more! The big island is just called the Mainland. The Life Raft should get me there: I only have to walk into the sea." },
+  boat: { title: 'Note in the Boat', note: "Key's at the Outpost. Spark plug's in the Hangar for cleaning. Fuel's in the shed.", me: 'A boat with no key, no spark plug and no fuel. So, a bathtub.' },
+  jeep: { title: 'Note in the Jeep', note: "Battery flat AGAIN. Spare's at the Airfield.", me: 'An army Jeep, with a winch! Only the battery is flat.' },
+  bridge: { title: 'Sign at the Bridge', note: 'NO VEHICLES. Planks at the Outpost.', me: 'I can walk across. A Jeep would go for a swim.' },
+  log: { title: 'Hangar logbook', note: 'Lost two today. One down on the Hill, one low on the Mountain. Both crews safe.', me: 'Those planes are the same type as mine. Their parts will fit!' },
+  wreck: { title: 'Note on the runway wreck', note: "Engine's on the stand in the Hangar. Radiator's gone to the Outpost for mending.", me: 'Same type of plane as mine. Somebody painted a name on this one. I approve.' },
+  scrap: { title: 'Scrap of paper in a locker', note: "there's more where the water falls", me: 'It was wrapped round a diamond. A real one!' },
+  poem: { title: 'Poem in an old tin', note: POEM.join('\n'), me: 'A poem, under a bunk. Signed T. Finch. What stars?' },
+  finch: { title: 'The last note', note: LAST_NOTE, me: 'Thank you, Private Finch. I will leave plenty.' },
+  boatready: { me: "Key, spark plug, fuel. The Boat runs! It coughs, it smokes, it leaks a bit. I love it." },
+  jeepready: { me: 'The Jeep started first time. The horn sounds like a goose.' },
+  bridgeready: { me: 'Planks down, Bridge fixed. I drove across with my eyes nearly open.' },
+  mine: { me: "There's a tunnel behind the waterfall! Somebody dug this a very long time ago." },
+  cavern: { me: 'I drove an ore cart through a wall. Behind it, the whole cave sparkles. These are DIAMONDS.' },
+  cave: { me: 'A cave in the cliff, big enough for a ship. I could only have found it from the sea.' },
+  through: { me: 'The sea cave goes all the way up to the mine. I have now climbed a mountain from the inside.' },
+  below: { me: "There's a secret army bunker under the Outpost. I'm not writing down what's in it. It's SECRET." },
+  medal: { me: 'I opened the safe. Inside was a medal, and now I have a medal. That is how medals work.' },
+  party: { me: "There's a beach party on the south beach. Music, drinks, volleyball. Nobody here. Am I early?" },
+  lever: { me: 'I pulled a lever in a bunker. It rained beach balls. I have no further questions.' },
+  ready: { me: 'All five parts are on. She looks like a plane again! Time to go home. Get fast on the water, then lift the nose.' },
+};
+export const NUDGES = [ // the first one that applies: [needed now, Luke's thought]
+  [g => !g.visited('Outpost'), "I haven't looked around the Outpost properly yet."],
+  [g => !g.visited('Airfield'), "There's an old Airfield on the Mainland. Airfields have plane parts."],
+  [g => !g.found('battery') && !g.S.jeep.power, 'That Jeep only needs a battery. The Airfield huts might have a spare.'],
+  [g => !g.S.jeep.power, 'I have a battery now, and the Jeep at the Outpost needs one.'],
+  [g => !g.S.bridge, "The Jeep can't cross the Bridge yet. There were planks by the Outpost workshop, and the Jeep has a winch."],
+  [g => !g.found('key'), 'The Boat Key must hang in one of the Outpost buildings.'],
+  [g => !g.found('plug'), "I haven't checked all the workbenches in the Hangars."],
+  [g => !g.found('fuel'), 'There must be fuel in the shed near the Jetties.'],
+  [g => !g.S.boat.ready, 'I have what the Boat needs. It is tied up at the Jetty.'],
+  [g => !g.found('engine'), "There's an engine on a stand in a Hangar. The Jeep's winch could lift it."],
+  [g => !g.found('radiator'), "The Outpost workshop looks like a place that mends radiators."],
+  [g => !g.found('door'), 'One of the wrecks by the runway still has a good door.'],
+  [g => !g.found('propeller'), 'I should have a look at the wreck low on the Mountain.'],
+  [g => !g.found('wing'), 'The Jeep can get up the Hill, and there is a wreck up there with a good wing.'],
+  [g => g.S.fitted.length < 5, 'I have found every part. The crane on the Jetty can swing big things from the Jeep onto the Boat.'],
+  [() => true, 'She is ready to fly. Next stop: home. Unless I want one more look around.'],
+];
+export const ENDING = { page: 'Five parts, one leaky boat and a very old Jeep. She flies! Next stop: home. And a sandwich.', clue: 'I wonder where these came from…', airline: "LUKE'S AIRLINE", caption: 'First class only. Now boarding.', medal: 'P.S. I wore the medal the whole way home.', credits: 'Map and story by Luke' };
+export const DRINKS = ['One coconut, please. Nobody? I will help myself.', 'It is orange, it has an umbrella in it, and it tastes of pineapple.', 'A sign says "Tab closed since 1944". I will risk it.', 'Ice! Where are they getting ICE?', 'That was my fourth. The seagull is judging me.'];
+export const HEAP = ['A handful of stars!', 'And a few more. There is room next to my socks.', 'My backpack is starting to sparkle.', 'It clinks when I walk.', 'Leaving plenty for the next explorer.'];
+export const HELP = [
+  ['Walk and look', 'WASD or arrows, and the mouse', 'Left thumb walks, right thumb looks'], ['Run', 'Hold Shift', 'Push the left thumb further out'],
+  ['Jump', 'Space', 'Jump button'], ['Duck', 'Hold C', 'Duck button, on and off'], ['Everything else: pick up, get in, push, switch', 'E', 'The big button'],
+  ['Journal and map', 'J and M', 'Buttons at the top'], ['Ladder', 'Walk into it. W up, S down', 'Walk into it. Push up, pull down'], ['Ledge', 'Walk along it. Only a jump takes you off', 'The same'],
+  ['Life Raft', 'Walk into the sea', 'Walk into the sea'], ['Jeep and Boat', 'W go, S reverse, A and D steer', 'Left thumb goes, reverses and steers'],
+  ['Plane', 'W and S speed, A and D turn, mouse lifts the nose', 'Left thumb: speed and turning. Right thumb lifts the nose'], ['Machine gun', 'Mouse aims, hold left button to fire', 'Right thumb aims, hold Fire'],
+];
