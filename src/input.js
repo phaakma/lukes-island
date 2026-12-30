@@ -48,6 +48,10 @@ export function makeControls(canvas, view, on) {
   const up = e => { if (e.pointerType === 'mouse') { if (e.button === 0) { mouse = false; look.id = null; } return; } for (const o of [stick, look]) if (o.id === e.pointerId) o.id = null; if (stick.id === null) { stick.x = stick.y = 0; stick.far = false; knob(); } };
   canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
 
+  // Safari on an iPad zooms on a double tap or a pinch whatever the page asks for, so refuse the touch itself. Only the map may be pinched.
+  for (const o of [canvas, box]) for (const t of ['touchstart', 'touchend']) o.addEventListener(t, e => { if (e.cancelable) e.preventDefault(); }, { passive: false });
+  for (const t of ['gesturestart', 'gesturechange']) document.addEventListener(t, e => { if (!e.target.closest?.('#tab-map')) e.preventDefault(); }, { passive: false });
+
   // Touch buttons. A drag that starts on a button also turns the view, so one thumb can do both.
   const isHeld = id => { for (const h of held.values()) if (h.id === id) return true; return false; }, release = e => { if (held.delete(e.pointerId)) paintPad(); };
   box.addEventListener('pointerdown', e => {
@@ -57,13 +61,13 @@ export function makeControls(canvas, view, on) {
   box.addEventListener('pointermove', e => { const h = held.get(e.pointerId); if (h) { turn(e.clientX - h.x, e.clientY - h.y, 0.005); h.x = e.clientX; h.y = e.clientY; } });
   for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) box.addEventListener(t, release);
   box.addEventListener('contextmenu', e => e.preventDefault());
-  // buttons: [{ id, label, at: [column, row], big, off }]. Existing buttons are reused, so a held one is never lost.
+  // buttons: [{ id, label, at: [column, row], big, plain, off }]. Existing buttons are reused, so a held one is never lost.
   c.setPad = list => { const k = JSON.stringify(list); if (k === pad) return; pad = k; shown = list; paintPad(); };
   function paintPad() {
     for (const b of [...box.children]) if (!shown.some(s => s.id === b.dataset.id)) { for (const [p, h] of held) if (h.id === b.dataset.id) held.delete(p); b.remove(); }
     for (const s of shown) {
       let b = [...box.children].find(x => x.dataset.id === s.id); if (!b) { b = document.createElement('button'); b.type = 'button'; b.dataset.id = s.id; box.append(b); }
-      if (b.textContent !== s.label) b.textContent = s.label; b.className = (s.big ? 'big ' : '') + (s.off ? 'off' : ''); b.classList.toggle('on', s.id === 'duck' ? duckOn : isHeld(s.id));
+      if (b.textContent !== s.label) b.textContent = s.label; b.className = (s.big ? 'big ' : '') + (s.plain ? 'plain ' : '') + (s.off ? 'off' : ''); b.classList.toggle('on', s.id === 'duck' ? duckOn : isHeld(s.id));
       b.style.right = `calc(${14 + 80 * s.at[0]}px + env(safe-area-inset-right))`; b.style.bottom = `calc(${16 + 80 * s.at[1]}px + env(safe-area-inset-bottom))`;
     }
   }

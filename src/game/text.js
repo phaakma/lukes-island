@@ -70,8 +70,8 @@ export const HEAP = ['A handful of stars!', 'And a few more. There is room next 
 export const ROCKS = ['It does not budge.', 'Nothing. This one looks more like a potato.', 'I push. The rock wins.', 'Nope. That is just a rock.', 'More of an ear, really. Nothing happens.'];
 export const HELP = [
   ['Walk and look', 'WASD or arrows, and the mouse', 'Left thumb walks, right thumb looks'], ['Run', 'Hold Shift', 'Push the left thumb further out'],
-  ['Jump', 'Space', 'Jump button'], ['Duck', 'Hold C', 'Duck button, on and off'], ['Everything else: pick up, get in, push, switch', 'E', 'The big button'],
-  ['Journal, map and menu', 'J, M and Esc', 'Buttons at the top'], ['Ladder', 'Walk into it. W up, S down', 'Walk into it. Push up, pull down'], ['Ledge', 'Walk along it. Only a jump takes you off', 'The same'],
+  ['Jump', 'Space', 'Jump button'], ['Duck', 'Hold C', 'Duck button, on and off'], ['Everything else: pick up, get in, push, switch', 'E', 'The yellow button'],
+  ['Journal, map and menu', 'J, M and Esc', 'Buttons at the top'], ['Full screen', 'F11, or the button in the menu', 'The button with four corners, at the top. If it is not there, use Share, then Add to Home Screen'], ['Ladder', 'Walk into it. W up, S down', 'Walk into it. Push up, pull down'], ['Ledge', 'Walk along it. Only a jump takes you off', 'The same'],
   ['Life Raft', 'Walk into the sea or the river. Paddle to the bank to get out', 'The same'], ['Jeep and Boat', 'W go, S reverse, A and D steer', 'Left thumb goes, reverses and steers'],
   ['Plane', 'W and S speed, A and D turn, mouse lifts the nose', 'Left thumb: speed and turning. Right thumb lifts the nose'], ['Machine gun', 'Mouse aims, hold left button to fire', 'Right thumb aims, hold Fire'],
 ];

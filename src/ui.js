@@ -27,7 +27,8 @@ export function makeUI(settings, on) { // on: play, fresh, resume, close, settin
     const key = [label, tip, T, m, g.p.mode, refused].join('|'); if (key === wasKeys) return; wasKeys = key;
     $('reach').hidden = T || !label || refused; if (label) $('reach').innerHTML = `<kbd>E</kbd> ${esc(label)}`; $('tip').hidden = !tip || refused; $('tip').textContent = tip; $('click').hidden = !refused;
     $('cross').hidden = ['jeep', 'boat', 'plane', 'lounger', 'trolley'].includes(m); $('cross').classList.toggle('near', !!label && m === 'foot'); $('scope').hidden = m !== 'scope'; $('sight').hidden = m !== 'gun';
-    const walk = m === 'foot' && g.p.mode === 'foot'; c.setPad(!T ? [] : [m === 'gun' ? { id: 'fire', label: 'Fire', at: [0, 0], big: true } : null, { id: 'act', label: label || 'Nothing here', at: m === 'gun' ? [1.4, 0] : [0, 0], big: m !== 'gun', off: !label }, walk ? { id: 'jump', label: 'Jump', at: [1.35, 0] } : null, walk ? { id: 'duck', label: 'Duck', at: [0, 1.35] } : null].filter(Boolean));
+    // Jump has the corner, as in other games. The action button keeps its place when there is no Jump, so tapping Jump never sets it off.
+    const walk = m === 'foot' && g.p.mode === 'foot'; c.setPad(!T ? [] : [m === 'gun' ? { id: 'fire', label: 'Fire', at: [0, 0], big: true } : null, { id: 'act', label: label || 'Nothing here', at: [1.4, 0], big: true, off: !label }, walk ? { id: 'jump', label: 'Jump', at: [0, 0], big: true, plain: true } : null, walk ? { id: 'duck', label: 'Duck', at: [0, 1.35] } : null].filter(Boolean));
   };
   ui.unread = v => { unread = v; $('journal').classList.toggle('new', v); };
   ui.fade = (seconds = 0.7, text = '') => { const f = $('fade'); f.textContent = text; f.style.transition = 'none'; f.style.opacity = 1; f.offsetWidth; f.style.transition = `opacity ${seconds}s ease-in`; f.style.opacity = 0; };

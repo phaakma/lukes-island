@@ -22,8 +22,9 @@ Map and story by Luke.
 | Run | Hold Shift | Push the left thumb further out |
 | Jump | Space | Jump button |
 | Duck | Hold C | Duck button |
-| Everything else | E | The big button, which says what it will do |
+| Everything else | E | The yellow button, which says what it will do |
 | Journal and map | J and M | Buttons at the top |
+| Full screen | F11, or the button in the menu | The button with four corners, at the top |
 
 Walk into a ladder to climb it, and into the water to launch the life raft. **How to play** in the menu covers the rest.
 

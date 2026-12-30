@@ -15,6 +15,7 @@ import { makeMood } from './mood.js';
 import { makeParticles } from './particles.js';
 import { makePlane } from './plane.js';
 import { addScenery, rest, restPlane } from './scenery.js';
+import { addSealife } from './sealife.js';
 import { makeSecret } from './secret.js';
 import { addLight, makeSky } from './sky.js';
 import { makeFalls, makeSea } from './water.js';
@@ -34,7 +35,7 @@ export function makeStage(canvas, w, rooms, { touch = false, heavy = false } = {
   const room = id => { if (!inside[id]) { inside[id] = makeInterior(rooms[id]); if (id === 'below') secret = makeSecret(inside[id], w, rooms.below); } return inside[id]; };
 
   // ---- things that move ----
-  const body = solid({ flatShading: false }), plane = makePlane(body), jeep = makeJeep(), boat = makeBoat(), raft = makeRaft(), canopy = makeCanopy(), cart = makeCart(), mineLever = makeLever(), wallLever = makeLever(0xb8352a, 0.5), guns = w.spots.guns.map(() => makeGun()), items = {}, particles = makeParticles();
+  const body = solid({ flatShading: false }), plane = makePlane(body), jeep = makeJeep(), boat = makeBoat(), raft = makeRaft(), canopy = makeCanopy(), cart = makeCart(), mineLever = makeLever(), wallLever = makeLever(0xb8352a, 0.5), guns = w.spots.guns.map(() => makeGun()), items = {}, particles = makeParticles(), sealife = addSealife(out, w, particles);
   const boards = mover([0, 1, 2, 3, 4, 5].map(i => box(0.1, 2.7 + (i % 3) * 0.12, 0.8, 5.35 + (i % 2) * 0.09, 1.35, -30.6 + i * 0.88, i % 2 ? 0x9c7b52 : 0x86684a, 0, 0, (i * 7 % 5 - 2) * 0.012)).concat([box(0.12, 0.24, 5.2, 5.24, 0.8, -28.4, 0x6e5138), box(0.12, 0.24, 5.2, 5.24, 1.95, -28.4, 0x6e5138)]));
   const flying = Array.from({ length: 7 }, (_, i) => mover([box(0.1, 2.4, 0.7, 0, 0, 0, i % 2 ? 0x9c7b52 : 0x86684a)])); let smash = 0;
   const oneBall = () => { const m = new THREE.Mesh(ballShape(), ballMaterial(false)); m.castShadow = true; return m; }, handBall = oneBall(), loadBall = { jeep: oneBall(), boat: oneBall() };
@@ -76,7 +77,7 @@ export function makeStage(canvas, w, rooms, { touch = false, heavy = false } = {
   const at = (v, dx, dz) => [v.x + dx * Math.cos(v.yaw) + dz * Math.sin(v.yaw), v.z - dx * Math.sin(v.yaw) + dz * Math.cos(v.yaw)];
 
   const stage = {
-    renderer, camera, mood, particles, plane, out, scene: out, tableau: null, get space() { return cur; }, scenery, room,
+    renderer, camera, mood, particles, plane, out, scene: out, tableau: null, get space() { return cur; }, scenery, sealife, room,
     set film(f) { film = f; }, get film() { return film; },
     before(g) { snap = take(g); }, prepare(id) { if (id !== 'out') renderer.compile(room(id).scene, camera); },
     reset(g) { snap = null; eye = 0; slip.set(0, 0, 0); lastMode = ''; particles.clear(); landed.afloat = false; if (g.S.did.raft === undefined) { const [a, b] = homeAt(706.5, 220.5); landed.space = 'out'; rest(w, raft, X(a), Z(b), 0.7, 0.1); } },
@@ -133,6 +134,10 @@ export function makeStage(canvas, w, rooms, { touch = false, heavy = false } = {
       if (!film) { // ease from one position to the next when getting in or out of something
         if (g.soft) { g.soft = 0; slip.copy(last).sub(camera.position); if (slip.length() > 7 || !lastMode) slip.set(0, 0, 0); } const yawLag = o && s[mode]?.yaw !== undefined ? s[mode].yaw - v[mode].yaw : 0; slip.multiplyScalar(Math.exp(-dt * 7)); camera.position.add(slip); last.copy(camera.position); lastMode = mode; camera.rotation.set(view.pitch, view.yaw - yawLag, roll); const now = camera.fov + (fov - camera.fov) * Math.min(1, dt * 8); if (Math.abs(now - camera.fov) > 0.01) camera.fov = now; }
       const close = cur === 'out' && mode !== 'gun' && mode !== 'plane' && mode !== 'film' ? 0.2 : 0.08, tall = camera.aspect < 1 ? 1.12 : 1; if (camera.near !== close || camera.shown !== camera.fov * tall) { camera.near = close; const keep = camera.fov; camera.shown = keep * tall; camera.fov = keep * tall; camera.updateProjectionMatrix(); camera.fov = keep; }
+
+      { // the whales and dolphins make room for whoever is on the water
+        const on = []; if (!film) { if (s.space === 'out' && p.y < 12) on.push({ x: px, z: pz, speed: s[mode]?.v ?? p.speed ?? 0 }); if (s.boat.space === 'out') on.push(s.boat); if (s.plane.out && s.plane.y < 12) on.push(s.plane); if (landed.space === 'out') on.push({ x: raft.position.x, z: raft.position.z, speed: 0 }); }
+        sealife.update(dt, on.map(q => ({ x: q.x, z: q.z, speed: q.speed ?? q.v })), camera, cur === 'out'); }
 
       // ---- spray, dust and smoke ----
       if ((dust -= dt) < 0) {

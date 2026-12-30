@@ -4,6 +4,7 @@ import { makeGame } from './game/game.js';
 import { makeStage } from './render/stage.js';
 import { makeControls, coarse } from './input.js';
 import { makeUI } from './ui.js';
+import { makeFullscreen } from './fullscreen.js';
 import { makeSound } from './sound.js';
 import { makeFilms } from './film.js';
 import { BOOKMARKS } from './game/bookmarks.js';
@@ -29,7 +30,7 @@ function begin() {
   });
   const useSettings = () => { controls.speed = settings.speed; controls.invert = settings.invert; controls.sticky = settings.sticky; g.pace = Math.max(0.5, Math.min(3, settings.walk)); sound.volume(); }; useSettings();
   for (const n of ['pointerup', 'keydown']) addEventListener(n, () => sound.wake()); // browsers allow sound only after a press
-  document.body.classList.toggle('touch', coarse);
+  document.body.classList.toggle('touch', coarse); makeFullscreen();
 
   // ---- playing and pausing ----
   const pause = () => { playing = false; controls.active = false; controls.clear(); controls.unlock(); sound.pause(true); };
