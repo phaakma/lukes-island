@@ -118,7 +118,7 @@ export function makeGame(w, rooms, on = () => {}) {
     } else add('plane', [s.plane.x, 1.5, s.plane.z], 3, 'Get in the Plane', () => { if (s.hand && s.hand !== 'ball') return g.say(`Put ${an(s.hand)} down first.`); if (s.hand) s.hand = null; g.before = g.save(); g.enter('plane'); }, { reach: 6 });
     // Outpost
     O.guns.forEach((q, i) => add('gun', [q.x, q.y, q.z], 0.7, 'Use the gun', () => { g.gun = i; g.enter('gun'); }, { hands: true }));
-    add('lever', O.lever, 0.3, 'Pull the lever', () => { if (g.pulled > 0) return g.say('Clunk. It needs a moment to fill up again.'); g.pulled = 12; sound('lever'); g.balls.rain(); g.page('lever'); g.say('Clunk. Rumble... Look out of the slit!', 4); });
+    add('lever', O.lever, 0.3, 'Pull the lever', () => { if (g.pulled > 0) return g.say('Clunk. It needs a moment to fill up again.'); g.pulled = 12; sound('lever'); g.balls.rain(); g.page('lever'); g.say('Clunk. Rumble... Look at the window!', 4); });
     { const e = [[O.hatchBunker, intoBelow('bunker', -4.4, 0, -Math.PI / 2)], [O.hatchStore, intoBelow('store', 27.5, 8.5, 0.2)], [O.hatchBridge, intoBelow('bridge', 153, -10, Math.PI / 2)]]; e.forEach(([q, a], i) => add('hatch' + i, q, 0.7, a.label, a.run, a)); }
     // Mountain
     add('mine', [X(350), L.FALLS.ledge + 1, Z(235)], 0.8, 'Go into the dark', () => { go('mine', 0, 0, 0.5, 0); g.page('mine'); }, { hands: true });
