@@ -16,9 +16,13 @@ Add the extras Paul and Luke asked for on 30 December 2026.
 - **Under the Outpost:** there is something there, with three ways in. What it holds is for Paul and Luke to discover, so it is not written down here.
 - **Sea cave:** reached by Life Raft or Boat through the north cliff, with a climb up to the Diamond Mine and diamonds on the way.
 - **River ride:** stepping into the river launches the Life Raft. It goes over every fall and down to the sea, with no Rescue.
-- **Parachutes:** two in the Hangars and one at the Mountain Wreck. Jumping, not walking, off the summit opens one. It can be steered and is lost on landing. A landing on water launches the Life Raft.
+- **Parachutes:** two in the Hangars and one at the Mountain Wreck. Jumping, not walking, off the summit opens one. It can be steered and is lost on landing. A landing on water launches the Life Raft. They are a secret: not in How to play, the README or `docs/`.
 
-Claude's own choices, to confirm: when all three parachutes are used, they return to where they were found. Heavy Plane Parts cannot ride the river.
+Settled by Paul (30 December 2026):
+
+- A used parachute goes straight back to where it was found.
+- Heavy Plane Parts cannot ride the river in the Life Raft.
+- The Boat can go up the river, under the Bridge, as far as the foot of the falls. Luke still only gets out at the Jetties, beside the Plane and in the sea cave.
 
 ## Build record
 

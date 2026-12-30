@@ -27,7 +27,7 @@ Decided by Claude while building, 30 December 2026, because Paul asked for sensi
 
 - **Delivery:** one HTML file. Desktop players can open it directly; phones and tablets use the hosted copy.
 - **Offline on touch devices:** not offered. There is no service worker.
-- **Publishing:** [a workflow](../../../.github/workflows/pages.yml) tests, builds and publishes on every push to `main`. It has not run yet, because there is no GitHub repo. Pages must be set to use GitHub Actions.
+- **Publishing:** [a workflow](../../../.github/workflows/pages.yml) tests, builds and publishes on every push to `main`. The repo is [phaakma/lukes-island](https://github.com/phaakma/lukes-island) and the game is at <https://phaakma.github.io/lukes-island/>.
 - **Saves:** kept on the device. No save code.
 - **Beta:** the README says phones and tablets are not fully tested.
 

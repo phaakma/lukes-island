@@ -109,12 +109,12 @@ export function buildWorld() {
   for (const [x, y] of L.BUNKERS) bunker(x, y);
 
   // ---- Bridge: damaged, with a narrow plank across the middle ----
-  const bridge = { fixed: false };
+  const bridge = { fixed: false, posts: [] };
   { const [a, b] = L.BRIDGE, top = 3.32;
     const k = { cx: X(lerp(a[0], b[0], 0.5)), cz: Z(lerp(a[1], b[1], 0.5)), w: 4.5, d: Math.hypot(b[0] - a[0], b[1] - a[1]) * 0.17, rot: Math.atan2(b[0] - a[0], b[1] - a[1]), top, bit: null };
     Object.assign(bridge, { deck: k, fix(on = true) { if (on === bridge.fixed) return; bridge.fixed = on; if (on) decks.push(k); else decks.splice(decks.indexOf(k), 1); } });
     deck(a, b, 4.5, top, 0, 0.42); deck(a, b, 4.5, top, 0.58, 1); deck(a, b, 1.1, top, 0.4, 0.6, 0xc39a63);
-    for (const t of [0.3, 0.42, 0.58, 0.7]) box(X(lerp(a[0], b[0], t)), top / 2 - 2, Z(lerp(a[1], b[1], t)), 3, top + 3, 0.7, Math.atan2(b[0] - a[0], b[1] - a[1]), POST, { solid: false }); }
+    for (const t of [0.3, 0.42, 0.58, 0.7]) { const q = { x: X(lerp(a[0], b[0], t)), z: Z(lerp(a[1], b[1], t)), w: 3, d: 0.7, rot: Math.atan2(b[0] - a[0], b[1] - a[1]) }; bridge.posts.push(q); box(q.x, top / 2 - 2, q.z, q.w, top + 3, q.d, q.rot, POST, { solid: false }); } }
 
   // ---- Hill, lower Mountain and Home Island ----
   aircraft('Holly Dolly', 396, 1066, 1.1, ['left wing']); aircraft("Sophia's Revenge", 424, 388, 2.6, ['propeller']);

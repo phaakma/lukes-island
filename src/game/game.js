@@ -35,7 +35,7 @@ export function makeGame(w, rooms, on = () => {}) {
     CHUTES.forEach((id, i) => put(id, CHUTE_AT[i]())); return S;
   }
   const S = () => g.S, CHUTE_AT = [() => { const h = w.sites.hangar, [x, z] = h.at(-16.1, 7.6); return [x, h.floor, z, 0.4]; }, () => { const h = w.sites.hangar2, [x, z] = h.at(15.9, 5.4); return [x, h.floor, z, 1.9]; }, () => beside("Sophia's Revenge", 1.3, 2.6, 0.5)];
-  g.putChutes = () => CHUTES.forEach((id, i) => { const [x, y, z, yaw] = CHUTE_AT[i](); g.S.items[id] = { at: 'world', space: 'out', x, y, z, yaw }; }); g.wall = (x, z, y, r) => hitsWall(w, x, z, y, r);
+  g.putChute = id => { const [x, y, z, yaw] = CHUTE_AT[CHUTES.indexOf(id)](); g.S.items[id] = { at: 'world', space: 'out', x, y, z, yaw }; }; g.wall = (x, z, y, r) => hitsWall(w, x, z, y, r);
   function apply() { // make the world agree with the state
     const s = g.S; w.bridge.fix(s.bridge); rooms.mine.boards.off = s.cart.smashed;
     const i = w.solids.indexOf(w.plane.solid); if (s.plane.out && i >= 0) w.solids.splice(i, 1); if (!s.plane.out && i < 0) w.solids.push(w.plane.solid);
@@ -44,7 +44,7 @@ export function makeGame(w, rooms, on = () => {}) {
   g.start = () => { g.S = fresh(); g.before = null; apply(); const [x, y] = L.PLACES.Plane; place(w, p, X(x), Z(y)); p.space = 'out'; view.yaw = Math.atan2(p.x - w.plane.x, p.z - w.plane.z); view.pitch = 0; on('start'); };
   g.save = () => { const s = g.S, land = p.mode === 'ladder' || p.mode === 'chute' || (p.mode === 'foot' && !p.on) ? p.safe : [p.x, p.z, p.y]; return JSON.stringify({ ...s, mode: ['jeep', 'boat', 'plane'].includes(s.mode) ? s.mode : 'foot', p: [...land, view.yaw, view.pitch] }); };
   g.load = text => {
-    const s = JSON.parse(text); if (s.v !== 1 || !s.p) throw new Error('Old save'); { const f = fresh(); g.S = { ...f, ...s, items: { ...f.items, ...s.items } }; } apply(); const [x, z, y, yaw, pitch] = s.p; p.space = s.space;
+    const s = JSON.parse(text); if (s.v !== 1 || !s.p) throw new Error('Old save'); { const f = fresh(); g.S = { ...f, ...s, items: { ...f.items, ...s.items } }; for (const id of CHUTES) if (g.S.items[id].at === 'used') g.putChute(id); } apply(); const [x, z, y, yaw, pitch] = s.p; p.space = s.space;
     if (s.plane.air) Object.assign(g.S.plane, LAUNCH, { y: 0, v: 0, air: false, pitch: 0, bank: 0 });
     place(spaceOf(s.space), p, x, z, y + 0.5); view.yaw = yaw; view.pitch = pitch; for (const k of ['jeep', 'boat', 'plane']) g.S[k].v = 0; if (s.hand === 'ball') g.S.hand = 'ball'; on('start');
   };
@@ -232,6 +232,7 @@ export function makeGame(w, rooms, on = () => {}) {
     const s = g.S, id = s.mode, v = s[id], sp = g.sp(), was = v.yaw, r = drive(id, v, sp, i, view.pitch, dt); view.yaw += v.yaw - was;
     if (i.idle > 1.5 && Math.abs(v.v) > 1) { view.yaw -= wrap(view.yaw - v.yaw) * Math.min(1, dt * 2); if (id !== 'plane') view.pitch -= view.pitch * Math.min(1, dt * 2); }
     if (r === 'bump') { sound('bump'); if (id === 'jeep' && V(v.z) < 526) g.say('Too rough up there for the Jeep. I will have to walk.', 4); else if (id === 'jeep' && !s.bridge && O.bridgeEnds.some(q => near(v, q[0], q[2]) < 6)) g.say('The Bridge is broken here. A Jeep needs more than one plank.', 4); }
+    if (r === 'bump' && id === 'boat' && s.space === 'out' && V(v.z) < 410 && U(v.x) < 400) g.say('This is as far as she floats. Listen to that waterfall!', 4);
     if (r === 'splash') { sound('splash'); g.say('Splashdown!'); } if (r === 'takeoff') { sound('takeoff'); did('fly'); }
     if (r === 'crash') { Object.assign(v, LAUNCH, { y: 0, v: 0, pitch: 0, bank: 0, air: false }); view.yaw = v.yaw; view.pitch = 0; on('fade'); sound('crash'); g.say('Bump! Back on the water, and not a scratch on her.', 4); }
     v.gone = (v.gone || 0) + Math.abs(v.v) * dt; if (v.gone > 50) did(id);

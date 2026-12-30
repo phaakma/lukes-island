@@ -31,6 +31,7 @@ export function jeepFits(w, x, z, y, yaw) {
 }
 export function boatFits(w, x, z, yaw) {
   for (const b of [-1.9, 0, 1.9]) { const [px, pz] = from({ x, z, yaw }, 0, b); if (w.surface(px, pz, 3).h > -0.6) return false; }
+  if (w.bridge?.posts.some(q => [-1.9, 0, 1.9].some(b => { const [px, pz] = from({ x, z, yaw }, 0, b), ax = px - q.x, az = pz - q.z, c = Math.cos(q.rot), n = Math.sin(q.rot); return Math.abs(ax * c - az * n) < q.w / 2 + 1.1 && Math.abs(ax * n + az * c) < q.d / 2 + 1.1; }))) return false;
   return !hitsWall(w, x, z, 0, 1.1, 3);
 }
 // One step of driving. Returns 'bump', 'crash', 'splash', 'takeoff' or nothing.

@@ -21,6 +21,7 @@ Desktop.ini
 .DS_Store
 
 # Original camera photos carry location data: never publish them.
-# Only the redrawn map belongs in docs/pictures.
+# Only the redrawn map and the title screen belong in docs/pictures.
 /docs/pictures/*
 !/docs/pictures/lukes-map.svg
+!/docs/pictures/title.png

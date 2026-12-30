@@ -62,8 +62,8 @@ export function makeRides(g, { sound }) {
     },
   };
   function land(wet) {
-    const it = g.S.items, id = CHUTES.find(g.has); if (id) it[id].at = 'used'; g.landed = { x: p.x, y: p.y, z: p.z, yaw: chute.yaw, wet }; g.S.did.jump = true; chute = null; if (!wet) sound('bump');
-    if (CHUTES.every(k => it[k].at === 'used')) { g.putChutes(); g.say('Down safely! That was the last one. Or did I see more where I found them?', 5); } else g.say(wet ? 'Splash! The Life Raft can have me back. The parachute is soaked.' : 'Down safely! The parachute is in a terrible knot. I need another one.', 5);
+    const id = CHUTES.find(g.has); if (id) g.putChute(id); /* back where it was found */ g.landed = { x: p.x, y: p.y, z: p.z, yaw: chute.yaw, wet }; g.S.did.jump = true; chute = null; if (!wet) sound('bump');
+    g.say(wet ? 'Splash! The Life Raft can have me back. The parachute is soaked.' : 'Down safely! The parachute is in a terrible knot. I need another one.', 5);
   }
   return api;
 }
