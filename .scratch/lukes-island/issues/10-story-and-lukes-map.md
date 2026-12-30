@@ -54,7 +54,7 @@ The Journal's first page then appears, handwritten, even if the crash was skippe
 |---|---|---|
 | Boat | "Key's at the Outpost. Spark plug's in the Hangar for cleaning. Fuel's in the shed." | Boat Parts |
 | Jeep | "Battery flat AGAIN. Spare's at the Airfield." | Battery |
-| Bridge sign | "NO VEHICLES. Planks at the Outpost." | Planks |
+| Bridge sign | "NO VEHICLE ACCESS. Awaiting repairs." | The Bridge needs mending. It does not say where the planks are |
 | Hangar logbook | "Lost two today. One down on the Hill, one low on the Mountain. Both crews safe." | Left wing, propeller |
 | Wreck by the runway | "Engine's on the stand in the Hangar. Radiator's gone to the Outpost for mending." | Engine, radiator |
 

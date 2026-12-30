@@ -67,7 +67,7 @@ export function dress(w, { box, block, turned }) {
   // ---- Bridge: a sign at each end, and a low steel door under the west end ----
   { const [a, b] = L.BRIDGE, n = Math.hypot(b[0] - a[0], b[1] - a[1]), rot = Math.atan2(b[0] - a[0], b[1] - a[1]);
     const at = (along, side) => [X(a[0] + (b[0] - a[0]) / n * along - (b[1] - a[1]) / n * side), Z(a[1] + (b[1] - a[1]) / n * along + (b[0] - a[0]) / n * side)];
-    S.bridgeSigns = [[-1.5, 3.2, rot + Math.PI], [n + 1.5, -3.2, rot]].map(([al, s, yaw]) => { const [x, z] = at(al, s), f = w.ground(x, z); box(x, f + 0.9, z, 0.12, 1.8, 0.12, rot, DARKWOOD); box(x, f + 1.6, z, 1.7, 0.75, 0.08, rot, CREAM, PLAIN); w.signs.push({ text: 'NO VEHICLES.\nPlanks at the\nOutpost.', x: x + Math.sin(yaw) * 0.05, y: f + 1.6, z: z + Math.cos(yaw) * 0.05, yaw, w: 1.6, h: 0.7, style: 'stencil' }); return [x, f + 1.2, z]; });
+    S.bridgeSigns = [[-1.5, 3.2, rot + Math.PI], [n + 1.5, -3.2, rot]].map(([al, s, yaw]) => { const [x, z] = at(al, s), f = w.ground(x, z); box(x, f + 0.9, z, 0.12, 1.8, 0.12, rot, DARKWOOD); box(x, f + 1.65, z, 2.1, 1.1, 0.08, rot, 0xe9b824, PLAIN); w.signs.push({ text: 'NO VEHICLE ACCESS\nAwaiting repairs', x: x + Math.sin(yaw) * 0.05, y: f + 1.65, z: z + Math.cos(yaw) * 0.05, yaw, w: 2.1, h: 1.1, style: 'warning' }); return [x, f + 1.2, z]; });
     const rail = (t0, t1, side) => { const m = at((t0 + t1) / 2 * n, side); box(m[0], 4.2, m[1], 0.1, 0.12, (t1 - t0) * n, rot, WOOD, PLAIN); for (let t = t0 * n; t <= t1 * n + 0.1; t += 3) { const q = at(t, side); box(q[0], 3.8, q[1], 0.14, 1, 0.14, rot, DARKWOOD, PLAIN); } };
     for (const s of [-2.2, 2.2]) { rail(0, 0.41, s); rail(0.59, 1, s); }
     S.bridgeEnds = [at(n * 0.4, 0), at(n * 0.6, 0)].map(([x, z]) => [x, 3.4, z]);

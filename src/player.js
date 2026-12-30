@@ -68,7 +68,7 @@ function grabLadder(w, p, ux, uz) {
 }
 
 // Move one time step. (dx, dz) is the wanted direction in world axes, up to length 1.
-export function step(w, p, { dx, dz, run, jump }, dt) {
+export function step(w, p, { dx, dz, run, jump, pace = 1 }, dt) {
   const len = Math.hypot(dx, dz), ux = len > 0.01 ? dx / len : 0, uz = len > 0.01 ? dz / len : 0;
   if (p.mode === 'ladder') return onLadder(w, p, ux, uz, len, jump, dt);
   if (p.mode === 'foot' && len > 0.01 && grabLadder(w, p, ux, uz)) return;
@@ -76,7 +76,7 @@ export function step(w, p, { dx, dz, run, jump }, dt) {
   const wet = p.mode === 'swim' || p.mode === 'afloat';
   if (len > 0.01) {
     const edging = p.on && p.bit === 'ledge' && w.surface(p.x, p.z, p.y + 0.1).deck?.bit === 'ledge';
-    const v = p.mode === 'swim' ? SPEED.swim : p.mode === 'afloat' ? SPEED.raft : edging ? SPEED.edge : run ? SPEED.run : SPEED.walk;
+    const v = p.mode === 'swim' ? SPEED.swim : p.mode === 'afloat' ? SPEED.raft : edging ? SPEED.edge : (run ? SPEED.run : SPEED.walk) * pace;
     const mx = ux * Math.min(1, len) * v * dt, mz = uz * Math.min(1, len) * v * dt;
     // Edging: hug the rock. Pushing outwards does nothing, so only a jump can take you off.
     const outwards = edging && (() => { const s = w.surface(p.x + mx, p.z + mz, p.y + 0.75); return !s.deck && s.h < p.y - 1; })();

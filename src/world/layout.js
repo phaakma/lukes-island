@@ -51,6 +51,7 @@ export const PATHS = {
   jettyBay: [[588, 597], [574, 630], [566, 646]],
 };
 export const JETTY_BOAT = { x: 596.8, y: 567.9, yaw: -0.41 };                 // the Boat's mooring
+export const RIVER_JETTY = [[506.5, 803], [521.5, 803]];                      // west bank, 15 m south of the Bridge
 export const CRANE = [586.6, 606.5];                                          // beside the longer Jetty
 export const JEEP_START = { x: 345, y: 850, yaw: 0.5 };
 export const PARTY = { x: 620, y: 999, net: [647, 996] };                      // the beach west of the river mouth

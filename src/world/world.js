@@ -116,6 +116,8 @@ export function buildWorld() {
     deck(a, b, 4.5, top, 0, 0.42); deck(a, b, 4.5, top, 0.58, 1); deck(a, b, 1.1, top, 0.4, 0.6, 0xc39a63);
     for (const t of [0.3, 0.42, 0.58, 0.7]) { const q = { x: X(lerp(a[0], b[0], t)), z: Z(lerp(a[1], b[1], t)), w: 3, d: 0.7, rot: Math.atan2(b[0] - a[0], b[1] - a[1]) }; bridge.posts.push(q); box(q.x, top / 2 - 2, q.z, q.w, top + 3, q.d, q.rot, POST, { solid: false }); } }
 
+  { const [a, b] = L.RIVER_JETTY; deck(a, b, 2.4, 1.25); for (const x of [512.5, 517, 521]) for (const s of [-1.1, 1.1]) box(X(x), -0.6, Z(a[1] + s), 0.24, 4.6, 0.24, 0, POST, { solid: false }); }
+
   // ---- Hill, lower Mountain and Home Island ----
   aircraft('Holly Dolly', 396, 1066, 1.1, ['left wing']); aircraft("Sophia's Revenge", 424, 388, 2.6, ['propeller']);
   // The Plane has its own model, so only its body and floats are needed here, to walk into.
@@ -177,7 +179,7 @@ export function buildWorld() {
         if (x < 392 && y > 795 && y < 945) continue;                                  // Outpost: clear view out to sea
         if (x > 325 && x < 446 && y > 205 && y < 312 && (tree || x > 362 || y > 236)) continue; // waterfall and path
         if (paths.some(p => pathDist(x, y, p) < 7)) continue;
-        if (!away(x, y, [628, 1004], 36) || !away(x, y, [502, 790], 14)) continue;
+        if (!away(x, y, [628, 1004], 36) || !away(x, y, [502, 790], 14) || !away(x, y, L.RIVER_JETTY[0], 9)) continue;
       }
       out.push([X(x), h, Z(y), size, turn]);
     }

@@ -62,8 +62,11 @@ export function makeUI(settings, on) { // on: play, fresh, resume, close, settin
   ui.menu = g => { $('backjeep').hidden = !g.S.jeep.power; $('backboat').hidden = !g.S.boat.ready; ui.show('menu'); };
   const how = T => { $('howrows').innerHTML = HELP.map(([a, k, t]) => `<tr><th>${esc(a)}</th><td>${esc(T ? t : k)}</td></tr>`).join(''); };
   ui.how = (T, from) => { how(T); $('howtouch').textContent = T ? 'Show the keyboard controls' : 'Show the touch controls'; $('howtouch').onclick = () => ui.how(!T, from); ui.show('how', from); };
-  const FIELDS = { volume: 'range', speed: 'range', invert: 'check', sticky: 'check', hints: 'check', calm: 'check' };
-  for (const [k, kind] of Object.entries(FIELDS)) { const f = $('s-' + k); if (kind === 'range') f.value = settings[k]; else f.checked = settings[k]; f.addEventListener('input', () => { settings[k] = kind === 'range' ? +f.value : f.checked; on.setting(k); }); }
+  const showWalk = () => { $('walkshow').textContent = '\u00d7' + settings.walk.toFixed(1); }; showWalk();
+  const FIELDS = { music: 'range', effects: 'range', always: 'check', walk: 'range', speed: 'range', invert: 'check', sticky: 'check', hints: 'check', calm: 'check' };
+  for (const [k, kind] of Object.entries(FIELDS)) { const f = $('s-' + k); if (kind === 'range') f.value = settings[k]; else f.checked = settings[k]; f.addEventListener('input', () => { settings[k] = kind === 'range' ? +f.value : f.checked; showWalk(); on.setting(k); }); }
+  // Five clicks on the title within five seconds show the walking speed.
+  let taps = []; $('settitle').addEventListener('click', e => { taps = [...taps.filter(t => e.timeStamp - t < 5000), e.timeStamp]; if (taps.length >= 5) $('walkfield').hidden = false; });
   ui.end = (kind, medal) => { $('endline').textContent = medal ? ENDING.medal : ''; $('endmore').textContent = kind === 'mine' ? '' : kind === 'clue' ? 'Somewhere on the island, there are more where those came from.' : 'The island still has a secret or two.'; ui.show('end'); };
   const click = (id, f) => { $(id).onclick = f; };
   click('continue', () => on.play()); click('start', () => { if ($('continue').hidden) on.fresh(); else ui.sure('title'); }); ui.sure = from => { ui.show('sure', from); }; click('sureyes', () => on.fresh()); click('sureno', () => ui.back());

@@ -7,11 +7,11 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), NOTES = { C: 0, D: 2, E:
 const hz = n => { const m = /^([A-G])([#b]?)(\d)$/.exec(n); return 440 * 2 ** ((NOTES[m[1]] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0) + (+m[3] - 4) * 12 - 9) / 12); };
 
 export function makeSound(w, settings) {
-  let C = null, master, sfx, world, white, loops = {}, songs = {}, paused = false, falls = [X(FALLS.x), 62, Z(FALLS.face)], chirp = 3, drip = 2, coast = 0, look = 0;
+  let C = null, effects, tunes, sfx, world, white, loops = {}, songs = {}, paused = false, falls = [X(FALLS.x), 62, Z(FALLS.face)], chirp = 3, drip = 2, coast = 0, look = 0;
   const now = () => C.currentTime, gain = (v, to) => { const g = C.createGain(); g.gain.value = v; g.connect(to); return g; };
   function open() {
     if (C) return true; const A = window.AudioContext || window.webkitAudioContext; if (!A) return false; try { C = new A(); } catch { return false; }
-    const squash = C.createDynamicsCompressor(); squash.threshold.value = -14; squash.connect(C.destination); master = gain(settings.volume, squash); sfx = gain(1, master); world = gain(1, master);
+    const squash = C.createDynamicsCompressor(); squash.threshold.value = -14; squash.connect(C.destination); effects = gain(settings.effects, squash); tunes = gain(settings.music, squash); sfx = gain(1, effects); world = gain(1, effects);
     white = C.createBuffer(1, C.sampleRate * 2, C.sampleRate); const d = white.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     const hiss = (type, f, q) => { const s = C.createBufferSource(); s.buffer = white; s.loop = true; const b = C.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; const g = gain(0, world); s.connect(b).connect(g); s.start(0, Math.random()); return { g: g.gain, f: b.frequency }; };
     loops = { sea: hiss('lowpass', 500, 0.4), wash: hiss('bandpass', 1500, 0.5), wind: hiss('bandpass', 420, 0.8), falls: hiss('lowpass', 1300, 0.3), roll: hiss('lowpass', 160, 2), rain: hiss('highpass', 2600, 0.3), air: hiss('bandpass', 700, 0.4) };
@@ -39,7 +39,7 @@ export function makeSound(w, settings) {
 
   // ---- music: short tunes written as text, played by a few made-up instruments ----
   function song(s) {
-    const g = gain(0, world), f = C.createBiquadFilter(); f.type = s.old ? 'bandpass' : 'lowpass'; f.frequency.value = s.old ? 1300 : 9000; f.Q.value = s.old ? 0.6 : 0.2; f.connect(g); const parts = s.parts.map(p => ({ ...p, notes: p.notes.trim().split(/\s+/) })), beat = 60 / s.bpm / 2; let step = 0, next = 0, live = false;
+    const g = gain(0, tunes), f = C.createBiquadFilter(); f.type = s.old ? 'bandpass' : 'lowpass'; f.frequency.value = s.old ? 1300 : 9000; f.Q.value = s.old ? 0.6 : 0.2; f.connect(g); const parts = s.parts.map(p => ({ ...p, notes: p.notes.trim().split(/\s+/) })), beat = 60 / s.bpm / 2; let step = 0, next = 0, live = false;
     const drum = (n, t) => { const at = t - now(); if (n === 'k') tone(120, { to: 45, at, len: 0.14, v: 0.4, out: f }); if (n === 's') puff(1800, { at, len: 0.09, v: 0.17, out: f }); if (n === 'h') puff(7000, { at, len: 0.03, v: 0.07, type: 'highpass', out: f }); };
     const voice = (p, n, t) => { let hold = 1; while (p.notes[(step + hold) % p.notes.length] === '-' && hold < 12) hold++; const len = beat * hold, at = Math.max(0, t - now());
       for (const k of n.split('+')) { const q = hz(k); if (p.as === 'pan') { tone(q, { at, len: 0.5, v: 0.17, out: f }); tone(q * 2, { at, len: 0.3, v: 0.07, out: f }); tone(q * 3.01, { at, len: 0.12, v: 0.03, out: f }); } else if (p.as === 'bass') tone(q, { at, len: len * 0.8, v: 0.24, type: 'triangle', up: 0.01, out: f }); else if (p.as === 'pluck') { tone(q, { at, len: Math.max(0.5, len), v: 0.13, type: 'triangle', out: f }); tone(q * 2, { at, len: 0.18, v: 0.035, out: f }); } else if (p.as === 'horn') { tone(q, { at, len: len * 0.85, v: 0.07, type: 'sawtooth', up: 0.03, out: f }); tone(q, { at, len: len * 0.85, v: 0.08, type: 'triangle', up: 0.03, out: f }); } else tone(q, { at, len: len * 1.1, v: 0.045, type: 'triangle', up: 0.08, out: f }); } };
@@ -48,7 +48,7 @@ export function makeSound(w, settings) {
 
   const api = {
     get ready() { return !!C && C.state === 'running'; },
-    wake() { if (open() && C.state === 'suspended') C.resume().catch(() => {}); }, volume(v) { if (C) master.gain.setTargetAtTime(v, now(), 0.05); }, pause(v) { paused = v; }, hidden(v) { if (C) { if (v) C.suspend(); else C.resume().catch(() => {}); } },
+    wake() { if (open() && C.state === 'suspended') C.resume().catch(() => {}); }, volume() { if (C) { effects.gain.setTargetAtTime(settings.effects, now(), 0.05); tunes.gain.setTargetAtTime(settings.music, now(), 0.05); } }, pause(v) { paused = v; }, hidden(v) { if (C) { if (v) C.suspend(); else C.resume().catch(() => {}); } },
     play(n) { if (C && C.state === 'running') NOISES[n]?.(); },
     event(n, d, g, away = 10) {
       if (!C || C.state !== 'running') return; if (n === 'sound') NOISES[d]?.(); if (n === 'journal') NOISES.page(); if (n === 'pop' || n === 'shot') NOISES[n](); if (n === 'bounce') { const far = clamp(1 - away / 40, 0.05, 1); tone(170 + Math.random() * 50, { to: 110, len: 0.08, v: 0.13 * far }); }
@@ -65,9 +65,10 @@ export function makeSound(w, settings) {
       set(loops.air, m === 'plane' ? clamp(v / 45, 0, 1) * 0.07 : p.mode === 'afloat' && !film ? 0.008 * p.speed + (g.rides.rafting ? 0.03 : 0) : p.mode === 'chute' && !film ? 0.045 : 0); set(loops.roll, !film && g.rolling > 0.05 ? clamp(g.rolling / 4, 0.15, 1) * 0.75 : 0, 0.08); set(loops.hum, s.space === 'below' && !film && out === false ? 0.03 : 0, 0.4);
       if (k && !film) { if (out && (chirp -= dt) < 0) { chirp = 3 + Math.random() * 7; (coast > 0.45 || Math.random() < 0.3) && high < 0.7 ? gull() : bird(); } if ((s.space === 'sea' || s.space === 'mine') && (drip -= dt) < 0) { drip = 0.8 + Math.random() * 3.5; const f = 900 + Math.random() * 900; tone(f, { to: f * 1.5, len: 0.07, v: 0.05 }); tone(f, { to: f * 1.5, at: 0.17, len: 0.07, v: 0.015 }); } }
       // music that has a place in the world
-      const near2 = (at, r) => clamp(1 - Math.hypot(x - at[0], z - at[2]) / r, 0, 1) ** 2, O = w.spots, party = !film && s.space === 'out' && s.music ? near2(O.music, 170) : 0; songs.party.volume(party * 0.8); songs.party.filter.setTargetAtTime(500 + party * 9000, t, 0.2); const B = g.rooms.below.spots, down = !film && s.space === 'below' && s.mode !== 'scope';
-      songs.swing.volume(down && s.radio === 1 ? near2(B.radio, 34) * 0.7 : 0); songs.waltz.volume(down && s.gramophone ? near2(B.gramophone, 38) * 0.8 : 0); if (down && s.radio > 1 && near2(B.radio, 24) > 0.01) { set(loops.wind, near2(B.radio, 24) * (s.radio === 5 ? 0.09 : 0.03), 0.1); if (s.radio === 3 && Math.random() < dt * 5) tone(700, { len: Math.random() < 0.4 ? 0.2 : 0.07, v: 0.05 * near2(B.radio, 24), type: 'square' }); if (s.radio === 5 && Math.random() < dt * 0.9) tone(200 + [0, 22, 50, 67][Math.floor(Math.random() * 4)], { len: 0.6, v: 0.05 * near2(B.radio, 24), up: 0.15 }); if ((s.radio === 2 || s.radio === 4) && Math.random() < dt * 6) puff(500 + Math.random() * 900, { len: 0.09, v: 0.1 * near2(B.radio, 24), q: 6 }); }
-      songs.theme.volume(film ? films.music : 0, 0.8); for (const n in songs) songs[n].run();
+      const near2 = (at, r) => clamp(1 - Math.hypot(x - at[0], z - at[2]) / r, 0, 1) ** 2, O = w.spots, party = !film && s.space === 'out' && s.music ? near2(O.music, 170) : 0; songs.party.volume(k * party * 0.8); songs.party.filter.setTargetAtTime(500 + party * 9000, t, 0.2); const B = g.rooms.below.spots, down = !film && s.space === 'below' && s.mode !== 'scope';
+      const radio = down && s.radio ? near2(B.radio, 34) : 0, gramophone = down && s.gramophone ? near2(B.gramophone, 38) : 0; songs.swing.volume(k && s.radio === 1 ? radio * 0.7 : 0); songs.waltz.volume(k * gramophone * 0.8); if (down && s.radio > 1 && near2(B.radio, 24) > 0.01) { set(loops.wind, near2(B.radio, 24) * (s.radio === 5 ? 0.09 : 0.03), 0.1); if (s.radio === 3 && Math.random() < dt * 5) tone(700, { len: Math.random() < 0.4 ? 0.2 : 0.07, v: 0.05 * near2(B.radio, 24), type: 'square' }); if (s.radio === 5 && Math.random() < dt * 0.9) tone(200 + [0, 22, 50, 67][Math.floor(Math.random() * 4)], { len: 0.6, v: 0.05 * near2(B.radio, 24), up: 0.15 }); if ((s.radio === 2 || s.radio === 4) && Math.random() < dt * 6) puff(500 + Math.random() * 900, { len: 0.09, v: 0.1 * near2(B.radio, 24), q: 6 }); }
+      // the theme: all the time if wanted, even in the menus, but it makes way for any other music nearby
+      const under = settings.always ? 0.32 * clamp(1 - 3 * Math.max(party, radio, gramophone), 0, 1) : 0; songs.theme.volume(Math.max(under, film && (k || settings.always) ? films.music : 0), 0.8); for (const n in songs) songs[n].run();
     },
   };
   return api;

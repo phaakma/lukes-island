@@ -24,11 +24,11 @@ export function dressBelow(s, k) {
   const { put, spots: S } = s, P = { solid: false };
   const ladderTo = (x, z, turn, h = 3.2) => { const c = Math.cos(turn), n = Math.sin(turn); for (const e of [-0.3, 0.3]) put(x + c * e, 0, z - n * e, 0.07, h, 0.07, STEEL, { turn, ...P }); for (let u = 0.3; u < h; u += 0.38) put(x, u, z, 0.6, 0.06, 0.06, STEEL, { turn, ...P }); };
   ladderTo(-5.7, 0, Math.PI / 2); ladderTo(28.7, 8.5, Math.PI / 2, 3); ladderTo(154.6, -10, Math.PI / 2, 3.4);
-  // pipes and arrows along the corridor
-  for (let x = 0; x < 40; x += 8) { put(x + 4, 2.45, -1.36, 8, 0.12, 0.12, STEEL, P); put(x + 4, 2.25, -1.38, 8, 0.07, 0.07, RED, P); put(x + 4, 2.5, 1.38, 8, 0.1, 0.1, BRASS, P); }
+  // pipes along the corridor, tight to the ceiling so they clear the door signs
+  for (let x = 0; x < 40; x += 8) { put(x + 4, 2.67, -1.42, 8, 0.12, 0.12, STEEL, P); put(x + 4, 2.72, -1.29, 8, 0.07, 0.07, RED, P); put(x + 4, 2.69, 1.42, 8, 0.1, 0.1, BRASS, P); }
   s.sign('STATION K', -1, 2.35, -2.46, 0, 0, 0); s.signs.pop();
   s.sign('STATION K\nIf you can read this, you are\nsupposed to be here. Probably.', -3.2, 1.75, -2.46, 0, 2.3, 0.9);
-  for (const [t, x, z, yaw] of [['OPERATIONS', 13, -1.46, 0], ['RADIO', 27, -1.46, 0], ['BUNKS AND MESS', 11, 1.46, Math.PI], ['STORES', 24, 1.46, Math.PI], ["COLONEL'S OFFICE", 35, 1.46, Math.PI]]) s.sign(t, x, 2.5, z, yaw, 1.9, 0.3);
+  for (const [t, x, z, yaw] of [['OPERATIONS', 13, -1.46, 0], ['RADIO', 27, -1.46, 0], ['BUNKS AND MESS', 11, 1.46, Math.PI], ['STORES', 24, 1.46, Math.PI], ["COLONEL'S OFFICE", 35, 1.46, Math.PI]]) s.sign(t, x, 2.48, z, yaw, 1.9, 0.3);
   s.sign('DOCK  →', 38.2, 1.7, -1.46, 0, 1.5, 0.4); s.sign('SMILE. IT CONFUSES THE SERGEANT.', 18.5, 1.6, 1.46, Math.PI, 2.6, 0.3); s.sign('LOOSE LIPS SINK SHIPS.\nLoose shoelaces sink corporals.', 5.6, 1.6, -1.46, 0, 2.6, 0.6);
 
   // ---- operations ----

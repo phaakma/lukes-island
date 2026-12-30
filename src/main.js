@@ -9,7 +9,7 @@ import { makeFilms } from './film.js';
 
 const $ = id => document.getElementById(id), query = new URLSearchParams(location.search), testing = query.has('test');
 const keep = { get(k) { try { return localStorage.getItem('lukes-island-' + k); } catch { return null; } }, set(k, v) { try { localStorage.setItem('lukes-island-' + k, v); return true; } catch { return false; } }, wipe(k) { try { localStorage.removeItem('lukes-island-' + k); } catch { /* nothing kept */ } } };
-const settings = { volume: 0.7, speed: 1, invert: false, sticky: false, hints: true, calm: matchMedia('(prefers-reduced-motion: reduce)').matches }; try { Object.assign(settings, JSON.parse(keep.get('settings') || '{}')); } catch { /* use the usual ones */ }
+const settings = { music: 0.7, effects: 0.7, always: true, walk: 1, speed: 1, invert: false, sticky: false, hints: true, calm: matchMedia('(prefers-reduced-motion: reduce)').matches }; try { const { volume, ...old } = JSON.parse(keep.get('settings') || '{}'); Object.assign(settings, volume === undefined ? {} : { music: volume, effects: volume }, old); } catch { /* use the usual ones */ }
 
 function begin() {
   const w = buildWorld(), rooms = makeRooms(), canvas = $('view');
@@ -20,10 +20,11 @@ function begin() {
   const films = makeFilms(stage, g, sound, () => ui);
   const ui = makeUI(settings, {
     play: () => resume(true), fresh, close: () => (mode === 'title' ? title() : resume()), title, tick: () => sound.play('click'), touch: () => controls.device === 'touch',
-    setting: () => { useSettings(); keep.set('settings', JSON.stringify(settings)); }, stuck: what => { resume(); g.stuck(what); controls.calm(); }, safe: code => { const ok = g.trySafe(code); if (ok) resume(); return ok; },
+    setting: k => { useSettings(); keep.set('settings', JSON.stringify(settings)); if (k === 'effects') sound.play('click'); }, stuck: what => { resume(); g.stuck(what); controls.calm(); }, safe: code => { const ok = g.trySafe(code); if (ok) resume(); return ok; },
     skip: () => films.skip(), again: fresh, explore: () => { films.stop(); g.keepExploring(); mode = 'play'; resume(); ui.fade(1.2); save(); },
   });
-  const useSettings = () => { controls.speed = settings.speed; controls.invert = settings.invert; controls.sticky = settings.sticky; sound.volume(settings.volume); }; useSettings();
+  const useSettings = () => { controls.speed = settings.speed; controls.invert = settings.invert; controls.sticky = settings.sticky; g.pace = Math.max(0.5, Math.min(3, settings.walk)); sound.volume(); }; useSettings();
+  for (const n of ['pointerup', 'keydown']) addEventListener(n, () => sound.wake()); // browsers allow sound only after a press
   document.body.classList.toggle('touch', coarse);
 
   // ---- playing and pausing ----

@@ -19,7 +19,7 @@ export const PAGES = {
   map: { me: "Found an army map in a washed-up crate, with some tinned food. TOP SECRET, it says. Not any more! The big island is just called the Mainland. The Life Raft should get me there: I only have to walk into the sea." },
   boat: { title: 'Note in the Boat', note: "Key's at the Outpost. Spark plug's in the Hangar for cleaning. Fuel's in the shed.", me: 'A boat with no key, no spark plug and no fuel. So, a bathtub.' },
   jeep: { title: 'Note in the Jeep', note: "Battery flat AGAIN. Spare's at the Airfield.", me: 'An army Jeep, with a winch! Only the battery is flat.' },
-  bridge: { title: 'Sign at the Bridge', note: 'NO VEHICLES. Planks at the Outpost.', me: 'I can walk across. A Jeep would go for a swim.' },
+  bridge: { title: 'Sign at the Bridge', note: 'NO VEHICLE ACCESS\nAwaiting repairs', me: 'I can walk across. A Jeep would go for a swim.' },
   log: { title: 'Hangar logbook', note: 'Lost two today. One down on the Hill, one low on the Mountain. Both crews safe.', me: 'Those planes are the same type as mine. Their parts will fit!' },
   wreck: { title: 'Note on the runway wreck', note: "Engine's on the stand in the Hangar. Radiator's gone to the Outpost for mending.", me: 'Same type of plane as mine. Somebody painted a name on this one. I approve.' },
   scrap: { title: 'Scrap of paper in a locker', note: "there's more where the water falls", me: 'It was wrapped round a diamond. A real one!' },

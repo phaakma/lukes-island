@@ -103,9 +103,16 @@ part('River ride', () => {
   const bad = []; for (const [x, y] of [[346, 256], ...b.w.stream.filter((q, i) => i % 6 === 2 && q[1] - b.w.ground(q[0], q[2]) > 0.3).map(q => [U(q[0]), V(q[2])]), [529, 831], [441, 641], [585, 897]]) { let ways = 0, on = 0; for (const a of [0, 1, 2, 3]) { b.warp(x, y); b.wait(1.2); if (p.mode === 'afloat') on++; g.view.yaw = a * Math.PI / 2; for (let k = 0; k < 40 && p.mode === 'afloat'; k++) b.wait(0.5, { fwd: 1 }); if (p.mode === 'foot') ways++; } if (ways < 2 || on < 4) bad.push(`${x.toFixed(0)},${y}: ${on} ${ways}`); } check('the river floats the raft, with ways out', !bad.length, bad.join('  '));
   let fell = 0; for (const x of [345, 348, 350, 352, 355]) { b.warp(x, 246, 74); b.wait(8, { fwd: 1 }); if (p.rescues) fell++; p.rescues = 0; g.view.yaw = Math.PI; } check('nobody is hurt jumping the falls', fell === 0, `${fell} rescues`);
 });
+part('Walking speed', () => {
+  const far = (pace, run) => { fresh(); g.pace = pace; b.warp(735, 640); g.view.yaw = 0; b.wait(0.2); const z = p.z; b.wait(2, { fwd: 1, run }); return (z - p.z) / 2; };
+  for (const [pace, run, want] of [[undefined, false, 3], [1, true, 6], [0.5, false, 1.5], [0.5, true, 3], [3, false, 9], [3, true, 18]]) { const v = far(pace, run); check(`speed ${pace ?? 'usual'}${run ? ', running' : ''}`, Math.abs(v - want) < want * 0.04, v.toFixed(2)); }
+  // flat out at the walls of a hangar, from inside: nothing lets Luke through
+  fresh(); g.pace = 3; const h = b.w.sites.hangar, c = h.at(0, 0); let out = 0; for (let a = 0; a < 6.28; a += 0.13) { p.x = c[0]; p.z = c[1]; p.y = h.floor; p.on = true; p.mode = 'foot'; g.view.yaw = a; b.wait(2.5, { fwd: 1, run: true }); const e = h.at(1, 0), f = h.at(0, 1), dx = p.x - c[0], dz = p.z - c[1], side = dx * (e[0] - c[0]) + dz * (e[1] - c[1]), back = dx * (f[0] - c[0]) + dz * (f[1] - c[1]); if (back > 14 || (Math.abs(side) > 17 && back > -14)) out++; } check('walls still hold at top speed', out === 0, String(out)); // the open door is at the front
+});
 part('Boat up the river', () => {
-  fresh(); const B = S().boat; B.has = ['key', 'plug', 'fuel']; B.ready = true; B.load = ['engine']; S().items.engine.at = 'boat'; Object.assign(B, { x: X(735), z: Z(972), yaw: 0.8 }); S().mode = 'boat';
-  check('sails in from the sea and up to the Bridge', b.boatTo(X(530), Z(815), 3), b.at()); check('sails under the Bridge', b.boatTo(X(521), Z(750), 3), b.at());
+  fresh(); const B = S().boat; B.has = ['key', 'plug', 'fuel']; B.ready = true; S().pages.push('boat'); B.load = ['engine']; S().items.engine.at = 'boat'; Object.assign(B, { x: X(735), z: Z(972), yaw: 0.8 }); S().mode = 'boat';
+  check('sails in from the sea and up to the Bridge', b.boatTo(X(530), Z(815), 3), b.at()); { const j = L.RIVER_JETTY[1]; check('sails to the river Jetty', b.boatTo(X(j[0] + 3), Z(j[1]), 1.5), b.at()); g.stop(); check('steps onto the river Jetty', S().mode === 'foot' && p.y > 1 && p.mode === 'foot', b.at()); check('walks up to the road and back', b.to(485, 797, 1.5) && b.to(j[0] - 2, j[1], 1), b.at()); use('boat', /Get in/); }
+  check('sails under the Bridge', b.boatTo(X(521), Z(750), 3), b.at());
   check('sails on to the top of the flat water', b.boatTo(X(372), Z(402), 5), b.at()); let top = 1e9, said = b.log.length; for (let t = 0; t < 25; t += DT) { g.step({ ...b.still, fwd: 1 }, DT); top = Math.min(top, V(S().boat.z)); }
   check('the falls stop it', top > 370 && S().mode === 'boat' && S().boat.v < 0.5 && b.log.slice(said).some(l => l[0] === 'say'), `${top.toFixed(0)} ${b.at()}`); check('it can turn round and sail back out', b.boatTo(X(530), Z(815), 3, { limit: 600 }) && b.boatTo(X(735), Z(972), 4, { limit: 600 }), b.at()); check('with its load still on board', S().boat.load.includes('engine'));
 });

@@ -76,7 +76,7 @@ export function makeGame(w, rooms, on = () => {}) {
 
   // ---- things within reach ----
   function vehicleThings(t, id) {
-    const s = g.S, v = s[id], hand = s.hand, Name = id === 'jeep' ? 'Jeep' : 'Boat', works = id === 'jeep' ? v.power : v.ready, y = v.y + 1, push = (dz, r, label, run, reach) => { const [x, z] = from(v, 0, dz); t.push({ id: id + dz, x, y, z, r, label, run, reach }); }, reach = id === 'boat' ? 4 : 2.3;
+    const s = g.S, v = s[id], hand = s.hand, Name = id === 'jeep' ? 'Jeep' : 'Boat', works = id === 'jeep' ? v.power : v.ready, y = v.y + 1, push = (dz, r, label, run, reach) => { const [x, z] = from(v, 0, dz); t.push({ id: id + dz, x, y, z, r, label, run, reach }); }, reach = id === 'boat' ? 7.5 : 2.3;
     const stow = () => { v.load.push(hand); s.hand = null; if (hand !== 'ball') s.items[hand].at = id; sound('stow'); }, small = parts(v).filter(k => !big(k)).at(-1) || (v.load.includes('ball') ? 'ball' : null), heavy = v.load.filter(big);
     // front: get in, or whatever it needs first
     if (!s.pages.includes(id)) push(-0.7, 1.2, 'Read the note', () => { g.page(id); on('note', { page: id }); }, reach);
@@ -174,7 +174,7 @@ export function makeGame(w, rooms, on = () => {}) {
     on('mode', mode);
   };
   const STOP = { jeep: 'Get out', boat: 'Get out', plane: 'Get out', gun: 'Step away', cart: 'Let go', lounger: 'Get up', scope: 'Step away', trolley: 'Get off', safe: 'Step away' };
-  function shore(v, sp, reach) { let best = null, far = reach; for (let r = 1.6; r <= reach; r += 0.7) for (let a = 0; a < 6.28; a += 0.3) { const x = v.x + Math.cos(a) * r, z = v.z + Math.sin(a) * r; if (r < far && sp.surface(x, z, 3).h > 0.4 && !hitsWall(sp, x, z, sp.surface(x, z, 3).h, 0.4)) { far = r; best = [x, z, sp.surface(x, z, 3).deck]; } } return best; }
+  function shore(v, sp, reach, decks = false) { let best = null, far = reach; for (let r = 1.6; r <= reach; r += 0.7) for (let a = 0; a < 6.28; a += 0.3) { const x = v.x + Math.cos(a) * r, z = v.z + Math.sin(a) * r; if (r < far && sp.surface(x, z, 3).h > 0.4 && (!decks || sp.surface(x, z, 3).deck) && !hitsWall(sp, x, z, sp.surface(x, z, 3).h, 0.4)) { far = r; best = [x, z, sp.surface(x, z, 3).deck]; } } return best; }
   g.stop = () => {
     const s = g.S, m = s.mode, v = s[m], sp = g.sp();
     if (m === 'jeep') {
@@ -182,7 +182,7 @@ export function makeGame(w, rooms, on = () => {}) {
       for (const [a, b] of [[-1.8, 0], [1.8, 0], [0, 2.9], [0, -2.9], [-1.8, 1.5], [1.8, 1.5]]) { const [x, z] = from(v, a, b), h = w.surface(x, z, v.y + 1); if (Math.abs(h.h - v.y) < 1.3 && !hitsWall(w, x, z, h.h, 0.42)) { spot = [x, z, h.h + 0.5]; break; } }
       if (!spot) return g.say('No room to get out here'); place(w, p, ...spot);
     } else if (m === 'boat') {
-      if (Math.abs(v.v) > 2.5) return g.say('Slow down first'); const q = shore(v, sp, near(v, w.plane.x, w.plane.z) < 24 ? 13 : 8), ok = q && (s.space === 'sea' || q[2] || near(v, w.plane.x, w.plane.z) < 24);
+      if (Math.abs(v.v) > 2.5) return g.say('Slow down first'); const q = (s.space === 'out' && shore(v, sp, 8, true)) || shore(v, sp, near(v, w.plane.x, w.plane.z) < 24 ? 13 : 8), ok = q && (s.space === 'sea' || q[2] || near(v, w.plane.x, w.plane.z) < 24);
       if (!ok) return g.say('The Boat only stops at the Jetties and beside the Plane.', 4); place(sp, p, q[0], q[1], 3);
     } else if (m === 'plane') {
       if (v.air) return g.say('Land on the water first'); if (Math.abs(v.v) > 2.5) return g.say('Slow down first'); const q = shore(v, w, 9); if (q) place(w, p, q[0], q[1], 3); else { const [x, z] = from(v, -3, 0); place(w, p, x, z, 3); }
@@ -213,7 +213,7 @@ export function makeGame(w, rooms, on = () => {}) {
     if (p.mode === 'ladder' && sp.ladder) { if (g.hold && Math.abs(i.fwd) < 0.1) g.hold = false; const up = g.hold ? -1 : i.fwd; dx = -lad.nx * up; dz = -lad.nz * up; } // forward is always up, wherever you look
     const { rescues } = p, out = s.space === 'out';
     if (p.mode === 'chute') { g.rides.glide(i, dt); if (offshore(p.x, p.z) > FAR_OUT) { p.x = old.x; p.z = old.z; } if (p.mode !== 'chute') { g.soft = 1; if (p.mode === 'afloat') sound('splash'); } return; }
-    if (out) g.rides.leap(i.jump); if (!(out && !heavy && g.rides.river(dx, dz, i.jump, dt))) { step(sp, p, { dx, dz, run: i.run && !p.duck, jump: i.jump && !p.duck }, dt); if (out && !heavy) { g.rides.catch(old, rescues); if (g.rides.open()) return; } }
+    if (out) g.rides.leap(i.jump); if (!(out && !heavy && g.rides.river(dx, dz, i.jump, dt))) { step(sp, p, { dx, dz, run: i.run && !p.duck, jump: i.jump && !p.duck, pace: g.pace }, dt); if (out && !heavy) { g.rides.catch(old, rescues); if (g.rides.open()) return; } }
     if (was === 'foot' && p.mode === 'ladder') { g.hold = top; did('ladder'); }
     if (p.rescues !== rescues) { g.soft = 1; on('rescue'); }
     if (p.mode === 'afloat' && was !== 'afloat' && heavy) { // too heavy for the Life Raft
