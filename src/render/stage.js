@@ -1,0 +1,150 @@
+// Draws the game: the place the player is in, everything that moves there, and the view.
+import * as THREE from 'three';
+import { homeAt } from '../world/layout.js';
+import { trackAt } from '../world/rooms.js';
+import { X, Z } from '../world/world.js';
+import { ITEMS } from '../game/text.js';
+import { MOST } from '../game/balls.js';
+import { addLand } from './land.js';
+import { addDressing } from './dress.js';
+import { box } from './geometry.js';
+import { makeInterior } from './interior.js';
+import { solid } from './materials.js';
+import { BALL_COLOURS, ballMaterial, ballShape, makeBoat, makeCanopy, makeCart, makeGun, makeItem, makeJeep, makeLever, makeRaft, mover } from './models.js';
+import { makeMood } from './mood.js';
+import { makeParticles } from './particles.js';
+import { makePlane } from './plane.js';
+import { addScenery, placeTrees, rest, restPlane } from './scenery.js';
+import { makeSecret } from './secret.js';
+import { addLight, makeSky } from './sky.js';
+import { makeFalls, makeSea } from './water.js';
+
+const SEAT = { jeep: [-0.4, 1.78, 0.25], boat: [0, 1.75, 0.6], plane: [-0.33, 2.72, 0.05] }, GEM = [0.07, 0.25, 0.32], NONE = [0, 0, 0];
+const HOLD = { propeller: [0, -0.75, -1.35, 0.7], door: [0, -0.95, -1.3, 0.85], radiator: [0, -0.72, -1.05, 0.8], battery: [0, -0.62, -0.9, 0.9], fuel: [0.22, -0.72, -0.85, 0.9], ball: [0, -0.42, -1.0, 0.95] };
+const LOADS = { jeep: { engine: [0, 0.75, 1.05], wing: [0, 1.95, 0.4], planks: [0, 2.14, 0.6], ball: [0.38, 1.35, 0.3], small: [[-0.36, 0.7, 1.05], [0.36, 0.7, 1.05], [0, 0.7, 1.35], [0, 1, 1.0]] }, boat: { engine: [0, 0.12, -1.45], wing: [0.98, 0.62, 0.1], ball: [-0.55, 0.85, 1.0], small: [[-0.5, 0.12, 1.5], [0.5, 0.12, 1.5], [0, 0.12, -1.3], [0.4, 0.12, 0.4]] } };
+const turnTo = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
+
+export function makeStage(canvas, w, rooms, { touch = false, heavy = false } = {}) {
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, touch ? 1.5 : 2)); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.info.autoReset = false;
+  const camera = new THREE.PerspectiveCamera(70, 1, 0.2, 3600); camera.rotation.order = 'YXZ';
+  const out = new THREE.Scene(), trees = placeTrees(w, heavy ? 6500 : 2300), sky = makeSky(), sea = makeSea(w), falls = makeFalls(w), lights = addLight(out);
+  addLand(out, w, trees); out.add(sky, sea, falls); const scenery = addScenery(out, w, trees, heavy ? 1600 : 700), dressing = addDressing(out, w), mood = makeMood({ scene: out, sky, sea, falls, lights });
+  const inside = {}; let secret = null;
+  const room = id => { if (!inside[id]) { inside[id] = makeInterior(rooms[id]); if (id === 'below') secret = makeSecret(inside[id], w, rooms.below); } return inside[id]; };
+
+  // ---- things that move ----
+  const body = solid({ flatShading: false }), plane = makePlane(body), jeep = makeJeep(), boat = makeBoat(), raft = makeRaft(), canopy = makeCanopy(), cart = makeCart(), mineLever = makeLever(), wallLever = makeLever(0xb8352a, 0.5), guns = w.spots.guns.map(() => makeGun()), items = {}, particles = makeParticles();
+  const boards = mover([0, 1, 2, 3, 4, 5].map(i => box(0.1, 2.7 + (i % 3) * 0.12, 0.8, 5.35 + (i % 2) * 0.09, 1.35, -30.6 + i * 0.88, i % 2 ? 0x9c7b52 : 0x86684a, 0, 0, (i * 7 % 5 - 2) * 0.012)).concat([box(0.12, 0.24, 5.2, 5.24, 0.8, -28.4, 0x6e5138), box(0.12, 0.24, 5.2, 5.24, 1.95, -28.4, 0x6e5138)]));
+  const flying = Array.from({ length: 7 }, (_, i) => mover([box(0.1, 2.4, 0.7, 0, 0, 0, i % 2 ? 0x9c7b52 : 0x86684a)])); let smash = 0;
+  const oneBall = () => { const m = new THREE.Mesh(ballShape(), ballMaterial(false)); m.castShadow = true; return m; }, handBall = oneBall(), loadBall = { jeep: oneBall(), boat: oneBall() };
+  const many = (shape, casts) => { const m = new THREE.InstancedMesh(shape, ballMaterial(true), MOST); m.castShadow = casts; m.receiveShadow = false; m.frustumCulled = false; m.geometry.setAttribute('tone', new THREE.InstancedBufferAttribute(new Float32Array(MOST * 3), 3).setUsage(THREE.DynamicDrawUsage)); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); return m; }, nearBalls = many(ballShape(18, 10), true), farBalls = many(ballShape(6, 4), false), tones = BALL_COLOURS.map(c => new THREE.Color(c));
+  const tracers = Array.from({ length: 8 }, () => { const m = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, 5), new THREE.MeshBasicMaterial({ color: 0xffe9a0 })); m.life = 0; return m; }), splashes = [];
+  for (const o of [plane.group, jeep, boat, camera, raft, canopy]) o.rotation.order = 'YXZ'; for (const o of guns) o.rotation.order = 'YXZ'; wallLever.position.set(...w.spots.lever);
+  const hold = new THREE.Group(); camera.add(hold); const landed = { space: 'out', afloat: false }; { const [a, b] = homeAt(706.5, 220.5); rest(w, raft, X(a), Z(b), 0.7, 0.1); }
+
+  let cur = 'out', scene = out, eye = 0, snap = null, last = new THREE.Vector3(), slip = new THREE.Vector3(), lastMode = '', lever = 0, flash = 0, gunKick = 0, film = null, stride = 0, dust = 0, heap = 99;
+  const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YXZ'), P = new THREE.Vector3(), S1 = new THREE.Vector3(1, 1, 1), V3 = new THREE.Vector3();
+  const lamp = (o, x, y, z, base = NONE) => { const l = cur === 'out' ? NONE : inside[cur].light(x, y, z); o.traverse(m => { if (m.material?.emissive && m.material.type === 'MeshLambertMaterial' && !m.material.transparent) m.material.emissive.setRGB(l[0] + base[0], l[1] + base[1], l[2] + base[2]); }); };
+  const show = (o, space, x, y, z, base) => { const on = space === cur; o.visible = on; if (!on) return false; if (o.parent !== scene) scene.add(o); if (x !== undefined) lamp(o, x, y + 0.5, z, base); return true; };
+
+  // Positions between two steps of the game, so that motion is smooth on every screen.
+  const take = g => ({ p: [g.p.x, g.p.y, g.p.z], jeep: { ...g.S.jeep }, boat: { ...g.S.boat }, plane: { ...g.S.plane }, trolley: g.S.trolley, cart: g.S.cart.s, S: g.S, space: g.S.space, mode: g.S.mode });
+  const mix = (a, b, k) => (Math.abs(a - b) > 5 ? b : a + (b - a) * k);
+
+  function drawItems(g, time, alpha) {
+    const s = g.S; hold.clear();
+    for (const id in s.items) {
+      const i = s.items[id]; if (id === 'map') continue; let m = items[id]; const here = i.at === 'world' && i.space === cur && (id !== 'medal' || s.safe) && Math.hypot(i.x - g.p.x, i.z - g.p.z) < 130, inHand = s.hand === id && !film, load = (i.at === 'jeep' || i.at === 'boat') && !film;
+      if (!here && !inHand && !load) { if (m) m.visible = false; continue; } if (!m) { m = items[id] = makeItem(id); m.rotation.order = 'YXZ'; }
+      const base = m.gem ? GEM : m.lamp ? [0.35, 0.25, 0.1] : NONE; m.visible = true; m.scale.setScalar(1);
+      if (here) { show(m, i.space, i.x, i.y, i.z, base); m.position.set(i.x, i.y + (m.gem ? 0.03 : 0), i.z); m.rotation.set(0, i.yaw || 0, 0); if (ITEMS[id].kind === 'pack' && Math.random() < 0.012 && Math.hypot(i.x - g.p.x, i.z - g.p.z) < 12) particles.add(i.x + (Math.random() - 0.5) * 0.25, i.y + 0.15 + Math.random() * 0.25, i.z + (Math.random() - 0.5) * 0.25, 0, 0.12, 0, 0xfff2b8, 0.05, 0.9, 0); }
+      else if (inHand) { const h = HOLD[id]; hold.add(m); m.position.set(h[0], h[1], h[2]); m.rotation.set(0.12, id === 'propeller' ? 0 : 0.15, 0); m.scale.setScalar(h[3]); lamp(m, g.p.x, g.p.y + 1, g.p.z, base); }
+      else { const v = i.at === 'jeep' ? jeep : boat, L = LOADS[i.at], n = s[i.at].load.filter(k => !L[k]).indexOf(id), q = L[id] || L.small[n % 4]; v.add(m); m.position.set(...q); m.rotation.set(0, id === 'propeller' ? 0.4 * n : 0, id === 'wing' && i.at === 'boat' ? 1.35 : 0); if (!L[id]) m.scale.setScalar(id === 'battery' ? 1 : 0.62); lamp(m, s[i.at].x, 1, s[i.at].z, base); }
+    }
+    handBall.visible = s.hand === 'ball' && !film; if (handBall.visible) { const h = HOLD.ball; hold.add(handBall); handBall.position.set(h[0], h[1], h[2]); handBall.rotation.set(0.5, 0.4, 0.3); handBall.material.tone.value.copy(tones[g.tone || 0]); lamp(handBall, g.p.x, g.p.y + 1, g.p.z); }
+    for (const k of ['jeep', 'boat']) { const b = loadBall[k], v = k === 'jeep' ? jeep : boat; if (b.visible = s[k].load.includes('ball')) { v.add(b); b.position.set(...LOADS[k].ball); b.material.tone.value.copy(tones[g.tone || 0]); } }
+    hold.position.y = Math.sin(stride * 4.2) * 0.012;
+  }
+  function drawBalls(g) {
+    let n = 0, f = 0; const eyeAt = camera.position;
+    for (const b of g.balls.list) { if (b.space !== cur || b.wait > 0) continue; const d = Math.hypot(b.x - eyeAt.x, b.y - eyeAt.y, b.z - eyeAt.z); if (d > 1200) continue; const m = d < 26 ? nearBalls : farBalls, i = m === nearBalls ? n++ : f++; m.setMatrixAt(i, M.compose(P.set(b.x, b.y, b.z), Q.setFromEuler(E.set(b.spin, b.face, 0.35)), S1)); tones[b.tone].toArray(m.geometry.attributes.tone.array, i * 3); }
+    for (const [m, c] of [[nearBalls, n], [farBalls, f]]) { m.count = c; m.visible = c > 0; if (!c) continue; if (m.parent !== scene) scene.add(m); lamp(m, g.p.x, g.p.y + 1, g.p.z); m.instanceMatrix.needsUpdate = m.geometry.attributes.tone.needsUpdate = true; }
+  }
+  const foam = (x, z, n, k = 1, y = 0.05) => { for (let i = 0; i < n; i++) particles.add(x + (Math.random() - 0.5) * k, y, z + (Math.random() - 0.5) * k, (Math.random() - 0.5) * 1.2 * k, 0.4 + Math.random() * 1.5 * k, (Math.random() - 0.5) * 1.2 * k, 0xf4fffb, 0.09 * k, 0.7, 6); };
+  const at = (v, dx, dz) => [v.x + dx * Math.cos(v.yaw) + dz * Math.sin(v.yaw), v.z - dx * Math.sin(v.yaw) + dz * Math.cos(v.yaw)];
+
+  const stage = {
+    renderer, camera, mood, particles, plane, out, scene: out, tableau: null, get space() { return cur; }, scenery, room,
+    set film(f) { film = f; }, get film() { return film; },
+    before(g) { snap = take(g); }, prepare(id) { if (id !== 'out') renderer.compile(room(id).scene, camera); },
+    reset(g) { snap = null; eye = 0; slip.set(0, 0, 0); lastMode = ''; particles.clear(); landed.afloat = false; if (g.S.did.raft === undefined) { const [a, b] = homeAt(706.5, 220.5); landed.space = 'out'; rest(w, raft, X(a), Z(b), 0.7, 0.1); } },
+    size(width, height) { renderer.setSize(width, height, false); camera.aspect = width / height; camera.updateProjectionMatrix(); },
+    event(name, d, g) {
+      if (name === 'pop') { const c = BALL_COLOURS[d.tone]; if (d.space === cur) particles.burst(d.x, d.y, d.z, 26, 5, [c, 0xffffff], 0.16, 0.6, 9, 1.5); }
+      if (name === 'shot') { flash = 0.05; gunKick = 1; const t = tracers.find(q => q.life <= 0) || tracers[0], { q, a, far } = d, down = a[1] < 0 ? (q.y + 0.1) / -a[1] : 1e9; t.life = Math.min(far, down, 300) / 260; t.v = a; t.position.set(q.x + a[0] * 1.6, q.y + a[1] * 1.6 - 0.02, q.z + a[2] * 1.6); t.lookAt(q.x + a[0] * 50, q.y + a[1] * 50, q.z + a[2] * 50); if (down < far && w.ground(q.x + a[0] * down, q.z + a[2] * down) < 0) splashes.push([down / 260, q.x + a[0] * down, q.z + a[2] * down]); }
+      if (name === 'smash') { smash = 2.4; flying.forEach((m, i) => { m.position.set(5.5, 1.3, -30.6 + i * 0.75); m.rotation.set(0, 0, 0); m.v = [3 + Math.random() * 4, 1 + Math.random() * 2.5, (Math.random() - 0.5) * 3]; m.r = [(Math.random() - 0.5) * 5, (Math.random() - 0.5) * 4, -2 - Math.random() * 3]; }); particles.burst(5.5, 1.3, -28.4, 90, 3.2, [0xb09878, 0x8a7663, 0x6e5138], 0.16, 1.3, 4, 0.8); }
+      if (name === 'sound' && (d === 'splash' || d === 'crash')) { const v = g.S.mode === 'plane' ? g.S.plane : g.p; particles.splash(v.x, v === g.p && v.mode === 'afloat' ? v.y + 1 : 0.05, v.z, d === 'crash' || g.S.mode === 'plane' ? 120 : 45, g.S.mode === 'plane' ? 1.8 : 1); }
+      if (name === 'sound' && d === 'bump') { const v = g.S[g.S.mode]; if (v?.x) { const [x, z] = at(v, 0, -2); particles.burst(x, v.y + 0.6, z, 14, 1.6, [0xc7b08a], 0.14, 0.7, 3, 0.6); } }
+      if (name === 'bounce' && d.space === cur && d.floating) particles.splash(d.x, 0.02, d.z, 5, 0.6);
+    },
+    update(g, view, dt, time, alpha = 1, opts = {}) {
+      const s = g.S, p = g.p; if (snap && (snap.S !== s || snap.space !== s.space || snap.mode !== s.mode)) snap = null; const o = snap, k = o ? alpha : 1;
+      const px = o ? mix(o.p[0], p.x, k) : p.x, py = o ? mix(o.p[1], p.y, k) : p.y, pz = o ? mix(o.p[2], p.z, k) : p.z, v = {}; for (const id of ['jeep', 'boat', 'plane']) { const b = s[id], a = o?.[id] || b; v[id] = { ...b, x: mix(a.x, b.x, k), y: mix(a.y, b.y, k), z: mix(a.z, b.z, k), yaw: turnTo(a.yaw, b.yaw, k), pitch: mix(a.pitch || 0, b.pitch || 0, k), bank: mix(a.bank || 0, b.bank || 0, k) }; }
+      const want = film ? film.space || 'out' : s.mode === 'scope' ? 'out' : s.space; if (want !== cur || !scene.children.includes(camera)) { cur = want; scene = cur === 'out' ? out : room(cur).scene; scene.add(camera, particles.points); particles.clear(); slip.set(0, 0, 0); lastMode = ''; }
+      stage.scene = scene;
+
+      // ---- vehicles ----
+      const bob = (x, z, q = 1) => Math.sin(time * 1.1 + x * 0.3) * 0.035 * q - 0.02;
+      if (show(jeep, 'out', 0, 0, 0)) { jeep.position.set(v.jeep.x, v.jeep.y, v.jeep.z); jeep.rotation.set(v.jeep.pitch, v.jeep.yaw, v.jeep.bank); }
+      if (show(boat, s.boat.space, v.boat.x, 0, v.boat.z)) { const slow = 1 - Math.min(1, Math.abs(s.boat.v) / 6); boat.position.set(v.boat.x, bob(v.boat.x, v.boat.z), v.boat.z); boat.rotation.set(Math.sin(time * 0.9) * 0.012 * slow + Math.min(0.09, Math.abs(s.boat.v) * 0.008), v.boat.yaw, Math.sin(time * 1.25) * 0.02 * slow); }
+      const f = film?.plane; if (show(plane.group, 'out')) {
+        const flying2 = f || s.plane.out; for (const n in plane.parts) plane.parts[n].visible = !!f || s.plane.out || s.fitted.some(id => ITEMS[id].part === n);
+        if (f) { plane.group.position.set(f.x, f.y, f.z); plane.group.rotation.set(f.pitch || 0, f.yaw || 0, f.bank || 0); } else if (s.plane.out) { plane.group.position.set(v.plane.x, v.plane.y - 0.35 + (s.plane.air ? 0 : bob(v.plane.x, v.plane.z)), v.plane.z); plane.group.rotation.set(v.plane.pitch, v.plane.yaw, v.plane.bank); } else restPlane(w, plane.group);
+        const r = plane.parts.propeller, spin = f ? f.spin ?? 30 : s.mode === 'plane' ? 14 + Math.abs(s.plane.v) * 0.8 : 0; if (flying2 && spin) { r.angle = (r.angle || 0) + spin * dt; r.matrixAutoUpdate = false; r.matrix.makeTranslation(0, 1.9, 0).multiply(M.makeRotationZ(r.angle)).multiply(M.makeTranslation(0, -1.9, 0)); } else if (!r.matrixAutoUpdate) { r.matrixAutoUpdate = true; r.updateMatrix(); }
+      }
+      { // the Life Raft follows the player on water, and stays where it was left
+        const here = p.mode === 'afloat' && s.mode === 'foot' && !film; if (here) { const dx = px - raft.position.x, dz = pz - raft.position.z; if (!landed.afloat || landed.space !== s.space) raft.rotation.set(0, view.yaw, 0); else if (Math.hypot(dx, dz) > 0.004) raft.rotation.y = turnTo(raft.rotation.y, Math.atan2(-dx, -dz), Math.min(1, dt * 2.5)); raft.position.set(px, py + 1 + Math.sin(time * 1.4) * 0.03 - 0.12, pz); raft.rotation.x += (Math.max(-0.7, Math.min(0.5, (g.rides.rafting ? g.rides.fall : 0) * 0.09)) - raft.rotation.x) * Math.min(1, dt * 5); landed.space = s.space; }
+        else if (landed.afloat && landed.space === 'out' && w.ground(raft.position.x, raft.position.z) > -0.3) rest(w, raft, raft.position.x, raft.position.z, raft.rotation.y, 0.1); landed.afloat = here; show(raft, landed.space, raft.position.x, 0, raft.position.z); }
+      { // the parachute: open overhead, then a heap of cloth where it came down
+        const c = !film && g.rides.chute, q = g.landed; canopy.visible = false; if (c && show(canopy, 'out')) { const open = Math.min(1, c.t / 0.7), full = open < 1 ? open * (2.1 - 1.1 * open) : 1, w1 = opts.calm ? 0 : 1; canopy.position.set(px, py + 1.4, pz); canopy.rotation.set(Math.sin(time * 1.3) * 0.03 * w1, c.yaw, -c.bank * 0.5 + Math.sin(time * 0.9) * 0.03 * w1); canopy.scale.set(full * 0.9 + 0.1, 0.4 + open * 0.6, full * 0.9 + 0.1); canopy.lines.visible = true; heap = 0; }
+        else if (q && !film && (heap += dt) < 25 && cur === 'out') { show(canopy, 'out'); const d = Math.min(1, heap / 1.4), sink = Math.max(0, heap - (q.wet ? 3 : 20)) * 0.12; canopy.scale.set(1, 1 - d * 0.93, 1); canopy.rotation.set(0, q.yaw, 0); canopy.position.set(q.x - Math.sin(q.yaw) * d * 5, q.y + (1.4 - 1.55 * d) + (q.wet ? 0.95 : 0) - sink, q.z - Math.cos(q.yaw) * d * 5); canopy.lines.visible = d < 0.4; }
+      }
+      if (show(cart, 'mine')) { const c = trackAt(o ? mix(o.cart, s.cart.s, k) : s.cart.s, s.cart.right); cart.position.set(c.x, 0.12, c.z); cart.rotation.y = c.rot; lamp(cart, c.x, 1, c.z); }
+      if (show(mineLever, 'mine', 1.3, 0.6, -23.2)) { mineLever.position.set(1.3, 0, -23.2); mineLever.rotation.z += ((s.cart.right ? -0.5 : 0.5) - mineLever.rotation.z) * Math.min(1, dt * 9); }
+      show(boards, 'mine', 4.6, 1, -28.4); boards.visible &&= !s.cart.smashed; if (smash > 0) smash -= dt; flying.forEach((m, i) => { if (show(m, 'mine') && smash > 0) { m.v[1] -= 9 * dt; m.position.x += m.v[0] * dt; m.position.y += m.v[1] * dt; m.position.z += m.v[2] * dt; if (m.position.y < 0.15 + i * 0.03) { m.position.y = 0.15 + i * 0.03; m.v = m.v.map(q => q * 0.6); m.r = m.r.map(q => q * 0.6); } m.rotation.x += m.r[0] * dt; m.rotation.y += m.r[1] * dt; m.rotation.z += m.r[2] * dt; lamp(m, m.position.x, 1, m.position.z); } else m.visible = false; });
+      if (show(wallLever, 'out')) { const pull = (g.pulled || 0) > 0 ? 1 : 0; lever += (pull - lever) * Math.min(1, dt * (pull ? 12 : 0.8)); wallLever.rotation.z = 0.5 + lever * 1.9; }
+      flash -= dt; gunKick *= Math.exp(-dt * 18); guns.forEach((m, i) => { if (!show(m, 'out')) return; const q = w.spots.guns[i], used = s.mode === 'gun' && g.gun === i && !film; m.position.set(q.x, q.y, q.z); m.rotation.set(used ? view.pitch : -0.06, used ? view.yaw : Math.PI / 2 + (i ? 0.12 : -0.15), 0); if (used) m.position.addScaledVector(V3.set(Math.sin(view.yaw), 0, Math.cos(view.yaw)), gunKick * 0.05); m.flash.visible = used && flash > 0; m.flash.rotation.z = time * 60; });
+      for (const t of tracers) { if (t.life > 0) { t.life -= dt; t.position.x += t.v[0] * 260 * dt; t.position.y += t.v[1] * 260 * dt; t.position.z += t.v[2] * 260 * dt; show(t, 'out'); } else t.visible = false; } for (let i = splashes.length - 1; i >= 0; i--) if ((splashes[i][0] -= dt) < 0) { if (cur === 'out') particles.splash(splashes[i][1], 0.05, splashes[i][2], 12, 1.3); splashes.splice(i, 1); }
+
+      // ---- the view ----
+      const mode = film ? 'film' : s.mode; let fov = 70, roll = 0;
+      if (film) { film.camera(camera); }
+      else if (SEAT[mode]) {
+        const m = mode === 'jeep' ? jeep : mode === 'boat' ? boat : plane.group; m.updateMatrixWorld(); camera.position.set(...SEAT[mode]).applyMatrix4(m.matrixWorld); if (mode === 'plane') roll = v.plane.bank * 0.6; if (mode !== 'plane') roll = m.rotation.z * 0.35; if (mode === 'plane' && s.plane.air) fov = 74;
+      } else {
+        if (p.mode === 'foot' && p.on) stride += p.speed * dt; const sway = opts.calm ? 0 : Math.sin(stride * 4.2) * Math.min(0.03, p.speed * 0.007), high = mode === 'lounger' ? 0.6 : mode === 'trolley' ? 0.95 : p.mode === 'swim' ? 1.25 : p.mode === 'afloat' ? 2.05 : p.mode === 'chute' ? 1.5 : p.duck ? 0.95 : 1.65, target = py + high; if (!eye || Math.abs(target - eye) > 3) eye = target; eye += (target - eye) * Math.min(1, dt * 14);
+        if (mode === 'gun') { const q = w.spots.guns[g.gun], c = Math.cos(view.pitch); camera.position.set(q.x + Math.sin(view.yaw) * c * 0.95, q.y + 0.2 - Math.sin(view.pitch) * 0.95, q.z + Math.cos(view.yaw) * c * 0.95); fov = 46; }
+        else if (mode === 'scope') { camera.position.set(X(239), 15.2, Z(870)); fov = 32; }
+        else camera.position.set(mode === 'trolley' ? (o ? mix(o.trolley, s.trolley, k) : s.trolley) : px, eye + (p.mode === 'foot' ? sway : 0), pz); if (mode === 'gun' || mode === 'scope') eye = 0; if (p.mode === 'chute' && g.rides.chute && !opts.calm) roll = -g.rides.chute.bank * 0.35 + Math.sin(time * 0.9) * 0.015; if (g.rides.rafting && !opts.calm) roll = Math.sin(time * 2.1) * 0.02;
+      }
+      if (!film) { // ease from one position to the next when getting in or out of something
+        if (g.soft) { g.soft = 0; slip.copy(last).sub(camera.position); if (slip.length() > 7 || !lastMode) slip.set(0, 0, 0); } const yawLag = o && s[mode]?.yaw !== undefined ? s[mode].yaw - v[mode].yaw : 0; slip.multiplyScalar(Math.exp(-dt * 7)); camera.position.add(slip); last.copy(camera.position); lastMode = mode; camera.rotation.set(view.pitch, view.yaw - yawLag, roll); const now = camera.fov + (fov - camera.fov) * Math.min(1, dt * 8); if (Math.abs(now - camera.fov) > 0.01) camera.fov = now; }
+      const close = cur === 'out' && mode !== 'gun' && mode !== 'plane' && mode !== 'film' ? 0.2 : 0.08, tall = camera.aspect < 1 ? 1.12 : 1; if (camera.near !== close || camera.shown !== camera.fov * tall) { camera.near = close; const keep = camera.fov; camera.shown = keep * tall; camera.fov = keep * tall; camera.updateProjectionMatrix(); camera.fov = keep; }
+
+      // ---- spray, dust and smoke ----
+      if ((dust -= dt) < 0) {
+        dust = 0.045; if (mode === 'boat' && Math.abs(s.boat.v) > 1.5) { const [a, b] = at(s.boat, 0, 2.7); foam(a, b, 1 + Math.floor(Math.abs(s.boat.v) / 5), 1); for (const e of [-1, 1]) { const [c, d] = at(s.boat, e * 0.7, -2.2); foam(c, d, 1, 0.6); } } if (mode === 'plane' && !s.plane.air && s.plane.v > 3) for (const e of [-1.35, 1.35]) { const [a, b] = at(s.plane, e, 0.5); foam(a, b, 1 + Math.floor(s.plane.v / 9), 0.9 + s.plane.v / 24); }
+        if (mode === 'jeep' && Math.abs(s.jeep.v) > 4) { const [a, b] = at(s.jeep, Math.random() < 0.5 ? -0.8 : 0.8, 1.5); particles.add(a, s.jeep.y + 0.2, b, (Math.random() - 0.5), 0.5, (Math.random() - 0.5), 0xd9c39a, 0.35, 0.9, -0.2); } if (p.mode === 'afloat' && s.mode === 'foot' && p.speed > 1) { const n = g.rides.rafting ? 2 + Math.round(Math.min(6, Math.abs(g.rides.fall))) : 1; foam(px + (Math.random() - 0.5) * (n > 1 ? 2.4 : 1), pz + (Math.random() - 0.5) * (n > 1 ? 2.4 : 1), n, n > 1 ? 1 : 0.5, py + 1.05); }
+        if (cur === 'out' && g.show > 0 && Math.random() < 0.11) { const x = X(60 + Math.random() * 130), z = Z(800 + Math.random() * 150), y = 38 + Math.random() * 40, c = [[0xffd36a, 0xffffff], [0xff6f8a, 0xffd0dc], [0x7fe3ff, 0xffffff], [0x9dff8a, 0xfff3a0], [0xffa14a, 0xff5a3a]][Math.floor(Math.random() * 5)]; particles.burst(x, y, z, 110, 17, c, 0.9, 2.1, 5, 2); stage.onBang?.(Math.hypot(x - camera.position.x, z - camera.position.z)); }
+        if (cur === 'out' && s.toot > 0) dust = 0.045;
+      }
+
+      drawItems(g, time, alpha); drawBalls(g); particles.update(dt);
+      if (cur === 'out') { for (const m of [sky, sea, falls]) m.material.uniforms.t.value = time % 3600; sky.position.copy(camera.position); sea.position.set(camera.position.x, 0, camera.position.z); lights(camera.position); scenery.update(camera, time % 3600); dressing.update(time, s.music); }
+      else { inside[cur].update(camera, time % 3600, s.items.lantern.at === 'pack'); if (cur === 'below') secret.update(g, time, dt); }
+    },
+    render() { renderer.info.reset(); if (stage.tableau) renderer.render(stage.tableau.scene, stage.tableau.camera); else renderer.render(scene, camera); return renderer.info.render; },
+  };
+  return stage;
+}

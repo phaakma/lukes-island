@@ -4,9 +4,8 @@ import { BEACH_ROCKS, BEACH_TREES, homeAt, PATHS, RUNWAY } from '../world/layout
 import { CELL } from '../world/terrain.js';
 import { noise, pathDist, rng } from '../world/maths.js';
 import { U, V, X, Z } from '../world/world.js';
-import { blockGeometry, box, merge, paint, shade, skin, tube } from './geometry.js';
+import { blockGeometry, merge, paint, shade, skin, tube } from './geometry.js';
 import { GOLDEN } from './golden.js';
-import { makePlane } from './plane.js';
 
 // ---- shapes ----
 function firs() { // the kind Luke drew: a near version, and a 12-triangle one for the distance
@@ -104,41 +103,26 @@ export function addScenery(root, w, trees, rockCount = 700) {
   put(cover.pebbles, stone(GOLDEN.land.peak), null, solid, { size: 40, swap: 20, tall: 0.6, vary: 0.3, shadow: false });
   put(cover.tufts, tuft(), null, swaying(clock, '.25'), { size: 30, swap: 30, shadow: false });
 
-  const blocks = new THREE.Mesh(merge(w.boxes.map(blockGeometry)), plain({ flatShading: true }));
-  blocks.castShadow = blocks.receiveShadow = true; root.add(blocks);
+  // Everything built from blocks, in squares so off-screen parts are skipped.
+  const parts = {}, hard = plain({ flatShading: true }); for (const b of w.boxes) (parts[Math.floor(b.cx / 130) + ',' + Math.floor(b.cz / 130)] ||= []).push(blockGeometry(b));
+  for (const l of Object.values(parts)) { const m = new THREE.Mesh(merge(l), hard); m.castShadow = m.receiveShadow = true; root.add(m); }
 
-  // ---- the beach: Plane, Life Raft and driftwood ----
-  const lean = (x, z, e = 0.6) => new THREE.Vector3(w.ground(x - e, z) - w.ground(x + e, z), 2 * e, w.ground(x, z - e) - w.ground(x, z + e)).normalize();
-  const rest = (m, x, z, turn, sink = 0) => { // lay something on sloping ground
-    m.position.set(x, w.ground(x, z) - sink, z);
-    m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), lean(x, z)).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), turn));
-  };
+  // ---- driftwood on the beach ----
   const add = g => { const m = new THREE.Mesh(g, solid); m.castShadow = m.receiveShadow = true; root.add(m); return m; };
-  const plane = makePlane(solid); root.add(plane.group); restPlane(w, plane.group);
-  const WOOD = 0xb59a78, OAR = 0x9c7b52;
+  const WOOD = 0xb59a78;
   const log = merge([tube([-1.9, 0.18, 0], [1.7, 0.26, 0.25], 0.2, WOOD, 7), tube([0.5, 0.25, 0.1], [1.1, 0.75, -0.35], 0.07, WOOD, 5), tube([-0.9, 0.2, 0], [-1.3, 0.3, 0.7], 0.08, WOOD, 5)]);
-  for (const [x, y, turn] of [[703, 226, 0.5], [699.5, 199, 2.1]]) { const [a, b] = homeAt(x, y); rest(add(log), X(a), Z(b), turn); }
-  const raft = add(merge([paint(new THREE.TorusGeometry(1.05, 0.27, 12, 28).rotateX(Math.PI / 2).scale(1, 1, 1.35).translate(0, 0.27, 0), 0xe8662c),
-    paint(new THREE.CylinderGeometry(1, 1, 0.08, 28).scale(1, 1, 1.35).translate(0, 0.14, 0), 0x4b4f4c), box(1.7, 0.12, 0.3, 0, 0.38, 0.2, 0xf2c14a),
-    tube([-0.6, 0.6, -0.9], [0.8, 0.5, 1.1], 0.03, OAR), box(0.2, 0.03, 0.5, 0.86, 0.5, 1.2, OAR, 0, 0.6)]));
-  { const [a, b] = homeAt(706.5, 220.5); rest(raft, X(a), Z(b), 0.7, 0.1); }
-
-  let rowing = false;
-  return { plane, update(camera, player, time, dt) {
+  for (const [x, y, turn] of [[703, 226, 0.5], [699.5, 199, 2.1]]) { const [a, b] = homeAt(x, y); rest(w, add(log), X(a), Z(b), turn); }
+  return { update(camera, time) {
     clock.value = time;
     for (const { a, b, centre, reach } of swaps) { const close = centre.distanceTo(camera.position) < reach; a.visible = close; if (b) b.visible = !close; }
-    if (player.mode === 'afloat') { // under the player, turning to follow the way they travel
-      const dx = player.x - raft.position.x, dz = player.z - raft.position.z;
-      if (!rowing) raft.rotation.set(0, camera.rotation.y, 0);
-      else if (Math.hypot(dx, dz) > 0.005) { const turn = Math.atan2(-dx, -dz) - raft.rotation.y; raft.rotation.y += Math.atan2(Math.sin(turn), Math.cos(turn)) * Math.min(1, dt * 2.5); }
-      raft.position.set(player.x, Math.sin(time * 1.4) * 0.03 - 0.12, player.z); rowing = true;
-    } else if (rowing) { // left where the player stepped off
-      rowing = false; if (w.ground(raft.position.x, raft.position.z) > -0.3) rest(raft, raft.position.x, raft.position.z, raft.rotation.y, 0.1);
-    }
   } };
 }
+export function rest(w, m, x, z, turn, sink = 0, e = 0.6) { // lay something on sloping ground
+  m.position.set(x, w.ground(x, z) - sink, z);
+  m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(w.ground(x - e, z) - w.ground(x + e, z), 2 * e, w.ground(x, z - e) - w.ground(x, z + e)).normalize()).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), turn));
+}
 // The Plane lies along the beach at the water's edge, tilted with the sand under its floats.
-function restPlane(w, group) {
+export function restPlane(w, group) {
   const { x, z, yaw } = w.plane, c = Math.cos(yaw), s = Math.sin(yaw), under = (dx, dz) => w.ground(x + dx * c + dz * s, z - dx * s + dz * c);
   const left = under(-1.35, 0), right = Math.max(under(1.35, 0), -0.45), end = dz => Math.max(-0.4, (under(-1.35, dz) + under(1.35, dz)) / 2);
   group.position.set(x, (left + right) / 2 - 0.1, z);

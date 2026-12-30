@@ -29,14 +29,18 @@ export function makeBalls(w, rooms) {
   };
   // Water at a place: its level and current. The river has five parts: above the falls, the pool, the stream, the lower river and the sea.
   const wet = { level: -99, fx: 0, fz: 0 };
-  function water(b, sp) {
+  function water(b, sp) { // a raft with somebody paddling is not pulled to the middle
+    const q = flow(b, sp), k = b.paddle; if (k) { q.fx += k[0]; q.fz += k[1]; } return q;
+  }
+  function flow(b, sp) {
+    const free = b.paddle && Math.hypot(...b.paddle) > 1 ? 0 : 1;
     wet.fx = wet.fz = 0; if (b.space !== 'out') { wet.level = sp.waterLevel(b.x, b.z); return wet; }
     const { x, y, z } = b;
-    if (y > 71 && Math.abs(x - fx) < 4.4 && z > Z(220) && z < Z(247.4)) { wet.level = FALLS.top - 0.25; wet.fx = (fx - x) * 0.4; wet.fz = 3; return wet; }
+    if (y > 71 && Math.abs(x - fx) < 4.4 && z > Z(220) && z < Z(247.4)) { wet.level = FALLS.top - 0.25; wet.fx = (fx - x) * 0.4 * free; wet.fz = 3; return wet; }
     if (Math.hypot(x - pool.x, z - pool.z) < pool.r) { wet.level = pool.level; const s = stream[1], dx = s[0] - x, dz = s[2] - z, l = Math.hypot(dx, dz) || 1; wet.fx = dx / l * 2.2; wet.fz = dz / l * 2.2; return wet; }
     if (z >= stream[0][2] - 3 && z < stream.at(-1)[2]) {
       const k = clamp(Math.floor((z - stream[0][2]) / 3), 0, stream.length - 2), a = stream[k], c = stream[k + 1], t = clamp((z - a[2]) / 3, 0, 1), cx = a[0] + (c[0] - a[0]) * t;
-      if (Math.abs(x - cx) < a[3] + 1.2) { wet.level = a[1] + (c[1] - a[1]) * t; wet.fx = (c[0] - a[0]) / 3 * 4 + (cx - x) * 1.4; wet.fz = 4; return wet; }
+      if (Math.abs(x - cx) < a[3] + 1.2) { wet.level = a[1] + (c[1] - a[1]) * t; wet.fx = (c[0] - a[0]) / 3 * 4 + (cx - x) * 1.4 * free; wet.fz = 4; return wet; }
     }
     wet.level = 0; const f = V(z) > 385 && y < 3 ? flowAt(x, z) : null; if (f) { wet.fx = f[0] * 3; wet.fz = f[1] * 3; } return wet;
   }
@@ -71,7 +75,7 @@ export function makeBalls(w, rooms) {
     b.spin += Math.hypot(b.vx, b.vz) / R * dt * (b.floating ? 0.25 : 1); if (Math.hypot(b.vx, b.vz) > 0.1) b.face = Math.atan2(b.vx, b.vz);
   }
   const api = {
-    list, water,
+    list, water, float: step,
     add(space, x, y, z, vx = 0, vy = 0, vz = 0, keep = false) {
       if (list.length >= MOST) { const k = list.findIndex(b => !b.keep); list.splice(k, 1); }
       const b = { space, x, y, z, vx, vy, vz, keep, still: 0, sleep: false, spin: R0() * 6, face: R0() * 6, floating: false, wait: 0, tone: Math.floor(R0() * 6), id: api.next++ }; list.push(b); return b;

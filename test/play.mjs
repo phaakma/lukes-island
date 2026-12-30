@@ -97,6 +97,20 @@ part('Beach party', () => {
   fresh(); b.warp(604, 985); use('bar', /Have a drink/); use('music', /Turn the music/); use('lounger', /Lie down/); check('lies down', S().mode === 'lounger'); b.wait(2); g.stop(); check('gets up again', S().mode === 'foot' && b.to(640, 1000, 2), b.at()); check('in the Journal', S().pages.includes('party'));
   use('ball', /Pick up/); g.view.yaw = 0; g.view.pitch = 0.5; g.act(); b.wait(3); check('throws a ball', S().hand === null);
 });
+part('River ride', () => {
+  fresh(); b.warp(350, 236, 74); b.wait(0.5); const y0 = p.y; let t = 0, wet = 0; while (t < 400 && !(p.y < 0 && !g.rides.rafting)) { b.wait(0.5); t += 0.5; if (p.mode === 'afloat') wet += 0.5; if (process.argv.includes('-v') && t % 10 === 0) console.log('   ', t, b.at()); }
+  check('floats from above the falls to the sea', p.y < 0 && p.rescues === 0 && wet > t * 0.9, `${t} s from ${y0.toFixed(0)}, ${wet} s afloat, ${b.at()}`); check('in the Journal', S().pages.includes('river'));
+  const bad = []; for (const [x, y] of [[346, 256], ...b.w.stream.filter((q, i) => i % 6 === 2 && q[1] - b.w.ground(q[0], q[2]) > 0.3).map(q => [U(q[0]), V(q[2])]), [529, 831], [441, 641], [585, 897]]) { let ways = 0, on = 0; for (const a of [0, 1, 2, 3]) { b.warp(x, y); b.wait(1.2); if (p.mode === 'afloat') on++; g.view.yaw = a * Math.PI / 2; for (let k = 0; k < 40 && p.mode === 'afloat'; k++) b.wait(0.5, { fwd: 1 }); if (p.mode === 'foot') ways++; } if (ways < 2 || on < 4) bad.push(`${x.toFixed(0)},${y}: ${on} ${ways}`); } check('the river floats the raft, with ways out', !bad.length, bad.join('  '));
+  let fell = 0; for (const x of [345, 348, 350, 352, 355]) { b.warp(x, 246, 74); b.wait(8, { fwd: 1 }); if (p.rescues) fell++; p.rescues = 0; g.view.yaw = Math.PI; } check('nobody is hurt jumping the falls', fell === 0, `${fell} rescues`);
+});
+part('Parachute', () => {
+  fresh(); for (const k of ['chute1', 'chute2', 'chute3']) { b.warp(k === 'chute3' ? 434 : k === 'chute1' ? 664 : 716, k === 'chute3' ? 392 : 733); use(k, /Pick up the parachute/); }
+  const jump = (yaw, steer = {}) => { b.warp(...L.SUMMIT, 1e4); p.rescues = 0; g.view.yaw = yaw; b.wait(0.2); let t = 0; for (; t < 6 && p.mode === 'foot' && p.y > 80; t += DT) g.step({ ...b.still, fwd: 1, run: true, jump: p.on && t > 0.35 }, DT); const ok = p.mode === 'chute'; for (t = 0; t < 120 && p.mode === 'chute'; t += DT) g.step({ ...b.still, ...steer }, DT); return [ok, t]; };
+  { b.warp(...L.SUMMIT); const s = g.save(), [ok, t] = jump(0); check('opens after a jump to the north', ok, b.at()); check('floats down slowly into the sea', t > 15 && p.y < 1, `${t.toFixed(0)} s, ${b.at()}`); b.wait(1); check('and into the Life Raft', p.mode === 'afloat' && p.rescues === 0, b.at()); check('one parachute is used up', ['chute1', 'chute2', 'chute3'].filter(g.has).length === 2);
+    for (const yaw of [0.8, 1.6, 2.4, 3.1, 3.9, 4.7, 5.5]) { g.load(s); const [o, d] = jump(yaw, { fwd: yaw > 3 ? 1 : 0 }); b.wait(1.5); check(`lands safely, heading ${yaw}`, o && d < 119 && p.rescues === 0 && p.mode !== 'chute', `${o} ${d.toFixed(0)} s ${p.rescues} ${b.at()}`); }
+    g.load(s); b.warp(...L.SUMMIT); g.view.yaw = 0; b.wait(6, { fwd: 1 }); check('walking off does not open it', ['chute1', 'chute2', 'chute3'].every(g.has)); }
+  for (const k of ['chute1', 'chute2']) S().items[k].at = 'used'; jump(0); check('they come back after the last one', ['chute1', 'chute2', 'chute3'].every(k => S().items[k].at === 'world'));
+});
 part('Rules', () => {
   fresh(); b.warp(...L.homeAt(708, 208)); S().items.radiator.at = 'hand'; S().hand = 'radiator'; const q = L.homeAt(680, 222); b.follow([[X(q[0]), Z(q[1])]], { limit: 20 }); check('no Life Raft with a heavy part', p.mode === 'foot' && b.log.some(l => l[1]?.text?.includes('would sink')), b.at());
   b.warp(430, 313, 46); b.follow([[X(430), Z(300)]], { limit: 6 }); check('no ladder with a heavy part', p.y < 47, b.at()); S().hand = 'ball'; b.warp(430, 313, 46); b.follow([[X(430), Z(298.5)]], { limit: 10, near: 0.5 }); check('but a beach ball is fine', p.y > 49, b.at());

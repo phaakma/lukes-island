@@ -5,6 +5,7 @@ export const ITEMS = {
   map: { name: 'map', kind: 'pack' }, key: { name: 'Boat Key', kind: 'pack' }, plug: { name: 'spark plug', kind: 'pack' }, poem: { name: 'poem', kind: 'pack' },
   diamond1: { name: 'diamond', kind: 'pack', gem: true }, diamond2: { name: 'diamond', kind: 'pack', gem: true }, lantern: { name: 'lantern', kind: 'pack' }, medal: { name: 'medal', kind: 'pack' },
   gem1: { name: 'diamond', kind: 'pack', gem: true }, gem2: { name: 'diamond', kind: 'pack', gem: true }, gem3: { name: 'diamond', kind: 'pack', gem: true }, gem4: { name: 'diamond', kind: 'pack', gem: true },
+  chute1: { name: 'parachute', kind: 'pack' }, chute2: { name: 'parachute', kind: 'pack' }, chute3: { name: 'parachute', kind: 'pack' },
   battery: { name: 'battery', kind: 'hand' }, fuel: { name: 'fuel can', kind: 'hand' },
   propeller: { name: 'propeller', kind: 'hand', part: 'propeller' }, door: { name: 'cockpit door', kind: 'hand', part: 'cockpit door/window' }, radiator: { name: 'radiator', kind: 'hand', part: 'radiator' },
   engine: { name: 'engine', kind: 'big', part: 'engine' }, wing: { name: 'left wing', kind: 'big', part: 'left wing' }, planks: { name: 'planks', kind: 'big' },
@@ -35,6 +36,9 @@ export const PAGES = {
   medal: { me: 'I opened the safe. Inside was a medal, and now I have a medal. That is how medals work.' },
   party: { me: "There's a beach party on the south beach. Music, drinks, volleyball. Nobody here. Am I early?" },
   lever: { me: 'I pulled a lever in a bunker. It rained beach balls. I have no further questions.' },
+  chute: { me: 'A parachute! Folded by somebody careful, I hope. It only works from somewhere very high, and I would have to JUMP.' },
+  jump: { me: 'I jumped off the top of the Mountain. On purpose! The parachute only works once, though.' },
+  river: { me: 'The Life Raft goes down waterfalls. I screamed the whole way. Again!' },
   ready: { me: 'All five parts are on. She looks like a plane again! Time to go home. Get fast on the water, then lift the nose.' },
 };
 export const NUDGES = [ // the first one that applies: [needed now, Luke's thought]
@@ -62,6 +66,6 @@ export const HELP = [
   ['Walk and look', 'WASD or arrows, and the mouse', 'Left thumb walks, right thumb looks'], ['Run', 'Hold Shift', 'Push the left thumb further out'],
   ['Jump', 'Space', 'Jump button'], ['Duck', 'Hold C', 'Duck button, on and off'], ['Everything else: pick up, get in, push, switch', 'E', 'The big button'],
   ['Journal and map', 'J and M', 'Buttons at the top'], ['Ladder', 'Walk into it. W up, S down', 'Walk into it. Push up, pull down'], ['Ledge', 'Walk along it. Only a jump takes you off', 'The same'],
-  ['Life Raft', 'Walk into the sea', 'Walk into the sea'], ['Jeep and Boat', 'W go, S reverse, A and D steer', 'Left thumb goes, reverses and steers'],
+  ['Life Raft', 'Walk into the sea or the river. Paddle to the bank to get out', 'The same'], ['Parachute', 'Jump off the top of the Mountain. A and D steer', 'The same. Left thumb steers'], ['Jeep and Boat', 'W go, S reverse, A and D steer', 'Left thumb goes, reverses and steers'],
   ['Plane', 'W and S speed, A and D turn, mouse lifts the nose', 'Left thumb: speed and turning. Right thumb lifts the nose'], ['Machine gun', 'Mouse aims, hold left button to fire', 'Right thumb aims, hold Fire'],
 ];

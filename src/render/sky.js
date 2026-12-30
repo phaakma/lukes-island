@@ -22,8 +22,9 @@ export function addLight(scene) {
   const sun = new THREE.DirectionalLight(...GOLDEN.sun); sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048); sun.shadow.radius = 3.5; sun.shadow.normalBias = 0.12; sun.shadow.bias = -0.0006;
   Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 220 });
-  scene.add(new THREE.HemisphereLight(...GOLDEN.hemi), sun, sun.target);
+  const hemi = new THREE.HemisphereLight(...GOLDEN.hemi); scene.add(hemi, sun, sun.target);
   // Shadows are drawn round the player. The light moves in steps, or shadow edges would shimmer at every pace.
   const near = v => Math.round(v / 6) * 6;
-  return p => { sun.target.position.set(near(p.x), near(p.y), near(p.z)); sun.position.copy(sun.target.position).addScaledVector(GOLDEN.sunDir, 110); };
+  const move = p => { sun.target.position.set(near(p.x), near(p.y), near(p.z)); sun.position.copy(sun.target.position).addScaledVector(GOLDEN.sunDir, 110); };
+  return Object.assign(move, { sun, hemi });
 }

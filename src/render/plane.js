@@ -3,12 +3,13 @@
 import * as THREE from 'three';
 import { box, loft, merge, skin, tube } from './geometry.js';
 
-const YELLOW = 0xf0b02e, RED = 0xb8352a, GREY = 0xb9bdb8, DARK = 0x2e2c2b, METAL = 0x7d8284, WOOD = 0x8a5f3a, PATCH = 0xcf9a35;
+const LUKES = { YELLOW: 0xf0b02e, RED: 0xb8352a, GREY: 0xb9bdb8, DARK: 0x2e2c2b, METAL: 0x7d8284, WOOD: 0x8a5f3a, PATCH: 0xcf9a35 };
 
 const SIDES = 20; // round enough to look smooth
 
-export function makePlane(body) {
-  const glass = new THREE.MeshLambertMaterial({ color: 0x9fd0dc, transparent: true, opacity: 0.42, side: THREE.DoubleSide, depthWrite: false });
+// Every shape of the plane in a set of colours: the main body, and the five parts that can be missing.
+export function planePieces(colours = {}) {
+  const { YELLOW, RED, GREY, DARK, METAL, WOOD, PATCH } = { ...LUKES, ...colours };
   const wing = (s, x0, x1, tip) => { // s = -1 left, 1 right
     const row = (x, scale, y) => [[-1.1, 0], [-0.95, 0.15], [-0.45, 0.2], [0.2, 0.12], [0.8, 0], [0.2, -0.07], [-0.6, -0.1], [-1, -0.08]].map(([z, h]) => [s * x, y + h * (0.4 + scale * 0.6), -0.15 + (z + 0.15) * scale]);
     const rows = tip ? [row(x0, 1, 3.3), row(4.9, 0.94, 3.42), row(5.9, 0.72, 3.47), row(x1, 0.4, 3.49)] : [row(x0, 1, 3.3), row(x1, 1, 3.3)];
@@ -53,6 +54,10 @@ export function makePlane(body) {
     'cockpit door/window': [box(0.05, 1.12, 1.02, -0.73, 1.86, -0.18, RED), box(0.05, 0.08, 1.02, -0.73, 3.02, -0.18, RED), box(0.05, 0.62, 0.08, -0.73, 2.72, -0.65, RED), box(0.05, 0.62, 0.08, -0.73, 2.72, 0.29, RED), box(0.05, 0.05, 0.16, -0.78, 2.1, 0.2, METAL)],
     radiator: [loft([[-3.2, 1.18, 0.3, 0.18], [-2.5, 1.14, 0.34, 0.24], [-1.85, 1.24, 0.2, 0.1]], SIDES, METAL, { capCol: DARK })],
   };
+  return { main, pieces };
+}
+export function makePlane(body, colours) {
+  const glass = new THREE.MeshLambertMaterial({ color: 0x9fd0dc, transparent: true, opacity: 0.42, side: THREE.DoubleSide, depthWrite: false }), { main, pieces } = planePieces(colours);
   const group = new THREE.Group(), mesh = list => { const m = new THREE.Mesh(merge(list), body); m.castShadow = m.receiveShadow = true; group.add(m); return m; };
   mesh(main);
   const parts = Object.fromEntries(Object.entries(pieces).map(([name, list]) => { const m = mesh(list); m.name = name; m.visible = false; return [name, m]; }));

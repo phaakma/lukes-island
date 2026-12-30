@@ -1,66 +1,71 @@
-import * as THREE from 'three';
-import { buildWorld, X, Z } from './world/world.js';
-import { PLACES, HOME_OFFSET } from './world/layout.js';
-import { newPlayer, place, rescue, step } from './player.js';
-import { addLand } from './render/land.js';
-import { addScenery, placeTrees } from './render/scenery.js';
-import { addLight, makeSky } from './render/sky.js';
-import { makeFalls, makeSea } from './render/water.js';
-import { makeInput, touch } from './input.js';
-import { makeReview } from './review.js';
+import { buildWorld } from './world/world.js';
+import { makeRooms } from './world/rooms.js';
+import { makeGame } from './game/game.js';
+import { makeStage } from './render/stage.js';
+import { makeControls, coarse } from './input.js';
+import { makeUI } from './ui.js';
+import { makeSound } from './sound.js';
+import { makeFilms } from './film.js';
 
-const $ = id => document.getElementById(id);
-const options = { heavy: new URLSearchParams(location.search).has('heavy') };
+const $ = id => document.getElementById(id), query = new URLSearchParams(location.search), testing = query.has('test');
+const keep = { get(k) { try { return localStorage.getItem('lukes-island-' + k); } catch { return null; } }, set(k, v) { try { localStorage.setItem('lukes-island-' + k, v); return true; } catch { return false; } }, wipe(k) { try { localStorage.removeItem('lukes-island-' + k); } catch { /* nothing kept */ } } };
+const settings = { volume: 0.7, speed: 1, invert: false, sticky: false, hints: true, calm: matchMedia('(prefers-reduced-motion: reduce)').matches }; try { Object.assign(settings, JSON.parse(keep.get('settings') || '{}')); } catch { /* use the usual ones */ }
 
-const renderer = new THREE.WebGLRenderer({ canvas: $('view'), antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio, touch ? 1.5 : 2));
-renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
-renderer.info.autoReset = false; // so the shadow pass is counted too
-const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(70, 1, 0.2, 3600); camera.rotation.order = 'YXZ';
+function begin() {
+  const w = buildWorld(), rooms = makeRooms(), canvas = $('view');
+  let stage; try { stage = makeStage(canvas, w, rooms, { touch: coarse, heavy: query.has('heavy') }); } catch (e) { console.error(e); $('loading').textContent = 'Sorry, this device cannot draw the island. Try another browser or a newer device.'; return; }
+  const sound = makeSound(w, settings); let playing = false, refused = false, saveAt = 0, mode = 'title';
+  const g = makeGame(w, rooms, event), { view } = g;
+  const controls = makeControls(canvas, view, { action: doIt, menu: () => { if (playing) openMenu(); }, device: () => document.body.classList.toggle('touch', controls.device === 'touch'), refused: () => { refused = playing; } });
+  const films = makeFilms(stage, g, sound, () => ui);
+  const ui = makeUI(settings, {
+    play: () => resume(true), fresh, close: () => (mode === 'title' ? title() : resume()), title, tick: () => sound.play('click'), touch: () => controls.device === 'touch',
+    setting: () => { useSettings(); keep.set('settings', JSON.stringify(settings)); }, stuck: what => { resume(); g.stuck(what); controls.calm(); }, safe: code => { const ok = g.trySafe(code); if (ok) resume(); return ok; },
+    skip: () => films.skip(), again: fresh, explore: () => { films.stop(); g.keepExploring(); mode = 'play'; resume(); ui.fade(1.2); save(); },
+  });
+  const useSettings = () => { controls.speed = settings.speed; controls.invert = settings.invert; controls.sticky = settings.sticky; sound.volume(settings.volume); }; useSettings();
+  document.body.classList.toggle('touch', coarse);
 
-const w = buildWorld(), trees = placeTrees(w, options.heavy ? 6500 : 2300), sky = makeSky(), sea = makeSea(w), falls = makeFalls(w), moveLight = addLight(scene);
-addLand(scene, w, trees); scene.add(sky, sea, falls);
-const scenery = addScenery(scene, w, trees, options.heavy ? 1600 : 700);
+  // ---- playing and pausing ----
+  const pause = () => { playing = false; controls.active = false; controls.clear(); controls.unlock(); sound.pause(true); };
+  const resume = first => {
+    if (first === true) { films.stop(); mode = 'play'; try { g.load(keep.get('save')); } catch (e) { console.warn(e); return fresh(); } ui.fade(0.9); }
+    ui.hide(); if (g.S.mode === 'safe') g.stop(); playing = true; refused = false; controls.active = true; behind = 0; sound.wake(); sound.pause(false); controls.lock();
+  };
+  function fresh() { films.stop(); keep.wipe('save'); mode = 'film'; ui.hide(); $('hud').hidden = true; sound.wake(); sound.pause(false); g.start(); films.opening(() => { mode = 'play'; save(); pause(); ui.book(g, 'pages'); }); }
+  function title() { save(); pause(); if (!g.S) g.start(); mode = 'title'; ui.title(!!keep.get('save')); films.title(); }
+  function openMenu() { pause(); save(); ui.menu(g); }
+  function openBook(tab) { pause(); ui.book(g, tab); }
+  function save() { if (!g.S || mode !== 'play' || g.ended) return; saveAt = 0; keep.set('save', g.save()); }
+  function doIt(name) { if (!playing) return; sound.wake(); if (name === 'act') g.act(); else if (name === 'journal') openBook('pages'); else if (name === 'map') openBook('map'); }
+  $('journal').onclick = () => openBook('pages'); $('mapbtn').onclick = () => openBook('map'); $('open').onclick = openMenu;
+  addEventListener('pagehide', save); document.addEventListener('visibilitychange', () => { if (document.hidden) { save(); if (playing) openMenu(); sound.hidden(true); } else sound.hidden(false); });
 
-const player = newPlayer(0, 0), view = { yaw: 0, pitch: 0 }, canvas = $('view');
-const input = makeInput(canvas, view);
-let playing = false, eye = 0, fade = 0;
-function menu(open) { playing = !open; $('menu').hidden = !open; $('hud').hidden = open; if (open) review.cancel(); input.setActive(!open); }
-function goTo(x, z, from) { place(w, player, x, z, from); eye = player.y + 1.65; }
-const review = makeReview({ goTo, menu, renderer, view, options });
-$('play').onclick = e => { menu(false); if (!touch || e.pointerType === 'mouse') input.lock(); };
-$('open').onclick = () => menu(true);
-$('stuck').onclick = () => { rescue(w, player); menu(false); };
-
-function size() { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
-addEventListener('resize', size); size();
-
-let last = performance.now(), behind = 0, frames = 0, since = last, worst = 0;
-function frame(now) {
-  requestAnimationFrame(frame);
-  const ms = now - last, dt = Math.min(ms / 1000, 0.1); last = now;
-  review.before(ms);
-  if (playing && !review.testing) {
-    const was = player.rescues;
-    for (behind += dt; behind > 1 / 60; behind -= 1 / 60) { step(w, player, input.read(), 1 / 60); input.jumped(); }
-    if (player.rescues !== was) { fade = 1; eye = player.y + 1.65; }
-    $('place').textContent = { afloat: 'On the Life Raft', swim: 'Swimming', ladder: 'On the ladder' }[player.mode] || review.placeAt(player.x, player.z) || 'Between places';
+  // ---- what the game says has happened ----
+  function event(name, d, far) {
+    stage?.event(name, d, g); sound.event(name, d, g, far);
+    if (name === 'say') ui.say(d.text, d.seconds); else if (name === 'start') { stage.reset(g); controls.clear(); ui.quiet(); ui.unread(false); }
+    else if (name === 'journal') { ui.unread(true); save(); } else if (name === 'note') { pause(); ui.note(d); } else if (name === 'safe') { if (d) { pause(); ui.safe(); } }
+    else if (name === 'fade') ui.fade(0.8); else if (name === 'rescue') { ui.fade(1.3, 'Back to safety'); controls.calm(); } else if (name === 'mode') { controls.calm(); saveSoon = 1; } else if (name === 'found' || name === 'space') saveSoon = 1;
+    else if (name === 'ending') { const e = d; pause(); mode = 'end'; $('hud').hidden = true; if (g.before) keep.set('save', g.before); sound.pause(false); films.ending(e, () => { ui.end(e.diamonds, e.medal); }); }
   }
-  if (fade > 0) { fade = Math.max(0, fade - dt / 1.4); $('fade').style.opacity = Math.min(1, fade * 1.6); }
-  const target = player.y + (player.mode === 'swim' ? 1.25 : player.mode === 'afloat' ? 2.1 : 1.65);
-  eye += (target - eye) * Math.min(1, dt * 14); if (Math.abs(target - eye) > 4) eye = target;
-  camera.position.set(player.x, eye, player.z); camera.rotation.set(view.pitch, view.yaw, 0);
-  const time = now / 1000 % 3600; for (const m of [sky, sea, falls]) m.material.uniforms.t.value = time;
-  sky.position.copy(camera.position); sea.position.set(player.x, 0, player.z); moveLight(player); scenery.update(camera, player, time, dt);
-  renderer.info.reset(); renderer.render(scene, camera);
-  const info = renderer.info.render; review.after(info);
-  frames++; worst = Math.max(worst, ms);
-  if (now - since > 500) {
-    $('fps').textContent = `${Math.round(frames * 1000 / (now - since))} fps, worst ${Math.round(worst)} ms, ${info.calls} calls, ${Math.round(info.triangles / 1000)}k triangles`;
-    frames = 0; worst = 0; since = now;
+  let saveSoon = 0;
+
+  // ---- every frame ----
+  const size = () => { stage.size(innerWidth, innerHeight); }; addEventListener('resize', size); size();
+  let last = performance.now(), behind = 0; const review = { before() {}, after() {} };
+  function frame(now) {
+    requestAnimationFrame(frame); const ms = now - last, dt = Math.min(ms / 1000, 0.1); last = now; review.before(ms, dt);
+    if (playing) {
+      for (behind += dt; behind > 1 / 60 && playing; behind -= 1 / 60) { stage.before(g); g.step(controls.read(), 1 / 60); }
+      if (controls.locked || controls.device === 'touch') refused = false; if (saveSoon && !(saveSoon = 0)) save(); if ((saveAt += dt) > 10) save(); if (playing) ui.hud(g, controls, refused);
+    }
+    films.update(dt); const live = playing || films.on; stage.update(g, view, live ? dt : 0, films.on ? films.time : clock += live ? dt : 0, playing ? Math.max(0, Math.min(1, behind * 60)) : 1, { calm: settings.calm });
+    sound.update(g, view, dt, playing || films.on, films); review.after(stage.render(), ms);
   }
+  let clock = 0;
+  if (testing) import('./review.js').then(r => Object.assign(review, r.makeReview({ g, stage, controls, resume, films, start: () => { films.stop(); mode = 'play'; if (!g.S) g.start(); resume(); } })));
+  title(); $('loading').remove(); requestAnimationFrame(frame);
+  if (testing) window.island = { g, w, rooms, stage, controls, ui, films, sound, resume, pause, save, keep, set mode(v) { mode = v; }, get mode() { return mode; } };
 }
-document.body.classList.toggle('touch', touch);
-review.go('Plane'); requestAnimationFrame(frame);
-window.island = { w, player, view, review, menu, goTo, info: renderer.info, camera, places: PLACES, X, Z, HOME_OFFSET, scene, THREE, input, scenery };
+setTimeout(begin, 30); // let the page draw first

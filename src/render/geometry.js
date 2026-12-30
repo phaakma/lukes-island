@@ -18,6 +18,13 @@ export function merge(list) {
 }
 // A block, or for rock a block with a roughened surface. The top stays level, so feet meet it.
 export function blockGeometry(b) {
+  if (b.shape || b.tilt) {
+    const round = Math.min(b.w, b.h, b.d) > 0.5 || b.h > 2 ? 12 : 8;
+    let g = b.shape ? new THREE.CylinderGeometry(0.5, 0.5, 1, round) : new THREE.BoxGeometry(1, 1, 1);
+    if (b.shape === 'x') g.rotateZ(Math.PI / 2); if (b.shape === 'z') g.rotateX(Math.PI / 2);
+    g.scale(b.w, b.h, b.d); if (b.tilt) g.rotateX(b.tilt);
+    return paint(g.rotateY(b.rot).translate(b.cx, b.cy, b.cz), b.col);
+  }
   if (!b.rock) return paint(new THREE.BoxGeometry(b.w, b.h, b.d).rotateY(b.rot).translate(b.cx, b.cy, b.cz), b.col);
   const n = v => Math.max(1, Math.min(8, Math.round(v / 2.2)));
   const g = new THREE.BoxGeometry(b.w, b.h, b.d, n(b.w), n(b.h), n(b.d)).rotateY(b.rot).translate(b.cx, b.cy, b.cz), p = g.attributes.position;
@@ -77,3 +84,8 @@ export function shade(g, low, high, y0, y1) {
   for (let i = 0; i < p.count; i++) c.lerpColors(a, b, Math.min(1, Math.max(0, (p.getY(i) - y0) / (y1 - y0)))).toArray(out, i * 3);
   g.setAttribute('color', new THREE.BufferAttribute(out, 3)); return g;
 }
+
+export const at = (g, x, y, z, rx = 0, ry = 0, rz = 0) => g.applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx, ry, rz, 'YXZ'))).translate(x, y, z);
+export const drum = (r, h, x, y, z, col, sides = 12, r2 = r) => paint(new THREE.CylinderGeometry(r2, r, h, sides).translate(x, y, z), col);
+export const ball = (r, x, y, z, col, w = 12, h = 8) => paint(new THREE.SphereGeometry(r, w, h).translate(x, y, z), col);
+export const ring = (r, t, col, a = 8, b = 24) => paint(new THREE.TorusGeometry(r, t, a, b), col);

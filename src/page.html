@@ -1,43 +1,92 @@
 <!DOCTYPE html>
 <html lang="en-NZ"><head><meta charset="utf-8">
 <title>Luke's Island</title>
-<meta name="claude:search" content="A first-person 3D island to walk around in the browser, in a stylised low-poly look. Explore two islands on foot, by road and by life raft, with keyboard and mouse or touch. An early build of an adventure game: the terrain is ready to explore and there are no missions yet.">
+<meta name="claude:search" content="A first-person 3D adventure game that runs in the browser, in a warm low-poly look. Luke's seaplane is wrecked on a tiny island, and the player explores an old army base nearby to find the missing parts and fly home. Works with keyboard and mouse or touch, and saves progress on the device.">
+<meta name="description" content="A first-person island adventure. Find the parts, mend the plane, fly home.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#f5dfc0">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%233f97a0'/%3E%3Cpath d='M5 22q11-9 22 0z' fill='%23ecd0a0'/%3E%3Cpath d='M16 20V8m0 0q-6-3-8 3m8-3q6-3 8 3m-8-3q-3 1-3 6m3-6q3 1 3 6' fill='none' stroke='%232c4f3a' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E">
 <style>
 *{box-sizing:border-box}[hidden]{display:none!important}
-html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:#f5dfc0;color:#202a28;font:16px/1.45 "Avenir Next","Segoe UI",system-ui,sans-serif;color-scheme:light;-webkit-user-select:none;user-select:none}
+:root{--paper:#f6eedb;--ink:#2a2a35;--pen:#26406e;--red:#b3261e;--gold:#ffce5c;--dark:#202a28;--t:env(safe-area-inset-top,0px);--r:env(safe-area-inset-right,0px);--b:env(safe-area-inset-bottom,0px);--l:env(safe-area-inset-left,0px);--hand:"Segoe Print","Bradley Hand","Chalkboard SE","Noteworthy","Comic Sans MS","Patrick Hand",cursive;--army:"Arial Narrow","Roboto Condensed","Avenir Next Condensed",Impact,sans-serif}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:#1b2422;color:var(--dark);font:16px/1.45 "Avenir Next","Segoe UI",system-ui,sans-serif;color-scheme:light;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 #view{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
-button{font:inherit;color:inherit;min-height:44px;border:0;border-radius:6px;background:#dfe5d2;padding:8px 14px;cursor:pointer}
-button:focus-visible{outline:3px solid #b3261e;outline-offset:2px}
+button{font:inherit;color:inherit;min-height:44px;border:0;border-radius:6px;background:#dfe5d2;padding:8px 16px;cursor:pointer}button:hover{filter:brightness(1.05)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-offset:2px}.main{background:var(--red);color:#fff;font-weight:600}
+kbd{font:600 15px "Segoe UI",system-ui,sans-serif;background:var(--dark);color:#fff;border-radius:4px;padding:3px 9px;margin-right:4px}
 #hud>*{position:fixed}
-#read{left:calc(10px + env(safe-area-inset-left));top:calc(10px + env(safe-area-inset-top));background:#f6f1dfe0;padding:7px 12px;border-radius:6px;pointer-events:none;max-width:62vw}
-#read b{font-size:18px}#fps{font-size:13px;font-variant-numeric:tabular-nums}
-#open{right:calc(10px + env(safe-area-inset-right));top:calc(10px + env(safe-area-inset-top))}
-#pad{display:none;right:calc(18px + env(safe-area-inset-right));bottom:calc(22px + env(safe-area-inset-bottom));gap:12px}.touch #pad{display:flex}
-#pad button{width:72px;height:72px;border-radius:50%;background:#f6f1dfcc;touch-action:none}#pad [aria-pressed=true]{background:#b3261e;color:#fff}
-#stick{width:120px;height:120px;margin:-60px;border-radius:50%;background:#ffffff40;border:2px solid #fff9;pointer-events:none}#stick i{position:absolute;inset:34px;border-radius:50%;background:#fffc}
-#fade{position:fixed;inset:0;display:grid;place-items:center;background:#f6f1df;font-size:24px;opacity:0;pointer-events:none}
-#menu{position:fixed;inset:0;overflow-y:auto;background:#f6f1df;padding:calc(20px + env(safe-area-inset-top)) calc(20px + env(safe-area-inset-right)) calc(32px + env(safe-area-inset-bottom)) calc(20px + env(safe-area-inset-left))}
-#menu>div{max-width:900px;margin:auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:22px 44px}
-header{grid-column:1/-1}h1{font-size:34px;line-height:1.05;margin:0 0 8px}h2{font-size:18px;margin:0 0 6px}p{margin:6px 0;max-width:62ch}
-.row{display:flex;flex-wrap:wrap;gap:7px}#play{background:#b3261e;color:#fff;font-size:20px;font-weight:600;padding:12px 30px}
-pre{white-space:pre-wrap;font:14px/1.5 ui-monospace,Consolas,monospace;background:#e9e2c8;padding:10px;border-radius:6px;margin:6px 0;-webkit-user-select:text;user-select:text}
+#tops{right:calc(10px + var(--r));top:calc(8px + var(--t));display:flex;gap:7px}#tops button{background:#f6f1dfd9;font-size:15px;padding:6px 13px}#journal{position:relative}#journal.new::after{content:"";position:absolute;right:-3px;top:-3px;width:13px;height:13px;border-radius:50%;background:var(--red);border:2px solid #fff}
+#say{left:50%;transform:translateX(-50%);top:calc(64px + var(--t));width:max-content;max-width:min(560px,86vw);background:#f6f1dff0;border-radius:6px;padding:9px 18px;text-align:center;pointer-events:none;font:18px/1.35 var(--hand);color:var(--pen)}
+.touch #say{max-width:min(440px,60vw);font-size:16px;top:calc(58px + var(--t))}
+#tip{left:50%;transform:translateX(-50%);bottom:calc(20px + var(--b));background:#202a28cc;color:#fff;border-radius:6px;padding:6px 14px;font-size:15px;pointer-events:none;width:max-content;max-width:80vw;text-align:center}.touch #tip{bottom:auto;top:calc(10px + var(--t));left:calc(12px + var(--l));transform:none;max-width:46vw;font-size:14px;text-align:left}
+#reach{left:50%;transform:translateX(-50%);bottom:calc(64px + var(--b));background:#f6f1dff0;border-radius:6px;padding:9px 16px;white-space:nowrap;pointer-events:none;font-weight:600}
+#click{left:50%;top:50%;transform:translate(-50%,-50%);background:#f6f1dff0;border-radius:6px;padding:12px 22px;pointer-events:none;font-weight:600}
+#cross{left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:#fff;box-shadow:0 0 0 1.5px #0007;pointer-events:none}#cross.near{width:12px;height:12px;margin:-6px;background:var(--gold)}
+#sight{left:50%;top:50%;width:54px;height:54px;margin:-27px;border:2px solid #fffc;border-radius:50%;pointer-events:none;box-shadow:0 0 0 1px #0005}
+#scope{inset:0;pointer-events:none;background:radial-gradient(circle at 50% 50%,transparent 0 min(41vw,41vh),#0a0e0d min(42vw,42vh)),linear-gradient(#0008,#0008) 50% 50%/min(84vw,84vh) 1px no-repeat,linear-gradient(#0008,#0008) 50% 50%/1px min(84vw,84vh) no-repeat}
+#pad button{position:fixed;width:74px;height:74px;padding:3px;border-radius:50%;background:#f6f1dfd9;touch-action:none;font-size:14px;line-height:1.1;font-weight:600;overflow-wrap:anywhere}#pad .big{width:100px;height:100px;background:var(--gold);font-size:14.5px}#pad .on{background:var(--red);color:#fff}#pad .off{opacity:.38}
+#stick{width:120px;height:120px;margin:-60px;border-radius:50%;background:#ffffff40;border:2px solid #fff9;pointer-events:none}#stick i{position:absolute;inset:34px;border-radius:50%;background:#fffc}#stick.far{border-color:var(--gold)}#stick.far i{background:var(--gold)}
+#fade{position:fixed;inset:0;display:grid;place-items:center;background:#17201e;color:#f6eedb;font:24px var(--hand);opacity:0;pointer-events:none}
+#caption{position:fixed;left:0;right:0;bottom:calc(9vh + var(--b));display:grid;justify-items:center;gap:8px;text-align:center;pointer-events:none;color:#fff;text-shadow:0 2px 10px #000a,0 0 2px #000;padding:0 24px}#capbig{font:800 clamp(34px,8vw,92px)/1 var(--army);letter-spacing:.03em;color:#ffd97a}#captext{font:clamp(18px,2.6vw,28px)/1.35 var(--hand);max-width:32em}
+#skip{position:fixed;right:calc(14px + var(--r));top:calc(12px + var(--t));background:#f6f1dfcc}
+.panel{position:fixed;inset:0;overflow-y:auto;overscroll-behavior:contain;padding:calc(18px + var(--t)) calc(18px + var(--r)) calc(22px + var(--b)) calc(18px + var(--l));display:grid;place-items:center;touch-action:pan-y}
+.paused .panel{background:#17201ea6}
+.card{background:var(--paper);border-radius:8px;padding:24px 28px;width:min(100%,560px);box-shadow:0 10px 40px #0006;position:relative}
+h1,h2,h3{line-height:1.1;margin:0 0 10px;text-wrap:balance}.card h2{font:700 26px/1.1 var(--army);letter-spacing:.02em}p{margin:8px 0}
+.stack{display:grid;gap:9px;margin-top:16px}.row{display:flex;flex-wrap:wrap;gap:9px;margin-top:14px}
+#title{place-items:end start;background:linear-gradient(90deg,#17201ebf 0,#17201e66 34%,transparent 62%)}#title>div{width:min(100%,420px);color:#fff7e6;padding:0 0 3vh 2vw}#title h1{font:800 clamp(52px,10vw,104px)/.86 var(--army);letter-spacing:-.01em;text-transform:uppercase;margin-bottom:12px;text-shadow:0 3px 18px #0007}#title p{font-size:18px;text-shadow:0 1px 8px #000a}#title .stack button{font-size:19px;padding:11px 24px;justify-self:start;color:var(--dark);min-width:190px;text-align:left}#title .stack .main{color:#fff;font-size:22px}#title small{display:block;margin-top:18px;font-size:14px;opacity:.95;text-shadow:0 1px 6px #000}
+#titlenote:empty{display:none}
+#book .card{width:min(100%,1040px);height:min(100%,740px);display:grid;grid-template-rows:auto 1fr;padding:0;overflow:hidden;background:linear-gradient(90deg,#efe4c9 0 6px,transparent 6px),var(--paper)}
+#tabs{display:flex;gap:4px;padding:10px 14px 0 20px;border-bottom:2px solid #d9caa3;align-items:end}#tabs [role=tab]{border-radius:8px 8px 0 0;background:#e6d8b6;font-family:var(--hand);font-size:17px;padding:8px 20px}#tabs [aria-selected=true]{background:var(--pen);color:#fff}#tabs [data-back]{margin-left:auto;margin-bottom:7px}
+#tab-pages{display:grid;grid-template-columns:1fr minmax(210px,300px);min-height:0}#pages{overflow-y:auto;overscroll-behavior:contain;padding:18px 28px 40px;position:relative;font:18px/1.5 var(--hand);color:var(--pen);touch-action:pan-y}
+#pages h2{font:700 25px var(--hand)}#pages article{margin-bottom:24px;max-width:36em}#pages article+article{border-top:1px dashed #cdbb8f;padding-top:18px}#pages p{margin:8px 0}.thought p::before{content:"* "}
+.parts{list-style:none;margin:10px 0;padding:0 0 0 8px;font-size:21px}.parts li{margin:3px 0}.parts .done span{text-decoration:line-through;text-decoration-thickness:3px;text-decoration-color:var(--red);opacity:.75}.parts i{color:#2f6b3c;font-size:17px}
+.scrap{background:#e4d5ad;color:var(--ink);font:16px/1.45 Georgia,"Times New Roman",serif;padding:12px 16px;margin:4px 0 10px;transform:rotate(-.5deg);box-shadow:0 2px 6px #0003;max-width:30em}.scrap b{font:700 15px var(--army);letter-spacing:.03em}
+#pack{border-left:2px solid #d9caa3;padding:18px 22px;overflow-y:auto;font:17px/1.45 var(--hand);color:var(--pen);touch-action:pan-y}#pack h3{font:700 20px var(--hand)}#bag{margin:0;padding-left:20px}#bag li{margin:5px 0}.link{background:none;padding:0;min-height:30px;text-decoration:underline;color:inherit;text-align:left}
+#tab-map{overflow:auto;padding:14px;display:grid;place-items:start center;touch-action:pan-x pan-y pinch-zoom}#mapbox{position:relative;width:min(100%,560px)}#mapbox img{width:100%;display:block;box-shadow:0 3px 14px #0005}#ticks svg{position:absolute;width:8%;aspect-ratio:1;transform:translate(-20%,-60%)}#ticks path{fill:none;stroke:#26406e;stroke-width:5;stroke-linecap:round;stroke-linejoin:round;opacity:.85}#nomap{font:19px var(--hand);color:var(--pen);margin:10vh 20px}
+#note .card{background:#e4d5ad;font:18px/1.55 Georgia,"Times New Roman",serif;transform:rotate(-.6deg);width:min(100%,520px)}#note h2{font:700 18px var(--army)}#notetext{margin:12px 0 18px}#note.poem .card{background:#efe2bd}#note.poem #notetext{font:italic 21px/1.7 Georgia,serif}
+#dials{display:flex;gap:14px;justify-content:center;margin:18px 0}.dial{display:grid;gap:6px;justify-items:center}.dial output{font:800 52px/1.2 var(--army);width:78px;text-align:center;border-radius:8px;background:#fff;border:5px solid}.red output{border-color:var(--red)}.white output{border-color:#bdb6a2}.blue output{border-color:#2f6fc0}.dial button{width:78px}.no{animation:no .35s}@keyframes no{25%{transform:translateX(-9px)}60%{transform:translateX(8px)}}
+table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;vertical-align:top;padding:7px 12px 7px 0;border-top:1px solid #d5c8a2}th{width:40%;font-weight:600}
+.field{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;min-height:44px;border-top:1px solid #d5c8a2}.field input[type=range]{width:min(200px,38vw);accent-color:var(--red)}.field input[type=checkbox]{width:24px;height:24px;accent-color:var(--red)}
+#end{place-items:end center;background:linear-gradient(transparent 30%,#17201ed9)}#end>div{color:#fff7e6;text-align:center;max-width:620px;padding-bottom:3vh}#end h2{font:800 clamp(34px,6vw,60px)/1 var(--army)}#end p{font:19px var(--hand)}#end p:empty{display:none}#end .row{justify-content:center}#end button{color:var(--dark)}#end .main{color:#fff}
+#loading{position:fixed;inset:0;display:grid;place-items:center;background:#f5dfc0;font:26px var(--hand);color:var(--pen)}
+#test{position:fixed;left:calc(10px + var(--l));bottom:calc(8px + var(--b));background:#f6f1dfe0;padding:7px 10px;border-radius:6px;font-size:13px;max-width:46vw}
+@media (max-width:700px),(max-height:480px){.card{padding:16px 18px}#tab-pages{grid-template-columns:1fr minmax(150px,34%)}#pages{padding:12px 16px 30px;font-size:16px}#pack{padding:12px;font-size:15px}#tabs [role=tab]{padding:6px 12px;font-size:15px}.panel{padding:calc(8px + var(--t)) calc(8px + var(--r)) calc(8px + var(--b)) calc(8px + var(--l))}#title .stack{gap:7px}#title .stack button{padding:7px 18px;font-size:17px}#title small{margin-top:8px}#title p{margin:4px 0;font-size:16px}}
+@media (max-width:520px) and (orientation:portrait){#tab-pages{grid-template-columns:1fr;grid-template-rows:1fr auto}#pack{border-left:0;border-top:2px solid #d9caa3;max-height:26vh}}
+@media (max-height:480px){#title{overflow:hidden}#title>div{width:min(100%,560px)}#title .stack{grid-template-columns:auto auto;justify-content:start}#title h1{font-size:44px;margin-bottom:4px}}
 </style></head><body>
 <canvas id="view" aria-label="First-person view of the island"></canvas>
 <div id="hud" hidden>
-  <div id="read"><b id="place"></b><div id="fps"></div></div>
-  <button id="open" type="button">Menu</button>
-  <div id="stick" hidden><i></i></div>
-  <div id="pad"><button id="run" type="button" aria-pressed="false">Run</button><button id="jump" type="button">Jump</button></div>
+  <div id="scope" hidden></div><div id="cross"></div><div id="sight" hidden></div>
+  <div id="tops"><button id="journal" type="button">Journal</button><button id="mapbtn" type="button">Map</button><button id="open" type="button">Menu</button></div>
+  <div id="say" role="status" hidden></div><div id="tip" hidden></div><div id="reach" hidden></div><div id="click" hidden>Click to carry on</div>
+  <div id="stick" hidden><i></i></div><div id="pad"></div>
 </div>
-<div id="fade">Back to safety</div>
-<div id="menu"><div>
-<header><h1>Luke's Island</h1><p>The island, ready to explore. There are no missions yet: walk around and check that everything is in the right place.</p>
-<p><b>Keyboard:</b> WASD to move, mouse to look, Shift to run, Space to jump, Esc to free the mouse.<br><b>Touch:</b> left thumb moves, right thumb looks. Turn your device sideways.<br><b>Ladder:</b> walk into it to climb. To come down, walk off the top towards it.<br><b>Sea:</b> walk in to launch the Life Raft.</p>
-<div class="row"><button id="play" type="button">Play</button><button id="stuck" type="button">I'm stuck</button></div></header>
-<section><h2>Go to</h2><div id="go" class="row"></div></section>
-<section><h2>Mountain view test</h2><p>Turns once at the top for 24 seconds and measures the frame rate.</p><button id="test" type="button">Run the test</button>
-<div id="resultbox" hidden><pre id="result"></pre><button id="copy" type="button">Copy result</button></div></section>
-</div></div>
+<div id="fade"></div>
+<div id="caption" hidden><div id="capbig"></div><div id="captext"></div></div>
+<button id="skip" type="button" hidden>Skip</button>
+
+<div id="title" class="panel" hidden><div>
+  <h1>Luke's Island</h1><p id="titlenote"></p>
+  <div class="stack"><button id="continue" class="main" type="button" data-first>Continue</button><button id="start" type="button">Play</button><button type="button" data-how>How to play</button><button type="button" data-set>Settings</button></div>
+  <small>Map and story by Luke</small></div></div>
+<div id="menu" class="panel" hidden><div class="card"><h2>Taking a break</h2><p>Your game is saved on this device as you go.</p>
+  <div class="stack"><button id="resume" class="main" type="button" data-first>Back to the island</button><button type="button" data-how>How to play</button><button type="button" data-set>Settings</button></div>
+  <div class="row"><button id="m-stuck" type="button">I'm stuck</button><button id="backjeep" type="button">Bring the Jeep back</button><button id="backboat" type="button">Bring the Boat back</button></div>
+  <div class="row"><button id="m-title" type="button">Save and stop</button><button id="m-new" type="button">Start again</button></div></div></div>
+<div id="book" class="panel" hidden><div class="card">
+  <div id="tabs" role="tablist"><button type="button" role="tab" data-tab="pages" data-first>Journal</button><button type="button" role="tab" data-tab="map">Map</button><button type="button" data-back>Close</button></div>
+  <div id="tab-pages"><div id="pages" tabindex="0"></div><aside id="pack"><h3>In my backpack</h3><ul id="bag"></ul></aside></div>
+  <div id="tab-map" hidden><div id="mapbox"><img id="mapimg" alt="An old army map of two islands"><div id="ticks"></div></div><p id="nomap">I don't have a map. It would be handy if one washed up on the beach.</p></div></div></div>
+<div id="note" class="panel" hidden><div class="card"><h2 id="notetitle"></h2><div id="notetext"></div><button type="button" class="main" data-back data-first>Put it back</button></div></div>
+<div id="safe" class="panel" hidden><div class="card"><h2>The safe</h2><p id="safemsg" role="status"></p><div id="dials"></div><div class="row"><button id="trysafe" class="main" type="button" data-first>Turn the handle</button><button type="button" data-back>Step away</button></div></div></div>
+<div id="how" class="panel" hidden><div class="card"><h2>How to play</h2><p>Find the five missing parts of the Plane, bring them back, and fly home. There is no hurry and nothing can hurt you, so have a good look around.</p><table><tbody id="howrows"></tbody></table><div class="row"><button type="button" class="main" data-back data-first>Done</button><button id="howtouch" type="button"></button></div></div></div>
+<div id="set" class="panel" hidden><div class="card"><h2>Settings</h2>
+  <label class="field">Sound<input id="s-volume" type="range" min="0" max="1" step="0.05"></label><label class="field">Looking speed<input id="s-speed" type="range" min="0.3" max="2.2" step="0.05"></label>
+  <label class="field">Look up by pulling down<input id="s-invert" type="checkbox"></label><label class="field">Press once to run or duck, instead of holding<input id="s-sticky" type="checkbox"></label><label class="field">Hints while playing<input id="s-hints" type="checkbox"></label><label class="field">Keep the view still when walking<input id="s-calm" type="checkbox"></label>
+  <div class="row"><button type="button" class="main" data-back data-first>Done</button></div></div></div>
+<div id="sure" class="panel" hidden><div class="card"><h2>Start again from the beginning?</h2><p>This wipes your saved game on this device.</p><div class="row"><button id="sureno" type="button" data-first>Keep my game</button><button id="sureyes" class="main" type="button">Start again</button></div></div></div>
+<div id="end" class="panel" hidden><div><h2>Map and story by Luke</h2><p id="endline"></p><p id="endmore"></p><div class="row"><button id="explore" type="button" class="main" data-first>Keep exploring</button><button id="again" type="button">Play again</button></div></div></div>
+<div id="loading">Unfolding the island...</div>
 <script type="module">/*BUNDLE*/</script>
 </body></html>
