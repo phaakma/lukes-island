@@ -29,7 +29,7 @@ export function makeRides(g, { sound }) {
       if (len > 0.3 && here && b.y < here.level + R + 0.3) { // paddling at the bank: step out
         const x = b.x + dx / len * 1.3, z = b.z + dz / len * 1.3, s = w.surface(x, z, here.level + 1.1), r = river(x, here.level, z); if ((!r || r.deep < 0.1) && s.h > here.level - 0.1 && (s.deck || s.steep < 0.8) && !g.wall(x, z, s.h, 0.4)) { Object.assign(p, { x, z, y: s.h, mode: 'foot', on: true, vy: 0, high: s.h }); raft = null; ashore = 1; return true; }
       }
-      if (jump && b.floating) { b.vy = 4.6; sound('ball'); } b.hit = false; g.balls.float(b, w, dt); if (b.hit && b.fell > 1.5) sound('splash'); b.fell = b.vy < -0.5 ? (b.fell || 0) + was - b.y : 0;
+      if (jump && b.floating) { b.vy = 4.6; sound('ball'); } b.hit = false; g.balls.float(b, w, dt); { const q = river(b.x, b.y - R, b.z); if (q && b.y < q.level + R - 0.35 && q.deep > 0.2) { b.y += (q.level + R - 0.35 - b.y) * Math.min(1, dt * 14); b.vy = Math.max(b.vy, -2); } } if (b.hit && b.fell > 1.5) sound('splash'); b.fell = b.vy < -0.5 ? (b.fell || 0) + was - b.y : 0;
       b.drop = (b.drop || 0) * (1 - dt * 0.15) + Math.max(0, was - b.y); if (b.drop > 12) { g.page('river'); g.S.did.river = true; }
       if (Math.hypot(b.vx, b.vz) < 0.35 && here) { if ((stuck += dt) > 2) { stuck = 0; b.vy = 3.5; const q = g.balls.water(b); b.vx = q.fx; b.vz = q.fz; } } else stuck = 0;
       p.x = b.x; p.z = b.z; p.y = b.y - UNDER; p.high = p.y; p.on = true;

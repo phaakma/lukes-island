@@ -27,7 +27,7 @@ export function makeFilms(stage, g, sound, getUI) {
     update(dt) { if (!film) return; films.time += dt; film.step(films.time, dt); },
 
     title() { // slowly round the beach, with the mainland behind
-      stage.mood('golden'); run({ camera(cam, t) { const a = -0.62 + Math.sin(t * 0.035) * 0.16; cam.position.set(w.plane.x + Math.cos(a) * 25, 5.4 + Math.sin(t * 0.05) * 0.8, w.plane.z + Math.sin(a) * 25); cam.lookAt(look.set(w.plane.x + 5 + Math.sin(t * 0.035) * 2, 6.5, w.plane.z + 9)); cam.fov = 58; }, step() { films.music = 0.55; } });
+      stage.mood('golden'); run({ camera(cam, t) { const a = -0.62 + Math.sin(t * 0.035) * 0.16; cam.position.set(w.plane.x + Math.cos(a) * 25, 5.4 + Math.sin(t * 0.05) * 0.8, w.plane.z + Math.sin(a) * 25); const wide = cam.aspect > 1; cam.lookAt(look.set(w.plane.x + (wide ? 5 + Math.sin(t * 0.035) * 2 : 0), wide ? 6.5 : 0.5, w.plane.z + (wide ? 9 : 0))); cam.fov = wide ? 58 : 66; }, step() { films.music = 0.55; } });
     },
     opening(done) {
       const from = [X(592), Z(-330)], to = [X(630), Z(290)], yaw = Math.atan2(-(to[0] - from[0]), -(to[1] - from[1])), end = () => { films.stop(); done(); }; let bolt = 2.2;
@@ -51,7 +51,7 @@ export function makeFilms(stage, g, sound, getUI) {
     },
     ending({ diamonds }, done) {
       const D = new THREE.Vector3(-0.9, 0, 0.2).normalize(), yaw = Math.atan2(-D.x, -D.z), mine = diamonds === 'mine', gems = []; let over = false; hoard.clear();
-      if (diamonds !== 'none') { const R = rng(4), n = mine ? 64 : 2; for (let i = 0; i < n; i++) { const m = makeItem('gem1'); m.position.set(mine ? -0.55 + R() * 1.15 : 0.02 + i * 0.28, 2.42 + (mine ? R() * 0.1 : 0), mine ? -1.08 + R() * 0.3 : -0.95); m.rotation.set(R() * 6, R() * 6, R() * 6); m.scale.setScalar(mine ? 0.35 + R() * 0.5 : 0.55); m.castShadow = false; hoard.add(m); gems.push(m); } stage.plane.group.add(hoard); }
+      if (diamonds !== 'none') { const R = rng(4), n = mine ? 64 : 2; for (let i = 0; i < n; i++) { const m = { position: new THREE.Vector3(), rotation: new THREE.Euler(), scale: new THREE.Vector3() }; m.position.set(mine ? -0.55 + R() * 1.15 : 0.02 + i * 0.28, 2.42 + (mine ? R() * 0.1 : 0), mine ? -1.08 + R() * 0.3 : -0.95); m.rotation.set(R() * 6, R() * 6, R() * 6); m.scale.setScalar(mine ? 0.16 + R() * 0.26 : 0.4); gems.push(m); } const one1 = makeItem('gem1'), all = new THREE.InstancedMesh(one1.geometry, one1.material, n); gems.forEach((m, i) => all.setMatrixAt(i, new THREE.Matrix4().compose(m.position, new THREE.Quaternion().setFromEuler(m.rotation), m.scale))); all.castShadow = false; hoard.add(all); hoard.glow = one1.material; stage.plane.group.add(hoard); }
       const finish = () => { if (over) return; over = true; getUI().skip(false); say(''); done(); }, tab = () => { if (stage.tableau) return; tableau ||= makeTableau(); stage.tableau = tableau; sound.restart('theme'); dark(1); getUI().fade(1.4); };
       run({ name: 'sunset', flies: true, skip: () => { if (mine && films.time < 24) films.time = 24; else finish(); },
         camera(cam, t) {
@@ -61,8 +61,8 @@ export function makeFilms(stage, g, sound, getUI) {
         },
         step(t, dt) {
           films.engine = stage.tableau ? null : 'plane'; films.power = 34 * (t > 26 ? Math.max(0, 1 - (t - 26) / 16) : 1); films.music = 0.7; const go = t < 24 ? t * 30 : 24 * 24 + (t - 24) * 26; plane.x = -620 + D.x * go; plane.z = -30 + D.z * go; plane.y = 46 + Math.sin(t * 0.5) * 1.6 + Math.max(0, t - 24) * 1.5; if (t > 24) { plane.x = -1062 + D.x * (t - 24) * 26; plane.z = 44 + D.z * (t - 24) * 26; } plane.yaw = yaw; plane.pitch = Math.sin(t * 0.6) * 0.02 + 0.02; plane.bank = Math.sin(t * 0.45) * 0.07; plane.spin = 34;
-          stage.mood('sunset', 1); once('in', () => { dark(1); getUI().fade(1.5); }); if (t > 1.5) once('a', () => say(ENDING.page)); if (t > 11) once('cut', () => { dark(0.6); getUI().fade(0.6); say(diamonds === 'clue' ? ENDING.clue : ''); }); for (const m of gems) m.material.emissiveIntensity = 0.8 + 0.6 * Math.sin(t * 5 + m.position.x * 40);
-          if (t > 24) { if (mine) { once('tab', tab); tableau.update(t - 24, dt); if (t > 26) once('air', () => say(ENDING.caption, ENDING.airline)); if (t > 34) once('end', finish); } else { once('last', () => { dark(0.6); getUI().fade(0.8); say(''); }); if (t > 26) once('name', () => say('', "Luke's Island")); if (t > 31) once('end', finish); } }
+          stage.mood('sunset', 1); once('in', () => { dark(1); getUI().fade(1.5); }); if (t > 1.5) once('a', () => say(ENDING.page)); if (t > 11) once('cut', () => { dark(0.6); getUI().fade(0.6); say(diamonds === 'clue' ? ENDING.clue : ''); }); if (hoard.glow) hoard.glow.emissiveIntensity = 0.9 + 0.35 * Math.sin(t * 4);
+          if (t > 24) { if (mine) { once('tab', tab); tableau.update(t - 24, dt); if (t > 26 && !over) once('air', () => say(ENDING.caption, ENDING.airline)); if (t > 34) once('end', finish); } else { once('last', () => { dark(0.6); getUI().fade(0.8); say(''); }); if (t > 26 && !over) once('name', () => say('', "Luke's Island")); if (t > 31) once('end', finish); } }
         } });
     },
   });

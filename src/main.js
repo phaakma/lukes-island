@@ -55,7 +55,7 @@ function begin() {
   const size = () => { stage.size(innerWidth, innerHeight); }; addEventListener('resize', size); size();
   let last = performance.now(), behind = 0; const review = { before() {}, after() {} };
   function frame(now) {
-    requestAnimationFrame(frame); const ms = now - last, dt = Math.min(ms / 1000, 0.1); last = now; review.before(ms, dt);
+    requestAnimationFrame(frame); const ms = now - last, dt = Math.max(0, Math.min(ms / 1000, 0.1)); last = now; review.before(ms, dt);
     if (playing) {
       for (behind += dt; behind > 1 / 60 && playing; behind -= 1 / 60) { stage.before(g); g.step(controls.read(), 1 / 60); }
       if (controls.locked || controls.device === 'touch') refused = false; if (saveSoon && !(saveSoon = 0)) save(); if ((saveAt += dt) > 10) save(); if (playing) ui.hud(g, controls, refused);

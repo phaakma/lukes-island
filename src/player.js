@@ -7,7 +7,7 @@ export const CLIFF = 1.7;            // steeper than this counts as falling, not
 export const BAD_FALL = 4.5;  // metres
 const RADIUS = 0.4, GRAVITY = 14, JUMP = 5;
 
-export const newPlayer = (x, z) => ({ x, y: 0, z, vy: 0, on: true, mode: 'foot', dist: 0, high: 0, slide: 0, still: 0, duck: false, bit: null, back: null, safe: null, rescues: 0 });
+export const newPlayer = (x, z) => ({ x, y: 0, z, vy: 0, on: true, mode: 'foot', speed: 0, dist: 0, high: 0, slide: 0, still: 0, duck: false, bit: null, back: null, safe: null, rescues: 0 });
 
 export function place(w, p, x, z, y = 1e4) {
   p.x = x; p.z = z; p.y = w.surface(x, z, y).h;

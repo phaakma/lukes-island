@@ -6,7 +6,8 @@ import * as L from './layout.js';
 const PADS = [ // flat building sites: x, y, radius, height
   [492, 792, 16, 3.2], [566, 778, 16, 3.2], [690, 760, 62, 3.5], [750, 800, 34, 3.5],
   [660, 645, 26, 3.5], [710, 643, 26, 3.5], [760, 641, 26, 3.5], [800, 640, 22, 3.5], [560, 645, 18, 2.6], [430, 385, 12, 9],
-  [620, 1000, 19, 1.7], [646, 995, 16, 1.5]]; // the last two are the beach by the river mouth
+  [620, 1000, 19, 1.7], [646, 995, 16, 1.5], // the beach by the river mouth
+  [318, 857, 12.5, 12.51], [366, 842, 12.5, 13.00], [336, 905, 12.5, 12.93], [380, 890, 12.5, 13.00]]; // Outpost buildings
 const LESSER_PEAKS = [[453, 205, 72, 46], [318, 222, 60, 44], [345, 262, 58, 40]]; // x, y, height, radius
 
 function mountain(x, y) {

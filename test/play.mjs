@@ -112,7 +112,7 @@ part('Parachute', () => {
   for (const k of ['chute1', 'chute2']) S().items[k].at = 'used'; jump(0); check('they come back after the last one', ['chute1', 'chute2', 'chute3'].every(k => S().items[k].at === 'world'));
 });
 part('Rules', () => {
-  fresh(); b.warp(...L.homeAt(708, 208)); S().items.radiator.at = 'hand'; S().hand = 'radiator'; const q = L.homeAt(680, 222); b.follow([[X(q[0]), Z(q[1])]], { limit: 20 }); check('no Life Raft with a heavy part', p.mode === 'foot' && b.log.some(l => l[1]?.text?.includes('would sink')), b.at());
+  fresh(); check('walking speed is a number before the first step', p.speed === 0); b.warp(...L.homeAt(708, 208)); S().items.radiator.at = 'hand'; S().hand = 'radiator'; const q = L.homeAt(680, 222); b.follow([[X(q[0]), Z(q[1])]], { limit: 20 }); check('no Life Raft with a heavy part', p.mode === 'foot' && b.log.some(l => l[1]?.text?.includes('would sink')), b.at());
   b.warp(430, 313, 46); b.follow([[X(430), Z(300)]], { limit: 6 }); check('no ladder with a heavy part', p.y < 47, b.at()); S().hand = 'ball'; b.warp(430, 313, 46); b.follow([[X(430), Z(298.5)]], { limit: 10, near: 0.5 }); check('but a beach ball is fine', p.y > 49, b.at());
   S().hand = null; S().t = 0; S().quiet = 601; b.wait(1); check('a hint after ten quiet minutes', S().pages.some(k => k.startsWith('nudge'))); g.stuck(); check('stuck: rescued', p.rescues > 0);
 });

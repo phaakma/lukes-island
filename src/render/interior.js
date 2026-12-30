@@ -48,7 +48,7 @@ function rockShell(s, gaps) {
     if (!s.is(i, j)) continue; const a = j * W + i, b = a + 1, c = a + W + 1, d = a + W;
     B.quad(P(a, lo[a]), P(d, lo[d]), P(c, lo[c]), P(b, lo[b]), T.floor); B.quad(P(a, hi[a]), P(b, hi[b]), P(c, hi[c]), P(d, hi[d]), T.ceil);
     const wall = (p, q) => { // seen from inside, p is on the left
-      if (gaps.some(g => g(X[p], Z[p]) && g(X[q], Z[q]))) return; const n = Math.max(2, Math.min(9, Math.ceil(Math.max(hi[p] - lo[p], hi[q] - lo[q]) / 1.7)));
+      if (gaps.some(g => g(X[p], Z[p]) && g(X[q], Z[q]))) return; const n = 6; // the same everywhere, so neighbouring pieces meet without cracks
       const at = (k, t) => { const y = lo[k] + (hi[k] - lo[k]) * t, bulge = Math.sin(t * Math.PI) * (0.3 + 0.55 * noise(X[k] / 1.9 + y * 0.7, Z[k] / 1.9 - y * 0.6)); return [X[k] + ox[k] * bulge, y, Z[k] + oz[k] * bulge]; };
       for (let r = 0; r < n; r++) B.quad(at(p, r / n), at(q, r / n), at(q, (r + 1) / n), at(p, (r + 1) / n), T.wall); };
     if (!s.is(i, j - 1)) wall(a, b); if (!s.is(i, j + 1)) wall(c, d); if (!s.is(i - 1, j)) wall(d, a); if (!s.is(i + 1, j)) wall(b, c);

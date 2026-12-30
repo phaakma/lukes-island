@@ -67,6 +67,9 @@ export function buildWorld() {
     wall(-w / 2, 0, t, d); wall(w / 2, 0, t, d); wall(0, d / 2, w, t);
     const side = (w - door) / 2, lintel = h - (door > 6 ? h * 0.8 : 2.2);
     wall(-(door + side) / 2, -d / 2, side, t); wall((door + side) / 2, -d / 2, side, t); wall(0, -d / 2, door, t, lintel, h - lintel);
+    // painted inside: pale above, olive below
+    const paint = (dx, dz, ww, dd) => { for (const [lo, hi, c, thick] of [[0, 1.1, 0x74805a, 0.03], [1.1, h - 0.02, 0xf0e8d2, 0.02]]) { const [a, b] = at(dx, dz); box(a, base + (lo + hi) / 2, b, ww || thick, hi - lo, dd || thick, rot, c, { solid: false }); } }, in1 = t / 2 + 0.01;
+    paint(-w / 2 + in1, 0, 0, d - t); paint(w / 2 - in1, 0, 0, d - t); paint(0, d / 2 - in1, w - t, 0); for (const k of [-1, 1]) paint(k * (door + side - t / 2) / 2, -d / 2 + in1, side - t / 2, 0);
     roofs.push({ cx, cz, y: base + h, w, d, rot, arch: door > 6 });
     box(cx, base - 0.2, cz, w - 0.2, 0.56, d - 0.2, rot, 0x8d877a, { solid: false }); // floor, 8 cm above the ground
     decks.push({ cx, cz, w: w + 0.3, d: d + 0.3, rot, top: base + 0.08, bit: null });
@@ -84,12 +87,13 @@ export function buildWorld() {
     block(x - W, x - W + t, y - D, y + D, f + 1.95, f + H, CONCRETE);
     block(x - W, x + W, y - D, y - D + t, f - 1, f + H, CONCRETE); block(x - W, x + W, y + D - t, y + D, f - 1, f + H, CONCRETE);
     block(x + W - t, x + W, y - D, y - 0.8, f - 1, f + H, CONCRETE); block(x + W - t, x + W, y + 0.8, y + D, f - 1, f + H, CONCRETE);
-    block(x - W - 0.4, x + W + 0.4, y - D - 0.4, y + D + 0.4, f + H, f + H + 0.45, CONCRETE);
+    block(x - W - 0.4, x + W + 0.4, y - D - 0.4, y + D + 0.4, f + H, f + H + 0.45, CONCRETE); block(x - W + 0.2, x + W, y - D + 0.2, y + D - 0.2, f - 0.4, f + 0.06, 0xb9b3a0, { deck: true, solid: false });
   }
   function deck(a, b, width, top, t0 = 0, t1 = 1, col = TIMBER) {
     const [ax, az, bx, bz] = [X(a[0]), Z(a[1]), X(b[0]), Z(b[1])], m = (t0 + t1) / 2;
     const k = { cx: lerp(ax, bx, m), cz: lerp(az, bz, m), w: width, d: Math.hypot(bx - ax, bz - az) * (t1 - t0), rot: Math.atan2(bx - ax, bz - az), top, bit: null };
     decks.push(k); box(k.cx, top - 0.2, k.cz, width, 0.4, k.d, k.rot, col, { solid: false });
+    for (let i = 0, n = Math.floor(k.d / 0.9); i < n; i++) { const q = -k.d / 2 + (i + 0.5) * k.d / n; box(k.cx + Math.sin(k.rot) * q, top - 0.05, k.cz + Math.cos(k.rot) * q, width + 0.06 + (i * 7 % 5) * 0.03, 0.12, 0.44, k.rot, i % 3 ? 0x8a6b45 : 0xab8a5e, { solid: false }); }
   }
 
   // ---- Airfield and Bay ----
@@ -154,7 +158,7 @@ export function buildWorld() {
     const { inner: I, outer: O } = L.SEA_CAVE, rot = Math.atan2(O[0] - I[0], O[1] - I[1]), at = turned(X(I[0]), Z(I[1]), rot), dark = 0x0b0d10;
     const rocky = (dx, dz, ww, d, lo, hi) => { const [a, b] = at(dx, dz); box(a, (lo + hi) / 2, b, ww, hi - lo, d, rot, 0x84705f, { rock: true }); };
     rocky(0, 5, 22, 13, 8.5, 21); rocky(1, 1.5, 19, 12, 20, 33); rocky(-8.6, 5, 6.5, 14, -6, 13); rocky(8.6, 4.4, 6.5, 13, -6, 13); rocky(-5.6, 9.5, 3, 4, 5.6, 9.5); rocky(5.4, 9.3, 3.4, 4, 6.2, 9.5); rocky(-9.5, 13.5, 3.4, 3, -6, 2.6);
-    const [a, b] = at(0, -1.5); box(a, 2, b, 14, 16, 1, rot, dark, { solid: false });
+    const [a, b] = at(0, 3); box(a, 2, b, 17, 16, 1, rot, dark, { solid: false }); rocky(6.9, 0.8, 4.2, 6, -6, 13); rocky(6.6, 6, 3.6, 9, -6, 9.5); rocky(-7, 0.8, 4.2, 6, -6, 13);
     const [mx, mz] = at(0, 6), [ox, oz] = at(0, 24); Object.assign(sites, { seaMouth: { x: mx, z: mz, outX: ox, outZ: oz, yaw: rot + Math.PI } }); }
   waters.push({ x: X(P.x), z: Z(P.y), r: P.r + 1.5, level: P.level });
 
