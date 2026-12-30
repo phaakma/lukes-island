@@ -40,7 +40,7 @@ Settled while charting:
 - [Build the final island](issues/11-build-the-final-island.md) — the real terrain is built and approved: 12 m Outpost cliff, waterfall on the south-west of the Mountain, with the ladder, gap and narrow ledge on the way.
 - [Controls on desktop and touch](issues/04-controls-on-desktop-and-touch.md) — one button does whatever makes sense and says so on its label; left thumb moves and drives, right thumb looks; the Jeep's windscreen must not block the view.
 - [Look of the island](issues/05-look-of-the-island.md) — Golden: smooth shapes, warm light and soft foam; always sunny until the ending's sunset; released to beta testers without full phone testing.
-- [Hauling with the Jeep and Boat](issues/06-hauling-with-the-jeep-and-boat.md) — one button loads and unloads; the menu brings back a stuck vehicle.
+- [Hauling with the Jeep and Boat](issues/06-hauling-with-the-jeep-and-boat.md) — small parts are loaded by hand, the engine and left wing by winch and crane; the menu brings back a stuck vehicle.
 - [Flying and the Escape](issues/07-flying-and-the-escape.md) — sightseeing is allowed; the ending plays more than one kilometre out; Keep exploring returns to just before take-off.
 - [Hosting and supported devices](issues/08-hosting-and-supported-devices.md) — published from `main` to GitHub Pages by a workflow; no offline copy on phones.
 - [Surprises](issues/12-surprises.md) — Wreck names, beach party, beach balls, sea cave, river ride, parachutes and something under the Outpost.

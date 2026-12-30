@@ -2,10 +2,11 @@
 import * as THREE from 'three';
 import { CELL } from '../world/terrain.js';
 import { clamp, pathDist } from '../world/maths.js';
-import { ALCOVE, PATHS, RUNWAY } from '../world/layout.js';
+import { ALCOVE, PATHS, RUNWAY, SEA_CAVE } from '../world/layout.js';
 import { X, Z } from '../world/world.js';
 import { GOLDEN, NOISE } from './golden.js';
 
+const at = ([x, y]) => `vec2(${X(x).toFixed(1)},${Z(y).toFixed(1)})`;
 const CHUNK = 42, TRACKS = Object.values(PATHS);
 
 function landMaterial() {
@@ -21,6 +22,7 @@ function landMaterial() {
       c=mix(c_wet,c,smoothstep(.28,.62,h+(f-.5)*.12));c=mix(c_bed,c,smoothstep(-.2,.1,h));c=mix(c_deepbed,c,smoothstep(-5.,-1.,h));
       c=mix(c,c_track,(1.-smoothstep(2.3,3.4,vK.x+(f-.5)*1.2))*step(st,.95));c=mix(c,c_tar,1.-smoothstep(-.5,.5,vK.y));
       c=mix(c,c_peak,smoothstep(72.,88.,h+f*8.));c=mix(c,c_rock,smoothstep(.72,.95,st));c=mix(c,c_cliff,smoothstep(1.4,1.9,st));c=mix(c,c_deepbed,step(.5,vK.w));
+      {vec2 a=${at(SEA_CAVE.inner)},d=${at(SEA_CAVE.outer)}-a,q=vP.xz-a;float m=length(q-d*clamp(dot(q,d)/dot(d,d),0.,1.));c=mix(c,c_cliff*.62,(1.-smoothstep(9.,12.,m))*smoothstep(-.6,.2,h));} // bare rock at the sea cave
       diffuseColor.rgb=c*(1.-clamp(vK.z,0.,.7)*.62);}`);
   };
   return mat;
