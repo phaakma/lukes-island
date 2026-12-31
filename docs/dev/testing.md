@@ -1,6 +1,6 @@
 # Testing
 
-The tests play the real game in Node with a scripted player. They cover the world and the rules, not drawing, sound or menus.
+The tests play the real game in Node with a scripted player. They cover the world and the rules, not drawing or menus. For sound they check only that it runs in every place without breaking (`hearing`): an error there also freezes the picture.
 
 ## Run
 
@@ -29,6 +29,7 @@ The tests play the real game in Node with a scripted player. They cover the worl
 | Far islands | `ruby`, `dragon`, `wolf`, `scuba` |
 | Waterfall cave, star ship, spacewalk | `star ship`, `walk in space` |
 | Developer Mode | `bookmarks`, `flying` |
+| Sound runs everywhere | `hearing` |
 
 ## Add a test
 

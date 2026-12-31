@@ -12,6 +12,7 @@ import { inside } from '../src/world/stuff.js';
 import { ANSWER, mend } from '../src/game/fuses.js';
 import { along, GOOD_AT, GOODS, LENGTH, MOUTH, NORTH, RUBY, seabed, toSub, toWorld, VOLCANO, where } from '../src/world/deep.js';
 import { facing } from '../src/game/subs.js';
+import { makeSound } from '../src/sound.js';
 import { boatFits, jeepFits, jeepInside, wrap } from '../src/game/vehicles.js';
 
 let failed = 0; const only = process.argv[2]?.toLowerCase();
@@ -525,5 +526,13 @@ part('Scuba diving', () => {
   { const o = JSON.parse(g.save()); delete o.collar; for (const k of ['scuba', 'whistle', 'collar']) delete o.items[k]; g.load(JSON.stringify(o)); b.wait(1); check('an older save has the gear on the ship', S().collar === null && S().items.scuba.at === 'world' && S().items.collar.space === 'stream'); }
   g.start(); check('a new game puts it all back', !g.has('scuba') && S().collar === null);
   { const m = b.w.sites.seaMouth; S().items.scuba.at = 'pack'; g.visit({ space: 'out', x: m.outX + (m.outX - m.x) * 2, z: m.outZ + (m.outZ - m.z) * 2, yaw: 0, pitch: 0 }); b.wait(1); check('the gear works at the main island too', g.prompt() === 'Put on the scuba gear', g.prompt() + ' ' + b.at()); g.act(); b.wait(3, { sink: true }); check('  and down he goes', p.mode === 'dive' && p.y < -2.5 && g.tank < 599, b.at()); b.wait(4, { rise: true }); g.act(); b.wait(0.1); check('  and up again', p.mode === 'afloat' && S().space === 'out', p.mode + ' ' + b.at()); }
+});
+part('Hearing', () => { // the sound runs just before each picture is drawn: if it breaks anywhere, the picture freezes there
+  fresh(); const any = new Proxy(function () {}, { get: (_, k) => (k === Symbol.toPrimitive ? () => 1 : k === 'state' ? 'running' : k === 'currentTime' ? 1 : k === 'sampleRate' ? 100 : k === 'getChannelData' ? () => new Float32Array(200) : any), set: () => true, apply: () => any, construct: () => any });
+  globalThis.window = { AudioContext: any }; const sound = makeSound(g.w, { effects: 1, music: 1, always: true }); sound.wake(); check('the sound is on', sound.ready);
+  const hear = name => { let bad = ''; try { for (let i = 0; i < 40; i++) sound.update(g, g.view, 0.1, true, { on: false }); sound.event('foot', { speed: 3 }, g); } catch (e) { bad = e.message; } check('sound works: ' + name, !bad, bad); };
+  hear('on foot'); for (const id of Object.keys(g.rooms)) { S().space = p.space = id; hear(id); }
+  for (const id of ['yellow', 'grey']) { fresh(); mend(S()); g.dive(id); hear(id + ' submarine'); g.load(g.save()); check('  still in it after a refresh', S().mode === 'sub'); hear(id + ' submarine after a refresh'); }
+  delete globalThis.window;
 });
 console.log(failed ? `\n${failed} FAILED` : '\nALL PASSED'); process.exitCode = failed ? 1 : 0;
