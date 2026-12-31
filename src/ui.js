@@ -3,6 +3,7 @@ import { AREAS } from './game/game.js';
 import { ISLE_AREAS, NAMES } from './game/isles.js';
 import { BOOKMARKS, isleOf } from './game/bookmarks.js';
 import { DIALS, found } from './game/deep.js';
+import { airText, diving } from './game/dive.js';
 import { SIGHTS } from './world/deep.js';
 import { clock, ENDING, HELP, ITEMS, LIST, PAGE_ONE, PAGES, NUDGES, POEM, timeTaken } from './game/text.js';
 import { HOME_OFFSET } from './world/layout.js';
@@ -32,14 +33,14 @@ export function makeUI(settings, on) { // on: play, fresh, resume, close, settin
   ui.say = (text, seconds) => { $('say').textContent = text; $('say').hidden = false; sayUntil = performance.now() + seconds * 1000 + text.length * 22; };
   ui.quiet = () => { sayUntil = 0; $('say').hidden = true; };
   let pages = null, wasPages = -1; ui.hud = (g, c, refused) => { pages = g.S.pages; if (pages.length !== wasPages) { wasPages = pages.length; $('backsub').hidden = !pages.includes('sub'); $('backbike').hidden = !pages.includes('bikeready'); }
-    const time = clock(g.S.t); if (time !== wasTime) $('timer').textContent = wasTime = time;
+    const time = diving(g) ? `Air ${airText(g)}` : clock(g.S.t); if (time !== wasTime) $('timer').textContent = wasTime = time;
     if (sayUntil && performance.now() > sayUntil) ui.quiet(); const T = c.device === 'touch', label = g.prompt(), tip = settings.hints ? g.tip(T) : '', m = g.S.mode, armed = m === 'gun' || (m === 'jeep' && g.mounted());
     { const u = m === 'sub' && g.sub, now = u ? [...DIALS.map(d => u.dials[d.id]), u.lever, u.sonarText, found(g), Math.round(-u.y), T].join('|') : ''; if (now !== wasSub) { wasSub = now; $('subdash').hidden = $('lever').hidden = !u; if (u) { const L = $('lever'); L.dataset.at = u.lever; L.setAttribute('aria-valuenow', u.lever); L.setAttribute('aria-valuetext', ['Down', 'Stay', 'Up'][u.lever + 1]); for (const k of L.querySelectorAll('kbd')) k.hidden = T; DIALS.forEach((d, i) => { const b = $('subdials').children[i], n = u.dials[d.id], last = d.marks.length - 1; b.querySelector('i').style.transform = `rotate(${-130 + n / last * 260}deg)`; b.querySelector('b').textContent = d.marks[n]; b.querySelector('small').textContent = d.name; b.setAttribute('aria-label', `${d.name}: ${d.marks[n]}`); b.querySelector('kbd').hidden = T; }); $('subinfo').textContent = [`Depth ${Math.max(0, Math.round(-u.y))} m`, `Seen: ${found(g)} of ${SIGHTS.length}`, u.sonarText].filter(Boolean).join('   '); } } }
     const key = [label, tip, T, m, armed, g.p.mode, g.flying, refused].join('|'); if (key === wasKeys) return; wasKeys = key; $('fly').setAttribute('aria-pressed', !!g.flying);
     $('reach').hidden = T || !label || refused; if (label) $('reach').innerHTML = `<kbd>E</kbd> ${esc(label)}`; $('tip').hidden = !tip || refused; $('tip').textContent = tip; $('click').hidden = !refused;
     $('cross').hidden = ['jeep', 'bike', 'boat', 'plane', 'lounger', 'trolley', 'sub', 'dragon', 'dinghy'].includes(m); $('cross').classList.toggle('near', !!label && (m === 'foot' || m === 'wolf')); $('scope').hidden = m !== 'scope'; $('sight').hidden = !armed;
     // Jump has the corner, as in other games. The action button keeps its place when there is no Jump, so tapping Jump never sets it off.
-    const walk = m === 'foot' && g.p.mode === 'foot', fly = m === 'foot' && g.p.mode === 'fly'; c.setPad(!T ? [] : [armed ? { id: 'fire', label: 'Fire', at: [0, 0], big: true } : null, { id: 'act', label: label || 'Nothing here', at: [1.4, 0], big: true, off: !label }, walk || m === 'wolf' ? { id: 'jump', label: 'Jump', at: [0, 0], big: true, plain: true } : null, walk ? { id: 'duck', label: 'Duck', at: [0, 1.35] } : null, fly ? { id: 'up', label: 'Up', at: [0, 0], big: true, plain: true } : null, fly ? { id: 'down', label: 'Down', at: [0, 1.35] } : null].filter(Boolean));
+    const walk = m === 'foot' && g.p.mode === 'foot', fly = m === 'foot' && (g.p.mode === 'fly' || g.p.mode === 'dive'); c.setPad(!T ? [] : [armed ? { id: 'fire', label: 'Fire', at: [0, 0], big: true } : null, { id: 'act', label: label || 'Nothing here', at: [1.4, 0], big: true, off: !label }, walk || m === 'wolf' ? { id: 'jump', label: 'Jump', at: [0, 0], big: true, plain: true } : null, walk ? { id: 'duck', label: 'Duck', at: [0, 1.35] } : null, fly ? { id: 'up', label: 'Up', at: [0, 0], big: true, plain: true } : null, fly ? { id: 'down', label: 'Down', at: [0, 1.35] } : null].filter(Boolean));
   };
   ui.unread = v => { unread = v; $('journal').classList.toggle('new', v); };
   ui.fade = (seconds = 0.7, text = '') => { const f = $('fade'); f.textContent = text; f.style.transition = 'none'; f.style.opacity = 1; f.offsetWidth; f.style.transition = `opacity ${seconds}s ease-in`; f.style.opacity = 0; };
@@ -66,7 +67,7 @@ export function makeUI(settings, on) { // on: play, fresh, resume, close, settin
     const gems = ['diamond1', 'diamond2', 'gem1', 'gem2', 'gem3', 'gem4'].filter(g.has).length, pack = Object.keys(s.items).filter(id => g.has(id) && !ITEMS[id].gem).map(id => (id === 'poem' ? '<button type="button" class="link" data-poem>a poem in an old tin</button>' : id === 'cavemap' ? '<button type="button" class="link" data-cave>a map of the Diamond Mine</button>' : id === 'map' ? 'an army map' : esc('a ' + ITEMS[id].name)));
     if (gems) pack.push(gems === 1 ? 'one diamond' : `${gems} diamonds`); if (s.heap) pack.push('handfuls and handfuls of diamonds'); if (s.peach) pack.push('tinned peaches'); if (s.hand) pack.push(`in my hands: ${s.hand === 'ball' ? 'a beach ball' : 'the ' + esc(ITEMS[s.hand].name)}`);
     $('bag').innerHTML = pack.length ? pack.map(p => `<li>${p}</li>`).join('') : '<li>Nothing yet. Not even a sandwich.</li>';
-    const isle = s.space === 'west' ? 'west' : s.space === 'north' || s.space === 'bunker' ? 'north' : '', M = MAPS[isle || 'luke'], map = isle ? !!s.seen?.['map' + isle] : g.has('map');
+    const isle = s.space === 'west' ? 'west' : s.space === 'north' || s.space === 'bunker' || s.space === 'stream' ? 'north' : '', M = MAPS[isle || 'luke'], map = isle ? !!s.seen?.['map' + isle] : g.has('map');
     if ($('mapimg').getAttribute('src') !== M.picture) $('mapimg').src = M.picture; $('mapimg').alt = M.alt; $('nomap').textContent = M.none;
     $('ticks').innerHTML = map ? M.ticks.filter(t => g.visited(isle ? `${isle}:${t[0]}` : t[0])).map(([n, x, y]) => `<svg viewBox="0 0 40 40" style="left:${x}%;top:${y}%" role="img" aria-label="${n}: visited"><path d="M6 22 L15 33 L35 5"/></svg>`).join('') : ''; $('mapbox').hidden = !map; $('nomap').hidden = map;
     ui.tab(tab); ui.show('book'); if (tab === 'pages') { const l = $('pages').lastElementChild; $('pages').scrollTop = l === $('pages').firstElementChild ? 0 : l.offsetTop - 60; }

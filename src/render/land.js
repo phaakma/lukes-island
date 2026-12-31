@@ -7,6 +7,7 @@ import { X, Z } from '../world/world.js';
 import { GOLDEN, NOISE } from './golden.js';
 
 const at = ([x, y]) => `vec2(${X(x).toFixed(1)},${Z(y).toFixed(1)})`;
+export const SEABED = -9; // out from the islands the bottom is flat, and only drawn for a diver: see diver.js
 const CHUNK = 42, TRACKS = Object.values(PATHS);
 
 // The far islands have ground of their own kinds in some places, each 0 to 1 at every point: `zones(w)` tells which.
@@ -27,7 +28,7 @@ const PAINT = {
   north: () => `float edge=(f-.5)*.6+(b-.5)*.5;
       {float k=smoothstep(.3,.65,vG.x+edge)*smoothstep(1.7,3.,h);c=mix(c,mix(c_floor,c_needle,smoothstep(.45,.65,vn(vP.xz*.3)*.5+f*.5)),k*.92);}
       {float k=max(vG.y,vG.z*.55),m=smoothstep(.5,.72,vn(vP.xz*.17+2.)*.6+f*.4);c=mix(c,mix(c_slab,c_moss,m*(1.-smoothstep(.8,1.5,st)))*(.9+.2*f),smoothstep(.35,.7,k+edge)*smoothstep(4.5,6.,h));}
-      c=mix(c,c_moss*.95,(1.-vK.w)*.45*smoothstep(.55,.75,vn(vP.xz*.07+11.))*smoothstep(2.6,4.,h)*(1.-smoothstep(.6,.9,st))*smoothstep(3.4,5.,vK.x));
+      c=mix(c,c_moss*.95,(1.-clamp(vK.w,0.,1.))*.45*smoothstep(.55,.75,vn(vP.xz*.07+11.))*smoothstep(2.6,4.,h)*(1.-smoothstep(.6,.9,st))*smoothstep(3.4,5.,vK.x));
 `,
 };
 function landMaterial(w, look) {
@@ -69,10 +70,10 @@ function addIsland(root, w, g, home, mat, shade) {
   const far = w.isle, tracks = far ? w.tracks : TRACKS, runway = far ? w.runway : RUNWAY, zoneAt = zones(w);
   const kindAt = (i, j) => {
     const x = g.x0 + i * CELL, y = g.y0 + j * CELL, h = H(i, j);
-    const pool = w.waters.some(p => h < p.level + 0.1 && Math.hypot(X(x) - p.x, Z(y) - p.z) < p.r);
+    let pool = -99; for (const p of w.waters) { const d = Math.hypot(X(x) - p.x, Z(y) - p.z) - p.r, k = 0.5 + p.level - h; if (d < 6) pool = Math.max(pool, d < 0 ? k : Math.min(0, k)); } // 0.5 just at the water's edge, so that the bed's colour stops there
     return [home ? 9 : Math.min(9, ...tracks.map(p => pathDist(x, y, p))),
       home || !runway ? 9 : Math.min(9, pathDist(x, y, runway) - 11, far ? 9 : Math.max(640 - x, x - 740, 715 - y, y - 790)),
-      shade(X(x), Z(y)), pool ? 1 : 0];
+      shade(X(x), Z(y)), pool > -99 ? pool : 0];
   };
   for (let cj = 0; cj < g.ny; cj += CHUNK) for (let ci = 0; ci < g.nx; ci += CHUNK) {
     const pos = [], nor = [], kind = [], zone = [], idx = [], ids = new Map(), a = new THREE.Vector3();
@@ -85,7 +86,7 @@ function addIsland(root, w, g, home, mat, shade) {
       }
       return ids.get(k);
     };
-    const tri = (...v) => { if (Math.max(...v.map(q => H(...q))) >= -5) idx.push(...v.map(q => point(...q))); };
+    const tri = (...v) => { if (Math.max(...v.map(q => H(...q))) > SEABED) idx.push(...v.map(q => point(...q))); };
     for (let j = cj; j < Math.min(cj + CHUNK, g.ny); j++) for (let i = ci; i < Math.min(ci + CHUNK, g.nx); i++) {
       const x = g.x0 + i * CELL, y = g.y0 + j * CELL;
       // Leave an opening in the rock face where the alcove is.

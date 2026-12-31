@@ -12,7 +12,7 @@ import { caveMap } from './cavemap.js';
 
 const $ = id => document.getElementById(id), query = new URLSearchParams(location.search), testing = query.has('test');
 const keep = { get(k) { try { return localStorage.getItem('lukes-island-' + k); } catch { return null; } }, set(k, v) { try { localStorage.setItem('lukes-island-' + k, v); return true; } catch { return false; } }, wipe(k) { try { localStorage.removeItem('lukes-island-' + k); } catch { /* nothing kept */ } } };
-const settings = { music: 0.7, effects: 0.7, always: true, walk: 1, dev: false, speed: 1, invert: false, sticky: false, hints: true, calm: matchMedia('(prefers-reduced-motion: reduce)').matches }; try { const { volume, ...old } = JSON.parse(keep.get('settings') || '{}'); Object.assign(settings, volume === undefined ? {} : { music: volume, effects: volume }, old); } catch { /* use the usual ones */ }
+const settings = { music: 0.7, effects: 0.7, always: true, walk: 1, dev: false, speed: 1, invert: false, sticky: false, hints: true, calm: matchMedia('(prefers-reduced-motion: reduce)').matches }; try { const { volume, dev, ...old } = JSON.parse(keep.get('settings') || '{}'); Object.assign(settings, volume === undefined ? {} : { music: volume, effects: volume }, old); } catch { /* use the usual ones */ } // Developer Mode is never kept: every refresh starts without it, even if an older version stored it
 
 function begin() {
   const w = buildWorld(), rooms = makeRooms(), canvas = $('view');
@@ -23,7 +23,7 @@ function begin() {
   const films = makeFilms(stage, g, sound, () => ui);
   const ui = makeUI(settings, {
     play: () => resume(true), fresh, close: () => (mode === 'title' ? title() : resume()), title, tick: () => sound.play('click'), touch: () => controls.device === 'touch',
-    setting: k => { useSettings(); keep.set('settings', JSON.stringify(settings)); if (k === 'effects') sound.play('click'); }, stuck: what => { resume(); g.stuck(what); controls.calm(); }, safe: code => { const ok = g.trySafe(code); if (ok) resume(); return ok; },
+    setting: k => { useSettings(); keep.set('settings', JSON.stringify({ ...settings, dev: undefined })); if (k === 'effects') sound.play('click'); }, stuck: what => { resume(); g.stuck(what); controls.calm(); }, safe: code => { const ok = g.trySafe(code); if (ok) resume(); return ok; },
     cave: () => (cave ||= caveMap(rooms.mine)), picture: (m, c) => stage.picture(g, m, c),
     lever: n => { if (playing) { sound.wake(); g.lever(n); } },
     dial: (id, by) => { if (playing) { sound.wake(); g.dial(id, by); } },

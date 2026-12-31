@@ -6,6 +6,8 @@ import { glow, signs, solid } from './materials.js';
 import { NOISE } from './golden.js';
 import { GLASS, HIDDEN } from '../world/rooms.js';
 import { addSeaView } from './seaview.js';
+import { clock as swell } from './creatures.js';
+import { specksIn } from './underwater.js';
 
 const TONES = { rock: { floor: 0x9a8468, wall: 0x8a7663, ceil: 0x6f6054 }, concrete: { floor: 0x8b8a80, wall: 0xb4b19f, ceil: 0xa3a194, stripe: 0x66735a } };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -108,14 +110,14 @@ function knob(first, n) {
 export function makeInterior(s) {
   const M1 = s.id === 'mine' && s, shut = M1 ? Object.assign(Object.create(s), { is: s.plain, isOpen: s.plainOpen }) : s, H = HIDDEN; // as it is with the hidden door shut
   const dim = lampLight(shut), wide = M1 && lampLight(Object.assign(Object.create(s), { lamps: [...s.lamps, ...s.hiddenLamps] })), light = M1 ? (x, y, z, n) => (x > H.x + 0.4 ? wide : dim)(x, y, z, n) : dim;
-  const scene = new THREE.Scene(), anim = [], R = rng(9), fog = { mine: [0x0d0a08, 8, 75], sea: [0x0a1518, 25, 150], below: [0x1c1d1a, 25, 140], tube: [0x0b4c68, 5, 50], vault: [0x0b0f14, 10, 60], bunker: [0x0f5a78, 15, 62] }[s.id] || [0x0d0a08, 8, 75];
+  const scene = new THREE.Scene(), anim = [], R = rng(9), fog = { mine: [0x0d0a08, 8, 75], sea: [0x0a1518, 25, 150], below: [0x1c1d1a, 25, 140], tube: [0x0b4c68, 5, 50], vault: [0x0b0f14, 10, 60], bunker: [0x0f5a78, 15, 62], stream: [0x0c4a55, 2, 34] }[s.id] || [0x0d0a08, 8, 75];
   scene.background = new THREE.Color(fog[0]); scene.fog = new THREE.Fog(...fog);
   const hemi = new THREE.HemisphereLight(s.id === 'sea' ? 0x9fd6dc : 0xfff0dc, 0x6b5d50, s.ambient * 3); scene.add(hemi);
-  const shell = s.rough ? rockShell(shut, M1 ? [(x, z) => z > 1.5 && Math.abs(x) < 2.5] : s.id === 'vault' ? [(x, z) => z > 11.4 && Math.abs(x) < 2] : [(x, z) => z > 42.5], M1 ? { split: (i, j, di) => di === 1 && s.x0 + i + 1 === H.x && s.z0 + j >= H.z0 && s.z0 + j < H.z1 } : {}) : builtShell(s);
+  const shell = s.rough ? rockShell(shut, M1 ? [(x, z) => z > 1.5 && Math.abs(x) < 2.5] : s.id === 'vault' ? [(x, z) => z > 11.4 && Math.abs(x) < 2] : s.id === 'stream' ? [(x, z) => z > 101.4 || z < -5.4] : [(x, z) => z > 42.5], M1 ? { split: (i, j, di) => di === 1 && s.x0 + i + 1 === H.x && s.z0 + j >= H.z0 && s.z0 + j < H.z1 } : {}) : builtShell(s);
   const add = g => { const m = new THREE.Mesh(bake(g, dim), solid({ baked: true })); scene.add(m); return m; }; add(shell); if (s.boxes.length) add(merge(s.boxes.filter(b => b !== s.safeDoor && !(M1 && b.cx > H.x)).map(blockGeometry)));
   const secret = new THREE.Group(); let hidden = null;
   const writing = signs(s.signs, light); if (writing) scene.add(writing);
-  const lamps = s.lamps.filter(l => l[4] <= 14 && (l[3] >> 16) > 0xf0 || s.id === 'below'); // the lamps themselves
+  const lamps = s.lamps.filter(l => l[4] <= 14 && (l[3] >> 16) > 0xf0 && s.id !== 'stream' || s.id === 'below'); // the lamps themselves
   if (lamps.length) scene.add(new THREE.Mesh(merge(lamps.flatMap(([x, y, z, c]) => (!s.rough ? [box(0.9, 0.06, 0.24, x, y + 0.12, z, 0xfff3d6)] : [ball(0.09, x, y, z, 0xffdf9e, 8, 6), drum(0.12, 0.03, x, y + 0.13, z, 0x2c2f30, 8), drum(0.1, 0.03, x, y - 0.13, z, 0x2c2f30, 8), box(0.02, 0.5, 0.02, x, y + 0.38, z, 0x2c2f30)]))), glow()));
   const shine = (w, h, x, y, z, turn, inner, outer) => { // daylight at a way out
     const c = document.createElement('canvas'); c.width = c.height = 128; const q = c.getContext('2d'), g = q.createRadialGradient(64, 70, 8, 64, 64, 74); g.addColorStop(0, inner); g.addColorStop(1, outer); q.fillStyle = g; q.fillRect(0, 0, 128, 128); const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace;
@@ -148,8 +150,10 @@ export function makeInterior(s) {
   }
   if (s.id === 'below') { const [x0, x1, z0, z1, y] = [46, 62, -8, 14, -0.6]; anim.push(calmWater(x0, x1, z0, z1, y, 0x0b2c33, 0xa8d8d0, 0.25)); scene.add(anim.at(-1)); }
   if (s.id === 'vault') shine(6, 4.4, 0, 1.4, 12.5, Math.PI, '#4d7f80', '#152327'); // the cave beyond the slab
+  if (s.id === 'stream') { shine(9, 6, 0, 1.8, -5.9, 0, '#c9fbf6', '#1f7f86'); shine(9, 6, 0, 1.8, 101.9, Math.PI, '#bdf0ff', '#1a6c86'); }
+  const specks = s.id === 'stream' ? specksIn(420, 20) : null; if (specks) scene.add(specks);
   const view = s.id === 'bunker' ? addSeaView(scene) : null;
   // light carried by the player
   const torch = new THREE.PointLight(0xffc987, 0, 20, 1.6); scene.add(torch);
-  return { scene, light, torch, anim, hidden, update(camera, time, lantern, dt = 0) { for (const a of anim) { a.material.uniforms.t.value = time; if (a.material.uniforms.px) a.material.uniforms.px.value = innerHeight * 0.9; } torch.position.copy(camera.position); torch.position.y -= 0.25; torch.intensity = lantern ? 11 + Math.sin(time * 9) * 0.4 + Math.sin(time * 23) * 0.3 : s.id === 'below' || s.id === 'bunker' ? 0.4 : 1.6; view?.update(camera, dt); } };
+  return { scene, light, torch, anim, hidden, update(camera, time, lantern, dt = 0) { for (const a of anim) { a.material.uniforms.t.value = time; if (a.material.uniforms.px) a.material.uniforms.px.value = innerHeight * 0.9; } torch.position.copy(camera.position); torch.position.y -= 0.25; torch.intensity = lantern ? 11 + Math.sin(time * 9) * 0.4 + Math.sin(time * 23) * 0.3 : s.id === 'below' || s.id === 'bunker' ? 0.4 : 1.6; view?.update(camera, dt); if (specks) { swell.value = time; specks.look(camera.position, 99); } } };
 }

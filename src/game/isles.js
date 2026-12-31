@@ -6,6 +6,7 @@ import { U, V, X, Z } from '../world/world.js';
 import { place, rescue, step } from '../player.js';
 import { drive, hitsWall, wrap } from './vehicles.js';
 import { CATCHES, GNOMES } from './text.js';
+import { LEADER, packStep, packThings } from './pack.js';
 
 export const ISLE_AREAS = { // name, how near, places: in the metres of each map
   west: [['Dragon', 50, [[368, 222]]], ['Fort', 34, [[476, 272]]], ['Camp', 30, [[385, 485]]], ['Rope bridge', 26, [[508, 547]]], ['Volcano', 62, [[380, 590]]], ['Cave', 26, [[487, 695]]], ['Castle', 52, [[215, 805]]], ['High Mountain', 46, [[672, 768], [702, 750]]], ['Gnomes', 32, [[712, 636]]], ['Old airfield', 52, [[612, 921]]], ['Hut', 26, [[537, 962]]], ['Landing', 22, [[449, 988]]], ['Tiny island', 18, [[715, 908]]]],
@@ -17,11 +18,11 @@ const DINGHY = 9, GALLOP = 2.1, RING = 1.35, OUT = 2.3;
 
 export function freshIsles(g, put) { // the parts of a new game that belong to the islands
   const { west, north } = g.rooms, D = west.spots.dinghy;
-  put('timber', north.spots.wood, 'north'); put('rod', north.spots.rod, 'north'); put('dragonegg', west.spots.lostegg, 'west');
-  return { ruby: false, portal: 'west', egg: false, ship: false, fire: false, wolf: 0, wolves: north.spots.wolves.map(([x, y, z], i) => ({ x, y, z, yaw: 2.4 - i })), dinghy: { x: D.x, z: D.z, yaw: D.yaw, v: 0 } };
+  put('timber', north.spots.wood, 'north'); put('rod', north.spots.rod, 'north'); put('dragonegg', west.spots.lostegg, 'west'); put('scuba', north.spots.scuba, 'north'); put('whistle', g.rooms.stream.spots.whistle, 'stream'); put('collar', g.rooms.stream.spots.collar, 'stream');
+  return { ruby: false, portal: 'west', egg: false, ship: false, fire: false, collar: null, wolf: 0, wolves: north.spots.wolves.map(([x, y, z], i) => ({ x, y, z, yaw: 2.4 - i })), dinghy: { x: D.x, z: D.z, yaw: D.yaw, v: 0 } };
 }
 export function setIsles(g) { // make the islands agree with the state
-  const s = g.S, { west, north, sea } = g.rooms; sea.slab.off = s.ruby; g.slab = g.roar = g.fish = 0; g.flight = null; g.side = 0;
+  const s = g.S, { west, north, sea } = g.rooms; sea.slab.off = s.ruby; g.slab = g.roar = g.fish = 0; g.flight = g.called = null; g.side = 0; g.tank = 0; for (const v of s.wolves) v.v = 0;
   north.folk[north.spots.patch].hidden = north.folk[north.spots.shipsmoke].hidden = !s.ship; west.folk.find(f => f.kind === 'campfire').lit = s.fire;
 }
 
@@ -68,7 +69,10 @@ function westThings(g, add, sound, say) {
 }
 function northThings(g, add, sound, say) {
   const s = g.S, S = g.rooms.north.spots, hand = s.hand;
-  s.wolves.forEach((v, i) => add('wolf' + i, [v.x, v.y + 0.8, v.z], 1.1, 'Ride the wolf', () => { if (hand && hand !== 'ball') return say('I need both hands for holding on to the fur. I will put this down first.'); s.hand = null; s.wolf = i; g.enter('wolf'); sound('howl'); g.page('wolf'); }, { reach: 2.4 }));
+  packThings(g, add, sound, say);
+  s.wolves.forEach((v, i) => add('wolf' + i, [v.x, v.y + 0.8, v.z], 1.1, g.has('collar') && s.collar === null ? 'Put the collar on the wolf' : i === s.collar ? 'Ride the leader of the pack' : 'Ride the wolf', () => {
+    if (g.has('collar') && s.collar === null) { s.items.collar.at = 'used'; s.collar = i; s.quiet = 0; sound('gem'); sound('howl'); g.page('leader'); return say('Click. It glows! The other wolves are bowing. This one is the LEADER OF THE PACK.', 6); }
+    if (hand && hand !== 'ball') return say('I need both hands for holding on to the fur. I will put this down first.'); s.hand = null; s.wolf = i; g.enter('wolf'); sound('howl'); g.page('wolf'); }, { reach: 2.4 }));
   if (!s.ship) add('hole', S.hole, 1.6, hand === 'timber' ? 'Mend the hole' : 'Look at the hole', () => {
     s.quiet = 0; if (hand !== 'timber') { g.page('ship'); return say('A hole as big as a cow. It wants some good timber. There was a wood on the map.', 5); }
     s.hand = null; s.items.timber.at = 'used'; s.ship = true; setShip(g); sound('hammer'); sound('horn'); g.page('shipmended'); say('Bang, bang, bang. Mended! And the old engine has woken up. TOOOOT!', 6);
@@ -118,7 +122,7 @@ export function travel(g, to) { // through the ring
 export const wolfAt = g => g.S.wolves[g.S.wolf];
 export function wolfStep(g, i, dt) { // a wolf goes wherever Luke can go, only faster, and it can swim
   const { p, view } = g, w = g.sp(), v = wolfAt(g), old = { x: p.x, z: p.z }, sn = Math.sin(view.yaw), c = Math.cos(view.yaw), n = p.rescues, was = p.mode; w.ladder = null;
-  step(w, p, { dx: i.side * c - i.fwd * sn, dz: -i.side * sn - i.fwd * c, run: i.run, jump: i.jump, pace: GALLOP }, dt); if (p.rescues !== n) { g.soft = 1; g.on('rescue'); }
+  step(w, p, { dx: i.side * c - i.fwd * sn, dz: -i.side * sn - i.fwd * c, run: i.run, jump: i.jump, pace: g.S.wolf === g.S.collar ? LEADER : GALLOP }, dt); if (p.rescues !== n) { g.soft = 1; g.on('rescue'); }
   if (p.mode === 'afloat' && w.offshore(p.x, p.z) > EDGE) { p.x = old.x; p.z = old.z; if (!(g.far > 0)) { g.say('The wolf turns round. Even wolves have a bedtime.'); g.far = 6; } }
   const dx = p.x - old.x, dz = p.z - old.z, d = Math.hypot(dx, dz); p.speed = d / dt > 40 ? 0 : d / dt; if (d > 0.01 && p.speed) v.yaw += wrap(Math.atan2(-dx, -dz) - v.yaw) * Math.min(1, dt * 8); Object.assign(v, { x: p.x, y: p.y, z: p.z }); if (p.mode !== was && p.mode === 'afloat') g.on('sound', 'splash');
   g.stride = (g.stride || 0) + (p.mode === 'foot' && p.on ? d : 0); if (g.stride > 2.6) { g.stride = 0; g.on('foot', { deck: w.surface(p.x, p.z, p.y + 0.3).deck, speed: p.speed }); } v.gone = (v.gone || 0) + d; if (v.gone > 60) g.S.did.wolf = true;
@@ -156,7 +160,7 @@ export function dinghyHome(g) { const D = g.rooms.west.spots.dinghy; Object.assi
 export function isleStep(g, dt) {
   const s = g.S, { p } = g; if (g.slab > 0) { g.slab = Math.max(0, g.slab - dt); if (!g.slab) g.rooms.sea.slab.off = true; } g.roar = Math.max(0, (g.roar || 0) - dt);
   if (g.fish > 0) { g.fish -= dt; if (g.fish <= 0 && s.space === 'north') { g.on('sound', 'splash'); g.say(pick(g, 'fish', CATCHES), 5); if (s.seen.fish >= 4) g.page('fishing'); } }
-  if (s.space !== 'west') return; const S = g.rooms.west.spots, near = (q, r) => Math.hypot(q[0] - p.x, q[2] - p.z) < r;
+  if (s.space === 'north') packStep(g, dt); if (s.space !== 'west') return; const S = g.rooms.west.spots, near = (q, r) => Math.hypot(q[0] - p.x, q[2] - p.z) < r;
   if (s.mode !== 'dragon' && near(S.serpent, 34) !== !!g.hello) { g.hello = !g.hello; if (g.hello) { g.on('sound', 'whale'); if (g.S.pages.includes('serpent')) g.say('The sea serpent blows me a bubble.'); else { g.page('serpent'); g.say('A SEA SERPENT! It is... waving? With which bit?', 5); } } }
   if (near(S.gnomes, 45)) for (const f of g.rooms.west.folk) if (f.kind === 'gnome') { const dx = f.x - p.x, dz = f.z - p.z, d = Math.hypot(dx, dz) || 1; if (-(Math.sin(g.view.yaw) * dx + Math.cos(g.view.yaw) * dz) / d < 0.25) f.yaw = Math.atan2(-dx, -dz); } // they only move when nobody is looking
 }

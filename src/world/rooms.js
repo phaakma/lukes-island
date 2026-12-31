@@ -164,6 +164,26 @@ function makeVault() {
 // A ring to walk through, and a board of buttons beside it. The same on every island; see isles.js for theirs.
 function ringAt(s, x, y, z, yaw) { const c = Math.cos(yaw), n = Math.sin(yaw), at = [x + c * 2.75 + n * 0.7, y, z - n * 2.75 + c * 0.7]; s.spots.portal = { x, y, z, yaw, panel: at }; for (const e of [-1.95, 1.95]) s.box(x + c * e, y + 1.8, z - n * e, 0.7, 3.6, 0.6, yaw, 0, { hidden: true }); s.box(at[0], y + 0.8, at[2], 0.7, 1.6, 0.3, yaw, 0, { hidden: true }); }
 
+// ---- the underground stream, from the lake to the sea on the north island: full of water to the roof ----
+const GOLD = 0xd6a02c, STONE = 0x9a958b, FLOW = [[0, -6], [0, 8], [5, 20], [-5, 34], [-4, 48], [7, 60], [9, 74], [1, 86], [0, 102]], NOOK = [[7, 60], [15, 63], [19, 58]], CAVE = [-6, 42];
+export function flowAt(x, z) { // which way the stream runs here
+  let best = 1e9, dir = [0, 1]; for (let i = 1; i < FLOW.length; i++) { const a = FLOW[i - 1], b = FLOW[i], [d] = segDist(x, z, a, b); if (d < best) { best = d; const n = Math.hypot(b[0] - a[0], b[1] - a[1]); dir = [(b[0] - a[0]) / n, (b[1] - a[1]) / n]; } } return dir;
+}
+function makeStream() {
+  const way = (x, z) => pathDist(x, z, FLOW), nook = (x, z) => pathDist(x, z, NOOK), cave = (x, z) => Math.hypot(x - CAVE[0], z - CAVE[1]);
+  const s = makeSpace({ id: 'stream', x0: -20, x1: 26, z0: -6, z1: 102, slopes: true, ambient: 0.2, colour: 'rock', level: () => 60, open: (x, z) => way(x, z) < 2.5 + noise(x / 4, z / 4) * 0.5 || cave(x, z) < 8.5 + noise(x / 3, z / 3) * 0.7 || nook(x, z) < 1.7 || Math.hypot(x - 19, z - 58) < 2.8,
+    floor: (x, z) => noise(x / 5, z / 5) * 0.35 - 1.3 * smooth(8, 3, cave(x, z)), ceil: (x, z) => 3.9 + noise(x / 6 + 9, z / 6) * 0.4 + 3.6 * smooth(8.5, 3, cave(x, z)) - 0.5 * smooth(3, 1, nook(x, z)),
+    lamps: [[0, 2.6, -2, 0x9be8f0, 13, 1.7], [3.6, 0.6, 17, 0x4fe0c0, 8, 0.9], [-3.4, 0.6, 29, 0x7f8cff, 8, 0.9], [-6, 4.6, 42, 0x58e0d8, 13, 1.4], [-9.5, 0.4, 45, 0xffb066, 7, 1.1], [5, 0.7, 57, 0x4fe0c0, 7, 0.9], [19, 1.2, 58, 0xffd27a, 7, 1.4], [8, 0.6, 70, 0x7f8cff, 8, 0.9], [2, 0.6, 83, 0x4fe0c0, 7, 0.8], [0, 2.4, 98, 0x7fd8ff, 14, 1.8]] }), { spots: S } = s, P = { solid: false };
+  // glowing coral and weed along the way, so that nobody loses it
+  for (const [x, z, c] of [[3.6, 17, 0x4fe0c0], [-3.6, 29, 0x7f8cff], [5, 57, 0x4fe0c0], [9.6, 70, 0x7f8cff], [1.6, 83, 0x4fe0c0], [-12, 38, 0x58e0d8], [-2, 48, 0x58e0d8]]) for (let i = 0; i < 4; i++) { const a = i * 1.7 + x, q = 0.25 + i * 0.12; s.put(x + Math.cos(a) * q, -0.1, z + Math.sin(a) * q, 0.12, 0.5 + (i % 3) * 0.35, 0.12, c, { ...P, shape: 'y', turn: a }); }
+  // the cave in the middle: a boat that went down the plug hole, and the collar in its chest
+  s.put(-9.4, 0, 44.5, 1.7, 0.7, 4.2, DARKWOOD, { turn: 0.5 }); s.put(-9.4, 0.7, 44.5, 1.3, 0.05, 3.7, 0x2b1d12, { ...P, turn: 0.5 }); s.put(-7.4, -0.1, 40, 0.9, 0.55, 0.6, WOOD, { turn: -0.4 }); s.put(-7.4, 0.45, 40, 0.94, 0.08, 0.64, GOLD, { ...P, turn: -0.4 }); S.collar = [-7.4, s.floor(-7.4, 40) + 0.55, 40];
+  // the nook: easy to swim straight past
+  s.put(19, -0.1, 57.6, 0.8, 0.7, 0.8, STONE, { rock: true }); S.whistle = [19, s.floor(19, 57.6) + 0.62, 57.6];
+  s.sign('TO THE SEA', 5.4, 1.9, 21.6, -Math.PI / 2 - 0.5, 2, 0.5); s.sign('THE PACK\nCAME THIS WAY', -13.4, 2, 42, Math.PI / 2, 2.2, 0.8, 'carved');
+  S.lake = { z: -2.5, x: 0, inZ: 3, yaw: Math.PI }; S.sea = { z: 98, x: 0, inZ: 93, yaw: 0 }; return s;
+}
+
 // ---- the bunker under the water, on the north island ----
 export const GLASS = { x0: -7, x1: 7, y0: 0.7, y1: 2.9, z: -14.2 }; // the long window on to the sea
 function makeBunker() {
@@ -175,4 +195,4 @@ function makeBunker() {
   k.bunk(-6.8, 3.4); k.bunk(-6.8, 6.4); k.locker(-3, 7.5, Math.PI); k.locker(-3.8, 7.5, Math.PI, OLIVE); S.locker = [-3, 1.1, 7.2]; k.table(5, 7.2, 3, 0.9); k.shelf(5, 2.4, 3); for (let i = 0; i < 4; i++) s.put(4 + i * 0.55, 0.8, 7.2, 0.4, 0.3, 0.4, [0xc2913a, 0xb3261e, OLIVE, STEEL][i], { solid: false, shape: 'y' }); S.tins = [4.8, 1, 7.1]; s.put(-7.4, 0, -6, 0.9, 1.1, 2, DARK); s.put(-7.2, 1.1, -6, 0.5, 0.5, 1.4, STEEL, P); S.radio = [-7, 1.4, -6]; s.put(0, 0, -10, 0.3, 3.6, 0.3, STEEL, { shape: 'y' }); s.put(0, 1.3, -9.8, 0.7, 0.3, 0.3, DARK, P); S.scope = [0, 1.5, -9.7];
   s.sign('UNDERWATER LOUNGE\nNo tapping on the glass', 0, 3.25, -2.12, Math.PI, 3.4, 0.6); s.sign('BUNKER W', 0, 2.35, 7.9, 0, 1.6, 0.4); return s;
 }
-export const makeRooms = () => ({ mine: makeMine(), sea: makeSeaCave(), below: makeBelow(), tube: makeTube(makeSpace), vault: makeVault(), bunker: makeBunker(), ...makeFar() });
+export const makeRooms = () => ({ mine: makeMine(), sea: makeSeaCave(), below: makeBelow(), tube: makeTube(makeSpace), vault: makeVault(), bunker: makeBunker(), stream: makeStream(), ...makeFar() });

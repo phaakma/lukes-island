@@ -322,6 +322,7 @@ export function makeWolf(n) {
     head.rotation.x = Math.sin(phase * 2) * stride * 0.05 + wet * 0.18 + Math.sin(time * 0.9) * 0.03; head.rotation.y = Math.sin(time * 0.53) * 0.12 * (1 - stride);
     tail.rotation.y = Math.sin(time * (stride > 0.5 ? 4 : 7)) * (0.45 - stride * 0.25); tail.rotation.x = stride * 0.2;
   };
+  g.collar = mesh(keep('packcollar', () => merge([at(ring(0.3, 0.06, 0x8ff6ff, 6, 18).rotateX(Math.PI / 2), 0, 1.56, -0.94, 0.75), ball(0.09, 0, 1.36, -1.24, 0xfff2b0, 8, 6)]))); g.collar.material = new THREE.MeshBasicMaterial({ vertexColors: true }); g.collar.visible = false; body.add(g.collar);
   g.pace(0, 0, false); return g;
 }
 
@@ -352,7 +353,10 @@ export function farItem(id) {
     timber: () => [...[0, 1, 2].map(i => box(0.16, 0.07, 1.3, -0.17 + i * 0.17, 0.035, i * 0.03 - 0.03, i % 2 ? 0xd8b06c : 0xc99a58)), ...[0, 1, 2].map(i => box(0.16, 0.07, 1.3, -0.15 + i * 0.16, 0.108, 0.04 - i * 0.04, i % 2 ? 0xc99a58 : 0xd8b06c)), ...[-0.4, 0.4].map(z => box(0.56, 0.17, 0.05, 0, 0.075, z, 0xa8904c))],
     rod: () => [tube([0, 0.05, 0.9], [0, 0.04, 0.5], 0.032, DARKWOOD), tube([0, 0.04, 0.5], [0, 0.025, -1], 0.014, WOOD, 5), at(drum(0.07, 0.05, 0, 0, 0, STEEL, 10), 0.05, 0.07, 0.48, 0, 0, Math.PI / 2), tube([0, 0.04, -1], [0.18, 0.015, -0.45], 0.004, WHITE, 3), ball(0.045, 0.18, 0.045, -0.45, RED, 8, 6)],
     dragonegg: () => [egg(0.23, 0.6, 2)],
+    scuba: () => [drum(0.13, 0.62, 0, 0.13, 0, 0xf2b21c, 12).rotateX(Math.PI / 2).translate(0, 0.13, -0.1), drum(0.05, 0.12, 0, 0, 0, STEEL, 8).rotateX(Math.PI / 2).translate(0, 0.13, 0.27), box(0.34, 0.03, 0.05, 0, 0.27, -0.2, DARK), box(0.34, 0.03, 0.05, 0, 0.27, 0.06, DARK), ...[-1, 1].map(e => at(box(0.17, 0.03, 0.46, 0, 0, 0, 0x1f7fd0), e * 0.33, 0.03, 0.02, 0, e * 0.15)), box(0.28, 0.12, 0.05, 0, 0.09, 0.42, 0x9fe6f2), box(0.32, 0.03, 0.07, 0, 0.165, 0.42, DARK), box(0.32, 0.03, 0.07, 0, 0.02, 0.42, DARK), tube([0, 0.13, 0.33], [0.24, 0.05, 0.4], 0.018, DARK, 5)],
+    whistle: () => [drum(0.075, 0.09, 0, 0, 0, 0xe8eef2, 14).rotateZ(Math.PI / 2).translate(0, 0.1, 0), box(0.085, 0.05, 0.15, 0, 0.145, -0.11, 0xe8eef2), box(0.05, 0.02, 0.03, 0, 0.175, -0.05, DARK), ring(0.035, 0.008, 0xffd76a, 5, 10).translate(0, 0.1, 0.11), tube([0, 0.1, 0.14], [0.13, 0.01, 0.24], 0.01, RED, 4)],
+    collar: () => [ring(0.21, 0.045, 0x8ff6ff, 7, 20).rotateX(Math.PI / 2).translate(0, 0.06, 0), ball(0.07, 0, 0.06, 0.25, 0xfff2b0, 8, 6)],
   }[id];
   if (!make) return null;
-  mats(); const m = new THREE.Mesh(merge(make()), solid()); m.castShadow = m.receiveShadow = true; if (id === 'ruby') { m.material.emissive.set(0xb0b0b0); m.gem = true; } return m;
+  mats(); const m = new THREE.Mesh(merge(make()), solid()); m.castShadow = m.receiveShadow = true; if (id === 'whistle' || id === 'collar') m.gem = true; if (id === 'ruby') { m.material.emissive.set(0xb0b0b0); m.gem = true; } return m;
 }

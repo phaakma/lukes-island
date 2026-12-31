@@ -12,7 +12,7 @@ export const ITEMS = {
   engine: { name: 'engine', kind: 'big', part: 'engine' }, wing: { name: 'left wing', kind: 'big', part: 'left wing' }, planks: { name: 'planks', kind: 'big' },
   grapple: { name: 'grapple arm', kind: 'hand' }, gold1: { name: 'gold bar', kind: 'hand' }, gold2: { name: 'gold bar', kind: 'hand' }, gold3: { name: 'gold bar', kind: 'hand' }, pickaxe: { name: 'pick axe', kind: 'hand' }, divesuit: { name: 'diving suit', kind: 'hand' }, bell: { name: "ship's bell", kind: 'hand' },
   wheels: { name: 'pair of motorbike wheels', kind: 'hand' }, bikemotor: { name: 'motorbike engine', kind: 'hand' }, bikekey: { name: 'motorbike key', kind: 'pack' },
-  ruby: { name: 'ruby', kind: 'hand', gem: true, light: true }, timber: { name: 'timber', kind: 'hand', light: true }, dragonegg: { name: 'dragon egg', kind: 'hand', light: true }, rod: { name: 'fishing rod', kind: 'pack' }, // light: can go up a ladder and in the Life Raft
+  ruby: { name: 'ruby', kind: 'hand', gem: true, light: true }, timber: { name: 'timber', kind: 'hand', light: true }, dragonegg: { name: 'dragon egg', kind: 'hand', light: true }, rod: { name: 'fishing rod', kind: 'pack' }, scuba: { name: 'scuba gear', kind: 'pack' }, whistle: { name: 'wolf whistle', kind: 'pack' }, collar: { name: 'glowing collar', kind: 'pack' }, // light: can go up a ladder and in the Life Raft
   circuit1: { short: 'circuit board', name: 'circuit board with a wheel on it', kind: 'pack' }, circuit2: { short: 'circuit board', name: 'circuit board with a propeller on it', kind: 'pack' },
 };
 export const PAGE_ONE = ["Well, that could have gone better. The storm has thrown my plane onto a tiny island. I'm fine. The plane isn't. I've had a good look, and I need:", "There's a bigger island across the water. Maybe I can find some parts there."];
@@ -76,6 +76,13 @@ export const PAGES = {
   westpeak: { me: 'The top of Dragon Island! I can see everything. The castle looks like a toy.' },
   wolf: { me: 'The wolves on the north island are as big as horses, and they let me ride. We went so fast that my ears bent. They can swim, too.' },
   ship: { me: 'A cargo ship, stuck on the beach, with a hole in her side as big as a cow. If I had some good timber I could mend that. The wood is on the other side of the island.' },
+  scuba: { me: 'There was real SCUBA GEAR on the cargo ship: a mask, flippers and a tank. When I am in the water I can put it on, and stay under for ten whole minutes. I wonder what is at the bottom of that lake.' },
+  diving: { me: 'I can breathe under water! I sound like a kettle. There is air for ten minutes, and the tank fills itself when I come up to the top.' },
+  stream: { me: 'The lake on Wolf Island has a plug hole. An underground stream runs from the bottom of the lake, right under the hill, to the sea beside the cargo ship. There are carvings of wolves down there. Somebody hid things here, and I should look in all the corners.' },
+  whistle: { me: 'A silver whistle, hidden in a side tunnel under the lake. When I blow it I hear nothing at all, so it must be for wolves. I shall try it back on dry land.' },
+  collar: { me: 'There was a glowing collar in a chest, in the cave under the lake. It says: FOR THE LEADER OF THE PACK. It is much too big for me. It is just the right size for a wolf.' },
+  called: { me: 'The whistle works. I blow, and a giant wolf comes galloping, wherever I am on Wolf Island. Best whistle ever.' },
+  leader: { me: 'I put the collar on a wolf, and it glowed, and all the others bowed. Now she runs faster than the Jeep, and when I ride her THE WHOLE PACK runs with us. AWOOOO!' },
   shipmended: { me: 'I mended a SHIP. With a hammer. The engine woke up and the horn works, and every wolf on the island sang along.' },
   shiplog: { title: "Captain's log", note: 'Tuesday. Cargo: 900 garden gnomes and one ruby. Wednesday. Storm. Gnomes gone. Thursday. Ruby gone too, over the side, down by that hollow mountain. Friday. Hit a beach. Going fishing.', me: 'So that is where they all came from.' },
   fishing: { me: 'I have now caught three boots, a fish that did not want to be caught, and somebody else\'s hook. I love fishing.' },
@@ -111,6 +118,7 @@ export const ROCKS = ['It does not budge.', 'Nothing. This one looks more like a
 export const HELP = [
   ['Walk and look', 'WASD or arrows, and the mouse', 'Left thumb walks, right thumb looks'], ['Run', 'Hold Shift', 'Push the left thumb further out'],
   ['Jump', 'Space', 'Jump button'], ['Duck', 'Hold C', 'Duck button, on and off'], ['Everything else: pick up, get in, push, switch', 'E', 'The yellow button'],
+  ['Scuba gear, in the water', 'E puts it on. W swims where you look, C goes down, Space comes up', 'The yellow button puts it on. Down and Up buttons', 'scuba'],
   ['Journal, map and menu', 'J, M and Esc', 'Buttons at the top'], ['Full screen', 'F11, or the button in the menu', 'The button with four corners, at the top. If it is not there, use Share, then Add to Home Screen'], ['Ladder', 'Walk into it. W up, S down', 'Walk into it. Push up, pull down'], ['Ledge', 'Walk along it. Only a jump takes you off', 'The same'],
   ['Life Raft', 'Walk into the sea or the river. Paddle to the bank to get out', 'The same'], ['Jeep and Boat', 'W go, S reverse, A and D steer', 'Left thumb goes, reverses and steers'],
   ['Plane', 'W and S speed, A and D turn, mouse lifts the nose', 'Left thumb: speed and turning. Right thumb lifts the nose'], ['Machine gun', 'Mouse aims, hold left button to fire', 'Right thumb aims, hold Fire'],

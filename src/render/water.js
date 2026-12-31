@@ -45,11 +45,12 @@ export function makeSea(w, look = GOLDEN) {
 
 export function makeFalls(w, look = GOLDEN) { // the main island's, or a far island's lake with its waterfall
   const pos = [], uv = [], foam = [], idx = [];
-  // A ribbon through rows of [x, y, z, half width, foam]; `flow` is the distance the water has run.
+  // A ribbon through rows of [x, y, z, half width, foam]; `flow` is how many seconds the water has run, faster where it is white.
+  // The picture then slides along by the clock alone. With a speed that changes along the ribbon in the shader, the water would soon seem to run uphill.
   const ribbon = rows => {
     let flow = 0;
     rows.forEach(([x, y, z, half, white], i) => {
-      const b = pos.length / 3, q = rows[i - 1]; if (q) flow += Math.hypot(x - q[0], y - q[1], z - q[2]);
+      const b = pos.length / 3, q = rows[i - 1]; if (q) flow += Math.hypot(x - q[0], y - q[1], z - q[2]) / (2.5 + 5.5 * (white + q[4]) / 2);
       pos.push(x - half, y, z, x + half, y, z); uv.push(-half, flow, half, flow); foam.push(white, white);
       if (i) idx.push(b - 2, b, b - 1, b - 1, b, b + 1);
     });
@@ -61,10 +62,10 @@ export function makeFalls(w, look = GOLDEN) { // the main island's, or a far isl
   if (w.stream.length) ribbon(w.stream.map(([x, y, z, half], i, s) => { const a = s[Math.max(0, i - 1)], b = s[Math.min(s.length - 1, i + 1)]; return [x, y, z, half, Math.min(0.85, Math.max(0, (a[1] - b[1]) / (b[2] - a[2]) - 0.25) * 0.9)]; }));
   { // pool, foaming where the falls land
     const p = w.waters[0], c = pos.length / 3, N = far ? 48 : 28, rings = far ? [0.15, 0.3, 0.45, 0.6, 0.72, 0.82, 0.9, 1] : [0.55, 1];
-    pos.push(p.x, p.level, p.z); uv.push(0, 0); foam.push(0.12);
+    pos.push(p.x, p.level, p.z); uv.push(p.x, p.z * 0.4); foam.push(0.12);
     for (const r of rings.map(q => p.r * q)) for (let i = 0; i < N; i++) {
       const a = i / N * Math.PI * 2, x = p.x + Math.cos(a) * r, z = p.z + Math.sin(a) * r;
-      pos.push(x, p.level, z); uv.push(x, z * 0.3); foam.push(Math.max(0.05, 0.9 - Math.hypot(x - fx, (z - lip - 2) * 1.6) / 9));
+      pos.push(x, p.level, z); uv.push(x, z * 0.4); foam.push(Math.max(0.05, 0.9 - Math.hypot(x - fx, (z - lip - 2) * 1.6) / 9));
     }
     for (let i = 0; i < N; i++) { const j = (i + 1) % N, a = c + 1 + i, b = c + 1 + j; idx.push(c, b, a); for (let k = 0; k < rings.length - 1; k++) idx.push(a + k * N, b + k * N, b + k * N + N, a + k * N, b + k * N + N, a + k * N + N); }
   }
@@ -76,7 +77,7 @@ export function makeFalls(w, look = GOLDEN) { // the main island's, or a far isl
     fragmentShader: `uniform float t;uniform vec3 sky;varying vec2 u;varying float k,d;
     float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);}
     float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
-    void main(){float s=mix(1.2,9.,k);float a=n(vec2(u.x*1.6,u.y*.35-t*s*.35)),b=n(vec2(u.x*4.,u.y*.8-t*s*.8));
+    void main(){float a=n(vec2(u.x*1.6,(u.y-t)*2.2)),b=n(vec2(u.x*4.,(u.y-t)*5.));
     float w=smoothstep(.95-k*.85,1.15-k*.6,a*.65+b*.45);vec3 c=mix(vec3(.12,.40,.45),vec3(1.,.97,.91),w);
     gl_FragColor=vec4(mix(c,sky,smoothstep(${look.fog.map(v => v.toFixed(1))},d)),mix(.8,.97,w));
     #include <colorspace_fragment>
