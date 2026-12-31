@@ -26,7 +26,7 @@ Spoilers! Speeds are metres a second. Paths are under `src`.
 | Beach balls | `game/balls.js` | `R`, `MOST`, `makeBalls`; `water` and `flow` for currents |
 | Whales and dolphins | `world/sealife.js` | `makeSealife` |
 
-In Developer Mode the walking-speed slider (`settings.walk`, passed on as `g.pace`) multiplies the pace on foot.
+The walking-speed slider in Settings (`settings.walk`, passed on as `g.pace`) multiplies the pace on foot.
 
 ## Collisions
 

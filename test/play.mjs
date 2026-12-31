@@ -11,7 +11,9 @@ import { movers } from '../src/game/movers.js';
 import { inside } from '../src/world/stuff.js';
 import { ANSWER, mend } from '../src/game/fuses.js';
 import { along, GOOD_AT, GOODS, LENGTH, MOUTH, NORTH, RUBY, seabed, toSub, toWorld, VOLCANO, where } from '../src/world/deep.js';
-import { facing } from '../src/game/subs.js';
+import { bearing, facing } from '../src/game/subs.js';
+import { AIR } from '../src/game/dive.js';
+import { onPaper, standing } from '../src/game/whereabouts.js';
 import { makeSound } from '../src/sound.js';
 import { boatFits, jeepFits, jeepInside, wrap } from '../src/game/vehicles.js';
 
@@ -502,21 +504,21 @@ part('Walk in space', () => {
 });
 
 part('Scuba diving', () => {
-  const { mark, said, again } = isleKit(); fresh(); const N = b.rooms.north, T = b.rooms.stream, [lake, sea] = N.spots.mouths;
+  const { mark, said, again, press, through } = isleKit(); fresh(); const N = b.rooms.north, T = b.rooms.stream, [lake, sea] = N.spots.mouths;
   // swims to a place, looking where it goes; true if it gets there
   const swim = (x, y, z, near = 0.8, limit = 60, until = () => false) => { for (let t = 0; t < limit; t += 1 / 60) { const d = Math.hypot(x - p.x, z - p.z); if (until()) return true; if (Math.hypot(d, y - p.y) < near) return true; g.view.yaw = Math.atan2(p.x - x, p.z - z); g.view.pitch = Math.atan2(y - p.y, d); g.step({ ...b.still, fwd: 1, run: true }, 1 / 60); } return until(); };
   const down = way => { for (const [x, z] of way) if (!swim(x, T.floor(x, z) + 1, z, 1.2, 30, () => S().space !== 'stream')) return false; return true; }, WAY = [[0, 8], [5, 20], [-5, 34], [-4, 48], [7, 60], [9, 74], [1, 86], [0, 101]];
   const grab = id => { const i = S().items[id]; swim(i.x, i.y, i.z, 1.2, 8); g.view.yaw = Math.atan2(p.x - i.x, p.z - i.z); const l = g.prompt(); g.act(); check('picks up the ' + id, g.has(id), `${l} ${b.at()}`); };
   check('the falls land in the lake', [0, 1, 2, 3].every(i => N.ground(N.falls.x, N.falls.lip + 1.4 + i * 2) < N.falls.bottom - 1) && N.waterLevel(N.falls.x, N.falls.lip + 1.9) === N.falls.bottom);
   mark('Wolf Island: ship'); use('scuba', /Pick up the scuba/); check('it is in the backpack', g.has('scuba') && S().pages.includes('scuba')); check('not on dry land', g.prompt() !== 'Put on the scuba gear');
-  g.visit({ space: 'north', x: lake.front[0], z: lake.front[1] - 12, yaw: Math.PI, pitch: 0 }); b.wait(1); check('swimming without it', p.mode === 'swim'); check('he is asked', g.prompt() === 'Put on the scuba gear', g.prompt()); b.wait(3); check('and it is only an offer', p.mode === 'swim'); g.act(); check('on it goes', p.mode === 'dive' && g.tank === 600);
-  { const y = p.y; b.wait(1.5, { sink: true }); check('down he goes', p.y < y - 1.5, b.at()); check('air is used', g.tank < 599.5 && g.tank > 597); check('no taking it off down there', g.prompt() !== 'Take off the scuba gear'); b.wait(3, { rise: true }); check('up for air', g.tank === 600 && g.prompt() === 'Take off the scuba gear', g.prompt()); g.act(); b.wait(0.1); check('and off', p.mode === 'swim' && g.has('scuba')); g.act(); }
+  g.visit({ space: 'north', x: lake.front[0], z: lake.front[1] - 12, yaw: Math.PI, pitch: 0 }); b.wait(1); check('swimming without it', p.mode === 'swim'); check('he is asked', g.prompt() === 'Put on the scuba gear', g.prompt()); b.wait(3); check('and it is only an offer', p.mode === 'swim'); g.act(); check('on it goes', p.mode === 'dive' && g.tank === AIR);
+  { const y = p.y; b.wait(1.5, { sink: true }); check('down he goes', p.y < y - 1.5, b.at()); check('air is used', g.tank < AIR - 0.5 && g.tank > AIR - 3); check('no taking it off down there', g.prompt() !== 'Take off the scuba gear'); b.wait(3, { rise: true }); check('up for air', g.tank === AIR && g.prompt() === 'Take off the scuba gear', g.prompt()); g.act(); b.wait(0.1); check('and off', p.mode === 'swim' && g.has('scuba')); g.act(); }
   { const o = JSON.parse((b.wait(1.5, { sink: true }), g.save())); check('saved while diving: afloat in the lake', o.space === 'north'); g.load(JSON.stringify(o)); b.wait(0.5); check('  and loaded', p.mode === 'swim' && Math.abs(p.y - 3.2) < 0.01, b.at()); g.act(); }
-  check('swims into the hole', swim(lake.front[0], 1, lake.front[1]) && swim(lake.x, 0.9, lake.z + 0.5, 0.1, 10, () => S().space === 'stream'), b.at()); check('  still diving', p.mode === 'dive' && g.tank < 600 && S().pages.includes('stream'));
+  check('swims into the hole', swim(lake.front[0], 1, lake.front[1]) && swim(lake.x, 0.9, lake.z + 0.5, 0.1, 10, () => S().space === 'stream'), b.at()); check('  still diving', p.mode === 'dive' && g.tank < AIR && S().pages.includes('stream'));
   { const o = JSON.parse(g.save()); check('saved in the stream: back at the lake', o.space === 'north' && o.mode === 'foot'); }
   { const z = p.z; b.wait(4); check('the stream runs to the sea', p.z > z + 1, b.at()); }
   check('to the cave', down(WAY.slice(0, 2)) && swim(-6, 0, 38, 1), b.at()); grab('collar'); check('to the nook', down([[-4, 48], [7, 60], [15, 62.5]]), b.at()); grab('whistle'); check('two treasures', g.has('collar') && g.has('whistle') && S().pages.includes('whistle') && S().pages.includes('collar'));
-  check('and out to the sea', down([[14, 62.5], ...WAY.slice(4)]) && S().space === 'north' && p.mode === 'dive', b.at()); check('  by the ship', Math.hypot(p.x - (252 - 500), p.z - (717 - 650)) < 50, b.at()); const used = 600 - g.tank; check('with plenty of air to spare', used < 200, String(used));
+  check('and out to the sea', down([[14, 62.5], ...WAY.slice(4)]) && S().space === 'north' && p.mode === 'dive', b.at()); check('  by the ship', Math.hypot(p.x - (252 - 500), p.z - (717 - 650)) < 50, b.at()); const used = AIR - g.tank; check('with plenty of air to spare', used < AIR / 2, String(used));
   check('back in again', swim(sea.x, sea.y + 0.5, sea.z, 0.1, 20, () => S().space === 'stream'), b.at()); check('and up the stream to the lake', down([...WAY].reverse().slice(1).concat([[0, -5]])) && S().space === 'north' && p.z < 0, b.at());
   swim(lake.x, 0.9, lake.z + 0.5, 0.1, 10, () => S().space === 'stream'); g.tank = 31; b.wait(2); check('he is told', /Thirty/.test(said())); g.tank = 0.5; b.wait(1); check('no air in the stream: washed out to the sea', S().space === 'north' && (p.mode === 'afloat' || p.mode === 'swim') && /whoosh/.test(said()), b.at());
   b.wait(1); g.act(); b.wait(2, { sink: true }); g.tank = 0.5; b.wait(1); check('no air in the sea: up like a cork', p.mode === 'afloat' && /cork/.test(said()), b.at()); check('nobody was hurt', p.rescues === 0);
@@ -525,7 +527,33 @@ part('Scuba diving', () => {
     const W = S().wolves; W.forEach((q, j) => { if (j !== i) Object.assign(q, { x: p.x + 8 + j, z: p.z + 8, y: N.ground(p.x + 8 + j, p.z + 8) }); }); use('wolf' + i, /leader/); let fast = 0; for (let t = 0; t < 240; t++) { g.step({ ...b.still, fwd: 1, run: true }, 1 / 60); fast = Math.max(fast, p.speed); } check('she is faster', fast > 20, String(fast)); b.wait(2); check('and the pack keeps up', W.every(q => Math.hypot(q.x - p.x, q.z - p.z) < 9), JSON.stringify([W, p.x, p.z])); g.stop(); check('and off', S().mode === 'foot'); }
   { const o = JSON.parse(g.save()); delete o.collar; for (const k of ['scuba', 'whistle', 'collar']) delete o.items[k]; g.load(JSON.stringify(o)); b.wait(1); check('an older save has the gear on the ship', S().collar === null && S().items.scuba.at === 'world' && S().items.collar.space === 'stream'); }
   g.start(); check('a new game puts it all back', !g.has('scuba') && S().collar === null);
-  { const m = b.w.sites.seaMouth; S().items.scuba.at = 'pack'; g.visit({ space: 'out', x: m.outX + (m.outX - m.x) * 2, z: m.outZ + (m.outZ - m.z) * 2, yaw: 0, pitch: 0 }); b.wait(1); check('the gear works at the main island too', g.prompt() === 'Put on the scuba gear', g.prompt() + ' ' + b.at()); g.act(); b.wait(3, { sink: true }); check('  and down he goes', p.mode === 'dive' && p.y < -2.5 && g.tank < 599, b.at()); b.wait(4, { rise: true }); g.act(); b.wait(0.1); check('  and up again', p.mode === 'afloat' && S().space === 'out', p.mode + ' ' + b.at()); }
+  { const m = b.w.sites.seaMouth; S().items.scuba.at = 'pack'; g.visit({ space: 'out', x: m.outX + (m.outX - m.x) * 2, z: m.outZ + (m.outZ - m.z) * 2, yaw: 0, pitch: 0 }); b.wait(1); check('the gear works at the main island too', g.prompt() === 'Put on the scuba gear', g.prompt() + ' ' + b.at()); g.act(); b.wait(3, { sink: true }); check('  and down he goes', p.mode === 'dive' && p.y < -2.5 && g.tank < AIR - 1, b.at()); b.wait(4, { rise: true }); g.act(); b.wait(0.1); check('  and up again', p.mode === 'afloat' && S().space === 'out', p.mode + ' ' + b.at()); }
+  // the gear goes through the ring with him, and works at the other end
+  g.start(); check('three minutes of air', AIR === 180); S().ruby = true; g.rooms.sea.slab.off = true; mark('Wolf Island: ship'); use('scuba', /Pick up the scuba/);
+  const dip = (where, space, x, z) => { g.visit({ space, x, z, yaw: 0, pitch: 0 }); b.wait(1); const l = g.prompt(); g.act(); b.wait(3, { sink: true }); check('dives at ' + where, l === 'Put on the scuba gear' && p.mode === 'dive' && S().space === space && g.tank < AIR - 1 && g.tank > AIR - 4, `${l} ${p.mode} ${g.tank} ${b.at()}`); b.wait(5, { rise: true }); g.act(); b.wait(0.1); };
+  { const P = N.spots.portal; g.visit({ space: 'north', x: P.x + Math.sin(P.yaw) * 4, z: P.z + Math.cos(P.yaw) * 4, yaw: P.yaw, pitch: 0 }); b.wait(0.5); press('home'); }
+  check('home through the ring, with the gear', through() === 'vault' && g.has('scuba'), b.at()); again(); check('  after loading', g.has('scuba'));
+  check('and out of the room to the sea cave', b.follow([[0, 13]], { limit: 20, until: () => S().space !== 'vault' }) !== null && S().space === 'sea' && g.has('scuba'), b.at()); { const m = b.w.sites.seaMouth; dip('the main island', 'out', m.outX + (m.outX - m.x) * 2, m.outZ + (m.outZ - m.z) * 2); }
+  g.go('vault', 0, 5, 1, 0); press('west'); check('on to Dragon Island, with the gear', through() === 'west' && g.has('scuba'), b.at()); { const W = b.rooms.west, d = S().dinghy; let q = null; for (let r = 14; r < 80 && !q; r += 2) for (let a = 0; a < 6.28 && !q; a += 0.3) { const x = d.x + Math.sin(a) * r, z = d.z + Math.cos(a) * r; if (W.waterLevel(x, z) - W.ground(x, z) > 5) q = [x, z]; } dip('Dragon Island', 'west', ...q); }
+});
+part('Compass and dot', () => {
+  fresh(); const near = (name, x, y, most = 1) => { const q = onPaper(g); check(name, q && Math.hypot(q.x - x, q.y - y) < most, JSON.stringify(q)); }, way = () => bearing(standing(g).yaw).mark, turned = (a, c) => Math.abs(Math.atan2(Math.sin(a - c), Math.cos(a - c)));
+  check('no compass yet', !g.has('compass')); check('walks to the crate', b.to(...L.PLACES.Crate, 2.4), b.at()); use('map', /Open the crate/); use('compass', /Pick up the brass compass/); check('it is in the backpack', g.has('compass') && S().pages.includes('compass')); check('and the map too', g.has('map'));
+  g.load(g.save()); check('  after loading', g.has('compass')); { const o = JSON.parse(g.save()); delete o.items.compass; g.load(JSON.stringify(o)); check('an older save has it by the crate', S().items.compass.at === 'world' && Math.hypot(S().items.compass.x - b.w.spots.crate[0], S().items.compass.z - b.w.spots.crate[2]) < 3); }
+  // the Home Island is drawn further away than it is; the dot follows the drawing
+  g.visit({ space: 'out', x: b.w.spots.crate[0], z: b.w.spots.crate[2], yaw: 0, pitch: 0 }); near('the dot is on the crate, as drawn', 806, 246); check('north', way() === 'N', way()); g.view.yaw = -Math.PI / 2; check('east', way() === 'E', way()); g.view.yaw = Math.PI / 2; check('west', way() === 'W', way());
+  g.visit({ space: 'out', x: X(547.8), z: Z(652), yaw: 0, pitch: 0 }); near('the dot is on the shed', 547.8, 652, 0.5);
+  { const a = L.homeAt(680, 222), c = [588, 597]; let last, most = 0; for (let i = 0; i <= 400; i++) { p.x = X(a[0] + (c[0] - a[0]) * i / 400); p.z = Z(a[1] + (c[1] - a[1]) * i / 400); const q = onPaper(g); if (last) most = Math.max(most, Math.hypot(q.x - last.x, q.y - last.y)); last = q; } check('no jumps on the way across the water', most < 6, String(most)); }
+  // through each way in, the dot stays put and the compass does not spin
+  const at = (space, x, z, yaw = 0) => { S().space = p.space = space; p.x = x; p.z = z; g.view.yaw = yaw; return { q: onPaper(g), s: standing(g) }; }, joins = (name, a, c, most) => check(name, a.q.map === c.q.map && Math.hypot(a.q.x - c.q.x, a.q.y - c.q.y) < most && turned(a.s.yaw, c.s.yaw) < 0.02, JSON.stringify([a, c]));
+  const O = b.w.spots, R = g.rooms, N = R.north.spots, st = R.stream.spots, m = n => N.mouths.find(q => q.end === n);
+  joins('into the mine', at('out', X(350), Z(236)), at('mine', 0, 1), 1); for (const [n, x, z] of [['hatchBunker', -5.1, 0], ['hatchStore', 28, 8.5], ['hatchBridge', 154, -10]]) joins('down ' + n, at('out', O[n][0], O[n][2]), at('below', x, z), 1);
+  joins('up at the far end of the tunnel', at('tube', R.tube.spots.far[0], 0, -Math.PI / 2 ), { ...at('out', O.hatchHome[0], O.hatchHome[2]), s: standing(g) && { yaw: at('tube', 100, 0, -Math.PI / 2).s.yaw } }, 1);
+  joins('into the bunker', at('north', N.steps[0], N.steps[2]), at('bunker', R.bunker.spots.exit[0], R.bunker.spots.exit[2]), 1);
+  for (const n of ['lake', 'sea']) { const a = at('north', m(n).x, m(n).z), c = at('stream', st[n].x, st[n].z); check('into the stream by the ' + n, Math.hypot(a.q.x - c.q.x, a.q.y - c.q.y) < 1, JSON.stringify([a, c])); }
+  at('ship', 0, 0); check('no north in space', standing(g) === null && onPaper(g) === null); at('orbit', 0, 0); check('  nor outside the ship', onPaper(g) === null);
+  for (const id of ['out', ...Object.keys(g.rooms)]) { const { q, s } = at(id, 1, 1, 0.4); check('makes sense: ' + id, id === 'ship' || id === 'orbit' ? !q : q && [q.x, q.y, s.yaw].every(Number.isFinite), JSON.stringify(q)); }
+  fresh(); mend(S()); g.dive('yellow'); check('the submarine has its own compass', !g.has('compass') && turned(standing(g).yaw, -facing(g, g.sub).deg * Math.PI / 180) < 0.02);
 });
 part('Hearing', () => { // the sound runs just before each picture is drawn: if it breaks anywhere, the picture freezes there
   fresh(); const any = new Proxy(function () {}, { get: (_, k) => (k === Symbol.toPrimitive ? () => 1 : k === 'state' ? 'running' : k === 'currentTime' ? 1 : k === 'sampleRate' ? 100 : k === 'getChannelData' ? () => new Float32Array(200) : any), set: () => true, apply: () => any, construct: () => any });

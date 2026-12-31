@@ -21,8 +21,9 @@ export function onMap(g, u) {
   if (u.x < NORTH / 2) return toWorld(u.x, u.z, u.yaw); const m = g.w.sites.seaMouth, l = Math.hypot(m.outX - m.x, m.outZ - m.z), ox = (m.outX - m.x) / l, oz = (m.outZ - m.z) / l, a = u.x - NORTH, b = u.z - 40;
   return { x: m.x + ox * b + oz * a, z: m.z + oz * b - ox * a, yaw: u.yaw + m.yaw + Math.PI };
 }
-// For the compass: which way a submarine points, in degrees round from north, and in letters.
-export function facing(g, u) { const deg = (Math.round(-onMap(g, u).yaw * 180 / Math.PI) % 360 + 360) % 360, i = Math.round(deg / 45) % 8; return { deg, mark: ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][i], name: ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'][i] }; }
+// For a compass: a yaw in degrees round from north, and in letters.
+export function bearing(yaw) { const deg = (Math.round(-yaw * 180 / Math.PI) % 360 + 360) % 360, i = Math.round(deg / 45) % 8; return { deg, mark: ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][i], name: ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'][i] }; }
+export const facing = (g, u) => bearing(onMap(g, u).yaw); // which way a submarine points
 export const known = g => (g.S.base.open ? ['yellow', 'grey'] : ['yellow']);
 // Everything that the map rooms follow: what it is, where it is now, and which way it points.
 export function tracked(g) {

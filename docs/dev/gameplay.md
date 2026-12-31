@@ -14,7 +14,8 @@ Spoilers! Paths are under `src`.
 | `game/starship.js` | The bracelet, the waterfall cave, the star ship's puzzles, the spacewalk: `freshStar`, `cosmicThings`, `shipThings`, `orbitThings`, `starStep` |
 | `game/below.js` | Rooms under the Outpost, and the safe (`CODE`) |
 | `game/fuses.js` | Stock room panel: `SOCKETS`, `LEVERS` |
-| `game/base.js`, `game/subs.js` | Submarine Base; where each submarine is, mooring, the grapple, the compass (`facing`) |
+| `game/base.js`, `game/subs.js` | Submarine Base; where each submarine is, mooring, the grapple, its compass (`facing`) |
+| `game/whereabouts.js` | Where Luke is and which way he faces in any space (`standing`), and as map metres on the drawn map (`onPaper`): Luke's own compass and the dot on the maps. **A new space needs a line in `standing`** |
 | `game/deep.js` | On board the submarine: `DIALS`, sights, salvage, creatures |
 | `game/tube.js` | Tunnel under the sea |
 | `game/bike.js` | Motorbike: finding its parts, and riding |

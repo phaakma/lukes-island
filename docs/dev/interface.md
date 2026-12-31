@@ -31,4 +31,6 @@ Paths are under `src`. None of this has automated tests; see "Seeing a change" i
 
 **Add a bookmark**: `LIST`, `ISLES` or `INSIDE` in `game/bookmarks.js`: name, where to stand, what to look at, how far to look up. Its picture is made by itself. Bookmarks must not give the main game's secrets away; the `bookmarks` test checks.
 
+**Compasses**: there are two, drawn alike by `turnCompass` in `ui.js` (class `compass`). `#compass` is one of the submarine's instruments and always shows on board. `#mycompass` is Luke's own: it shows everywhere else once he has the `compass` item.
+
 **Developer Mode**: long press on the Settings title, then the password (`PASSWORD` in `ui.js`). Flying itself is in `game/soar.js`.

@@ -3,7 +3,8 @@ import { AREAS } from './game/game.js';
 import { ISLE_AREAS, NAMES } from './game/isles.js';
 import { BOOKMARKS, isleOf } from './game/bookmarks.js';
 import { DIALS, found } from './game/deep.js';
-import { facing } from './game/subs.js';
+import { bearing, facing } from './game/subs.js';
+import { onPaper, standing } from './game/whereabouts.js';
 import { airText, diving } from './game/dive.js';
 import { jetting } from './game/starship.js';
 import { SIGHTS } from './world/deep.js';
@@ -14,16 +15,19 @@ import westPicture from './map-west.svg';
 import northPicture from './map-north.svg';
 
 const $ = id => document.getElementById(id), esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])), lines = t => esc(t).replace(/\n/g, '<br>');
+// A compass: the submarine's is one of its instruments, and the other is Luke's own, once he has found it. A bearing of null is in space, where the needle only wanders.
+const COMPASS = '<span><u>N</u><u>E</u><u>S</u><u>W</u><i></i></span><b></b><small>Facing</small>';
+const turnCompass = (c, f) => { const way = f ? f.deg : Math.round(performance.now() / 14) % 360; if (c.way !== way) { c.way = way; c.querySelector('i').style.transform = `rotate(${way}deg)`; } const mark = f ? f.mark : '?'; if (c.mark !== mark) { c.mark = mark; c.querySelector('b').textContent = mark; c.setAttribute('aria-label', f ? `Compass: facing ${f.name}` : 'Compass: there is no north up here'); } };
 // Where each area's tick goes, in per cent of the picture. A box is the whole picture in map metres [x, y, wide, high]; the islands' come from tools/draw-maps.mjs.
 const ticksOn = ([x0, y0, wide, high], areas) => areas.map(([name, , places]) => { const [x, y] = places[0], home = name === 'Home Island' ? HOME_OFFSET : [0, 0]; return [name, (x - home[0] - x0) / wide * 100, (y - home[1] - y0) / high * 100]; });
 const MAPS = {
-  luke: { picture: mapPicture, alt: 'An old army map of two islands', ticks: ticksOn([130, 20, 790, 1220], AREAS), none: "I don't have a map. It would be handy if one washed up on the beach." },
-  west: { picture: westPicture, alt: 'An old army map of Dragon Island', ticks: ticksOn([27.4, -110.3, 858.2, 1325.4], ISLE_AREAS.west), none: "I don't have a map of this island. Maybe somebody left one lying about." },
-  north: { picture: northPicture, alt: 'An old army map of Wolf Island', ticks: ticksOn([3.1, -153.1, 873.8, 1349.4], ISLE_AREAS.north), none: "I don't have a map of this island. Maybe somebody left one lying about." },
+  luke: { picture: mapPicture, alt: 'An old army map of two islands', box: [130, 20, 790, 1220], ticks: ticksOn([130, 20, 790, 1220], AREAS), none: "I don't have a map. It would be handy if one washed up on the beach." },
+  west: { picture: westPicture, alt: 'An old army map of Dragon Island', box: [27.4, -110.3, 858.2, 1325.4], ticks: ticksOn([27.4, -110.3, 858.2, 1325.4], ISLE_AREAS.west), none: "I don't have a map of this island. Maybe somebody left one lying about." },
+  north: { picture: northPicture, alt: 'An old army map of Wolf Island', box: [3.1, -153.1, 873.8, 1349.4], ticks: ticksOn([3.1, -153.1, 873.8, 1349.4], ISLE_AREAS.north), none: "I don't have a map of this island. Maybe somebody left one lying about." },
 };
 
 export function makeUI(settings, on) { // on: play, fresh, resume, close, setting, stuck, title, safe, skip, again, explore, visit, picture, cave
-  const ui = { open: null, cave: () => on.cave() }, panels = ['title', 'menu', 'book', 'note', 'safe', 'wear', 'how', 'set', 'sure', 'end']; let sayUntil = 0, unread = false, back = null, tab = 'pages', game = null, focusFrom = null, wasKeys = '', wasTime = '', wasSub = '', wasWay = -1;
+  const ui = { open: null, cave: () => on.cave() }, panels = ['title', 'menu', 'book', 'note', 'safe', 'wear', 'how', 'set', 'sure', 'end']; let sayUntil = 0, unread = false, back = null, tab = 'pages', game = null, focusFrom = null, wasKeys = '', wasTime = '', wasSub = '';
   ui.show = (id, from = null) => {
     if (!ui.open) focusFrom = document.activeElement; ui.open = id; back = from; for (const p of panels) $(p).hidden = p !== id; $('hud').hidden = !!id; document.body.classList.toggle('paused', !!id && id !== 'title' && id !== 'end');
     if (id) { const f = $(id).querySelector('[data-first]') || $(id).querySelector('button'); f?.focus({ preventScroll: true }); $(id).scrollTop = 0; } else focusFrom?.blur?.();
@@ -38,7 +42,8 @@ export function makeUI(settings, on) { // on: play, fresh, resume, close, settin
     const time = diving(g) ? `Air ${airText(g)}` : clock(g.S.t); if (time !== wasTime) $('timer').textContent = wasTime = time;
     if (sayUntil && performance.now() > sayUntil) ui.quiet(); const T = c.device === 'touch', label = g.prompt(), tip = settings.hints ? g.tip(T) : '', m = g.S.mode, armed = m === 'gun' || (m === 'jeep' && g.mounted());
     { const u = m === 'sub' && g.sub, now = u ? [...DIALS.map(d => u.dials[d.id]), u.lever, u.sonarText, found(g), Math.round(-u.y), T].join('|') : ''; if (now !== wasSub) { wasSub = now; $('subdash').hidden = $('lever').hidden = !u; if (u) { const L = $('lever'); L.dataset.at = u.lever; L.setAttribute('aria-valuenow', u.lever); L.setAttribute('aria-valuetext', ['Down', 'Stay', 'Up'][u.lever + 1]); for (const k of L.querySelectorAll('kbd')) k.hidden = T; DIALS.forEach((d, i) => { const b = $('subdials').children[i], n = u.dials[d.id], last = d.marks.length - 1; b.querySelector('i').style.transform = `rotate(${-130 + n / last * 260}deg)`; b.querySelector('b').textContent = d.marks[n]; b.querySelector('small').textContent = d.name; b.setAttribute('aria-label', `${d.name}: ${d.marks[n]}`); b.querySelector('kbd').hidden = T; }); $('subinfo').textContent = [`Depth ${Math.max(0, Math.round(-u.y))} m`, `Seen: ${found(g)} of ${SIGHTS.length}`, u.sonarText].filter(Boolean).join('   '); } } }
-    if (m === 'sub' && g.sub) { const f = facing(g, g.sub), c = $('compass'); if (f.deg !== wasWay) { wasWay = f.deg; c.querySelector('i').style.transform = `rotate(${f.deg}deg)`; c.querySelector('b').textContent = f.mark; c.setAttribute('aria-label', `Compass: facing ${f.name}`); } }
+    if (m === 'sub' && g.sub) turnCompass($('compass'), facing(g, g.sub));
+    const mine = m !== 'sub' && g.has('compass'); $('mycompass').hidden = !mine; if (mine) { const q = standing(g); turnCompass($('mycompass'), q && bearing(q.yaw)); }
     const key = [label, tip, T, m, armed, g.p.mode, g.flying, refused].join('|'); if (key === wasKeys) return; wasKeys = key; $('fly').setAttribute('aria-pressed', !!g.flying);
     $('reach').hidden = T || !label || refused; if (label) $('reach').innerHTML = `<kbd>E</kbd> ${esc(label)}`; $('tip').hidden = !tip || refused; $('tip').textContent = tip; $('click').hidden = !refused;
     $('cross').hidden = ['jeep', 'bike', 'boat', 'plane', 'lounger', 'trolley', 'sub', 'dragon', 'dinghy'].includes(m); $('cross').classList.toggle('near', !!label && (m === 'foot' || m === 'wolf')); $('scope').hidden = m !== 'scope'; $('sight').hidden = !armed;
@@ -50,7 +55,7 @@ export function makeUI(settings, on) { // on: play, fresh, resume, close, settin
   ui.dark = v => { const f = $('fade'); f.textContent = ''; f.style.transition = 'none'; f.style.opacity = v; };
 
   // ---- the submarine's dials: a press turns one to its next mark, and round again ----
-  $('subdials').innerHTML = DIALS.map(d => `<button type="button" data-dial="${d.id}"><span><i></i></span><b></b><small></small><kbd>${d.keys}</kbd></button>`).join('') + '<div id="compass" role="img"><span><u>N</u><u>E</u><u>S</u><u>W</u><i></i></span><b></b><small>Facing</small></div>';
+  $('subdials').innerHTML = DIALS.map(d => `<button type="button" data-dial="${d.id}"><span><i></i></span><b></b><small></small><kbd>${d.keys}</kbd></button>`).join('') + `<div id="compass" class="compass" role="img">${COMPASS}</div>`; $('mycompass').innerHTML = COMPASS;
   let turned = -999; $('subdials').addEventListener('pointerdown', e => { const b = e.target.closest('button'); if (!b) return; e.preventDefault(); turned = e.timeStamp; on.dial(b.dataset.dial, 1); });
   $('subdials').addEventListener('click', e => { const b = e.target.closest('button'); if (b && e.detail === 0 && e.timeStamp - turned > 700) on.dial(b.dataset.dial, 1); });
 
@@ -70,12 +75,14 @@ export function makeUI(settings, on) { // on: play, fresh, resume, close, settin
     const gems = ['diamond1', 'diamond2', 'gem1', 'gem2', 'gem3', 'gem4'].filter(g.has).length, pack = Object.keys(s.items).filter(id => g.has(id) && !ITEMS[id].gem).map(id => (id === 'poem' ? '<button type="button" class="link" data-poem>a poem in an old tin</button>' : id === 'cavemap' ? '<button type="button" class="link" data-cave>a map of the Diamond Mine</button>' : id === 'map' ? 'an army map' : esc('a ' + ITEMS[id].name) + (id === 'bracelet' || id === 'moonboots' ? `${s.star.on[id] ? ' (I am wearing ' + (id === 'bracelet' ? 'it' : 'them') + ')' : ''}: <button type="button" class="link" data-dress="${id}">${s.star.on[id] ? 'take' : 'put'} the ${id === 'bracelet' ? 'bracelet' : 'boots'} ${s.star.on[id] ? 'off' : 'on'}</button>` : '')));
     if (gems) pack.push(gems === 1 ? 'one diamond' : `${gems} diamonds`); if (s.heap) pack.push('handfuls and handfuls of diamonds'); if (s.peach) pack.push('tinned peaches'); if (s.hand) pack.push(`in my hands: ${s.hand === 'ball' ? 'a beach ball' : 'the ' + esc(ITEMS[s.hand].name)}`);
     $('bag').innerHTML = pack.length ? pack.map(p => `<li>${p}</li>`).join('') : '<li>Nothing yet. Not even a sandwich.</li>';
-    const isle = s.space === 'west' ? 'west' : s.space === 'north' || s.space === 'bunker' || s.space === 'stream' || s.space === 'cosmic' ? 'north' : '', M = MAPS[isle || 'luke'], map = s.space === 'ship' || s.space === 'orbit' ? false : isle ? !!s.seen?.['map' + isle] : g.has('map');
-    if ($('mapimg').getAttribute('src') !== M.picture) $('mapimg').src = M.picture; $('mapimg').alt = M.alt; $('nomap').textContent = s.space === 'ship' || s.space === 'orbit' ? 'I am off the edge of every map I have. The best map of all is out of the big window.' : M.none;
+    const at = onPaper(g), isle = !at || at.map === 'luke' ? '' : at.map, M = MAPS[isle || 'luke'], map = !at ? false : isle ? !!s.seen?.['map' + isle] : g.has('map');
+    if ($('mapimg').getAttribute('src') !== M.picture) $('mapimg').src = M.picture; $('mapimg').alt = M.alt; $('nomap').textContent = !at ? 'I am off the edge of every map I have. The best map of all is out of the big window.' : M.none;
     $('ticks').innerHTML = map ? M.ticks.filter(t => g.visited(isle ? `${isle}:${t[0]}` : t[0])).map(([n, x, y]) => `<svg viewBox="0 0 40 40" style="left:${x}%;top:${y}%" role="img" aria-label="${n}: visited"><path d="M6 22 L15 33 L35 5"/></svg>`).join('') : ''; $('mapbox').hidden = !map; $('nomap').hidden = map;
-    ui.tab(tab); ui.show('book'); if (tab === 'pages') { const l = $('pages').lastElementChild; $('pages').scrollTop = l === $('pages').firstElementChild ? 0 : l.offsetTop - 60; }
+    $('here').hidden = !map; if (map) { const [x0, y0, wide, high] = M.box, edge = v => Math.max(1.5, Math.min(98.5, v)); $('here').style.left = edge((at.x - x0) / wide * 100) + '%'; $('here').style.top = edge((at.y - y0) / high * 100) + '%'; } // out at sea he may be off the paper: then it waits at the edge
+    ui.tab(tab); ui.show('book'); if (tab === 'pages') { const l = $('pages').lastElementChild; $('pages').scrollTop = l === $('pages').firstElementChild ? 0 : l.offsetTop - 60; } seeDot();
   };
-  ui.tab = t => { tab = t; for (const b of document.querySelectorAll('[data-tab]')) { b.setAttribute('aria-selected', b.dataset.tab === t); $('tab-' + b.dataset.tab).hidden = b.dataset.tab !== t; } };
+  const seeDot = () => { const box = $('tab-map'), dot = $('here'); if (box.hidden || dot.hidden) return; const a = box.getBoundingClientRect(), b = dot.getBoundingClientRect(); box.scrollTop += b.top - a.top - a.height / 2; }; $('mapimg').addEventListener('load', () => seeDot()); // the map is taller than the screen
+  ui.tab = t => { tab = t; for (const b of document.querySelectorAll('[data-tab]')) { b.setAttribute('aria-selected', b.dataset.tab === t); $('tab-' + b.dataset.tab).hidden = b.dataset.tab !== t; } if (t === 'map') seeDot(); };
   ui.note = (d, bag) => { // read where it lies, just picked up, or taken out of the backpack
     const n = d.id === 'cavemap' ? { title: PAGES.cavemap.title, text: PAGES.cavemap.note, picture: ui.cave() } : d.id === 'poem' ? { title: 'A poem in an old tin', text: POEM.join('\n') + '\n\nT. Finch', poem: true } : d.page ? { title: PAGES[d.page].title, text: PAGES[d.page].note } : d; $('notetitle').textContent = n.title; $('notetext').innerHTML = (n.picture || '') + lines(n.text); $('note').classList.toggle('poem', !!n.poem); $('note').classList.toggle('wide', !!n.picture); $('noteback').textContent = bag ? 'Put it back in my backpack' : d.taken ? 'Put it in my backpack' : 'Put it back'; ui.show('note', bag ? 'book' : null);
   };

@@ -29,6 +29,7 @@ The tests play the real game in Node with a scripted player. They cover the worl
 | Far islands | `ruby`, `dragon`, `wolf`, `scuba` |
 | Waterfall cave, star ship, spacewalk | `star ship`, `walk in space` |
 | Developer Mode | `bookmarks`, `flying` |
+| Compass, dot on the maps | `compass` |
 | Sound runs everywhere | `hearing` |
 
 ## Add a test

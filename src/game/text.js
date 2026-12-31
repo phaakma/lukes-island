@@ -3,7 +3,7 @@ import { westOfRiver } from '../world/terrain.js';
 export const PARTS = ['wing', 'engine', 'door', 'propeller', 'radiator'];
 // pack = goes in the backpack, hand = carried in both hands, big = needs the Jeep's winch
 export const ITEMS = {
-  map: { name: 'map', kind: 'pack' }, key: { name: 'Boat Key', kind: 'pack' }, plug: { name: 'spark plug', kind: 'pack' }, poem: { name: 'poem', kind: 'pack' },
+  map: { name: 'map', kind: 'pack' }, compass: { name: 'brass compass', kind: 'pack' }, key: { name: 'Boat Key', kind: 'pack' }, plug: { name: 'spark plug', kind: 'pack' }, poem: { name: 'poem', kind: 'pack' },
   diamond1: { name: 'diamond', kind: 'pack', gem: true }, diamond2: { name: 'diamond', kind: 'pack', gem: true }, lantern: { name: 'lantern', kind: 'pack' }, cavemap: { name: 'map of the Diamond Mine', kind: 'pack' },
   gem1: { name: 'diamond', kind: 'pack', gem: true }, gem2: { name: 'diamond', kind: 'pack', gem: true }, gem3: { name: 'diamond', kind: 'pack', gem: true }, gem4: { name: 'diamond', kind: 'pack', gem: true },
   chute1: { name: 'parachute', kind: 'pack' }, chute2: { name: 'parachute', kind: 'pack' }, chute3: { name: 'parachute', kind: 'pack' },
@@ -22,6 +22,7 @@ export const LAST_NOTE = 'We sail in an hour. The Sergeant says take only what w
 // Journal pages by id. `note` is copied from something found; `me` is Luke's remark.
 export const PAGES = {
   map: { me: "Found an army map in a washed-up crate, with some tinned food. TOP SECRET, it says. Not any more! The big island is just called the Mainland. The Life Raft should get me there: I only have to walk into the sea." },
+  compass: { me: 'A brass compass, lying in the sand beside the crate. It still works! Now I will always know which way I am facing. I may still be lost, but I will be lost in the right direction.' },
   boat: { title: 'Note in the Boat', note: "Key's at the Outpost. Spark plug's in the Hangar for cleaning. Fuel's in the shed.", me: 'A boat with no key, no spark plug and no fuel. So, a bathtub.' },
   jeep: { title: 'Note in the Jeep', note: "Battery flat AGAIN. Spare's at the Airfield.", me: 'An army Jeep, with a winch! Only the battery is flat.' },
   bridge: { title: 'Sign at the Bridge', note: 'NO VEHICLE ACCESS\nAwaiting repairs', me: 'I can walk across. A Jeep would go for a swim.' },
@@ -76,8 +77,8 @@ export const PAGES = {
   westpeak: { me: 'The top of Dragon Island! I can see everything. The castle looks like a toy.' },
   wolf: { me: 'The wolves on the north island are as big as horses, and they let me ride. We went so fast that my ears bent. They can swim, too.' },
   ship: { me: 'A cargo ship, stuck on the beach, with a hole in her side as big as a cow. If I had some good timber I could mend that. The wood is on the other side of the island.' },
-  scuba: { me: 'There was real SCUBA GEAR on the cargo ship: a mask, flippers and a tank. When I am in the water I can put it on, and stay under for ten whole minutes. I wonder what is at the bottom of that lake.' },
-  diving: { me: 'I can breathe under water! I sound like a kettle. There is air for ten minutes, and the tank fills itself when I come up to the top.' },
+  scuba: { me: 'There was real SCUBA GEAR on the cargo ship: a mask, flippers and a tank. When I am in the water I can put it on, and stay under for three whole minutes. I wonder what is at the bottom of that lake.' },
+  diving: { me: 'I can breathe under water! I sound like a kettle. There is air for three minutes, and the tank fills itself when I come up to the top.' },
   stream: { me: 'The lake on Wolf Island has a plug hole. An underground stream runs from the bottom of the lake, right under the hill, to the sea beside the cargo ship. There are carvings of wolves down there. Somebody hid things here, and I should look in all the corners.' },
   whistle: { me: 'A silver whistle, hidden in a side tunnel under the lake. When I blow it I hear nothing at all, so it must be for wolves. I shall try it back on dry land.' },
   collar: { me: 'There was a glowing collar in a chest, in the cave under the lake. It says: FOR THE LEADER OF THE PACK. It is much too big for me. It is just the right size for a wolf.' },

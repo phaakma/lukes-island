@@ -4,7 +4,7 @@ import { flowAt } from '../world/rooms.js';
 import { clamp } from '../world/maths.js';
 import { hitsWall } from './vehicles.js';
 
-export const AIR = 600, SWIM = [2.6, 4.4], FLOW = 0.45, WARN = [[120, 'Two minutes of air left. Time to think about going up.'], [30, 'Thirty seconds of air! Up, up, up!']]; // seconds, m/s
+export const AIR = 180, SWIM = [2.6, 4.4], FLOW = 0.45, WARN = [[60, 'One minute of air left. Time to think about going up.'], [30, 'Thirty seconds of air! Up, up, up!']]; // seconds, m/s
 const HEAD = 1.7, HOLE = 1.9; // how much room he needs, and how close he must come to a hole to go in
 
 const wet = p => p.mode === 'afloat' || p.mode === 'swim';
@@ -30,7 +30,7 @@ export function washOut(g) { const m = g.rooms.north.spots.mouths[1]; g.go('nort
 export function diveThings(g, add) {
   const s = g.S, { p } = g, w = g.sp(), self = [p.x, p.y + 0.8, p.z]; if (!g.has('scuba') || s.hand || g.flying) return;
   if (diving(g)) { if (atTop(g)) add('unscuba', self, 0, 'Take off the scuba gear', () => { surface(g); g.on('sound', 'stow'); g.say('Flippers off. Phew, warm in there.'); }, { last: true }); }
-  else if (sky(g) && wet(p) && !g.rides.rafting) add('wear', self, 0, 'Put on the scuba gear', () => { s.quiet = 0; wear(g); g.on('sound', 'splash'); g.on('sound', 'bubbles'); g.page('diving'); g.say('Mask, flippers, tank. Ten minutes of air. Down I go!', 4); }, { last: true });
+  else if (sky(g) && wet(p) && !g.rides.rafting) add('wear', self, 0, 'Put on the scuba gear', () => { s.quiet = 0; wear(g); g.on('sound', 'splash'); g.on('sound', 'bubbles'); g.page('diving'); g.say('Mask, flippers, tank. Three minutes of air. Down I go!', 4); }, { last: true });
 }
 function through(g, m) { // in at one end of the stream, or out again
   const { tank } = g, r = g.rooms.stream, first = !g.S.pages.includes('stream'), q = r.spots[m.end]; g.go('stream', q.x, q.inZ, r.floor(q.x, q.inZ) + 1, q.yaw); wear(g, tank); g.p.y += 0.9; g.on('sound', 'bubbles');

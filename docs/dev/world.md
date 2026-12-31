@@ -59,3 +59,4 @@ Creatures and special objects are placed in `world/isles.js` by kind and drawn b
 - `src/map-west.svg` and `src/map-north.svg` are generated. After changing a far island run `node tools/draw-maps.mjs`; symbols and labels are in that script.
 - Ticks for discovered areas: `MAPS` in `ui.js`, from `AREAS` (`game/game.js`) and `ISLE_AREAS` (`game/isles.js`). If a map's crop changes, change its box in `MAPS`.
 - The mine's map is drawn by `cavemap.js` from the room itself.
+- The flashing dot (`#here`) is placed by `ui.book` with `onPaper` from `game/whereabouts.js`; on the mine's map it is `caveDot`, only while he is in the mine. The Home Island is drawn away from where it really is (`HOME_OFFSET`), so never put a world position on the drawing without `onPaper`.

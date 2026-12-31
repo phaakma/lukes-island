@@ -8,7 +8,7 @@ import { makeFullscreen } from './fullscreen.js';
 import { makeSound } from './sound.js';
 import { makeFilms } from './film.js';
 import { BOOKMARKS } from './game/bookmarks.js';
-import { caveMap } from './cavemap.js';
+import { caveDot, caveMap } from './cavemap.js';
 
 const $ = id => document.getElementById(id), query = new URLSearchParams(location.search), testing = query.has('test');
 const keep = { get(k) { try { return localStorage.getItem('lukes-island-' + k); } catch { return null; } }, set(k, v) { try { localStorage.setItem('lukes-island-' + k, v); return true; } catch { return false; } }, wipe(k) { try { localStorage.removeItem('lukes-island-' + k); } catch { /* nothing kept */ } } };
@@ -24,13 +24,13 @@ function begin() {
   const ui = makeUI(settings, {
     play: () => resume(true), fresh, close: () => (mode === 'title' ? title() : resume()), title, tick: () => sound.play('click'), touch: () => controls.device === 'touch',
     setting: k => { useSettings(); keep.set('settings', JSON.stringify({ ...settings, dev: undefined })); if (k === 'effects') sound.play('click'); }, stuck: what => { resume(); g.stuck(what); controls.calm(); }, safe: code => { const ok = g.trySafe(code); if (ok) resume(); return ok; },
-    cave: () => (cave ||= caveMap(rooms.mine)), picture: (m, c) => stage.picture(g, m, c),
+    cave: () => { cave ||= caveMap(rooms.mine); return g.S.space === 'mine' ? cave.replace('</svg>', caveDot(g.p) + '</svg>') : cave; }, picture: (m, c) => stage.picture(g, m, c),
     lever: n => { if (playing) { sound.wake(); g.lever(n); } },
     dial: (id, by) => { if (playing) { sound.wake(); g.dial(id, by); } },
     visit: i => { if (mode === 'title') { if (keep.get('save')) resume(true); else { films.stop(); g.start(); mode = 'play'; resume(); } } else resume(); if (!playing) return; g.visit(BOOKMARKS[i]); ui.fade(0.6); save(); },
     skip: () => films.skip(), again: fresh, dress: (id, v) => { g.dress(id, v); save(); }, explore: () => { films.stop(); g.keepExploring(); mode = 'play'; resume(); ui.fade(1.2); save(); },
   });
-  const useSettings = () => { controls.speed = settings.speed; controls.invert = settings.invert; controls.sticky = settings.sticky; g.pace = settings.dev ? Math.max(0.5, Math.min(3, settings.walk)) : 1; if (!settings.dev) g.soar(false); $('devmark').hidden = $('fly').hidden = !settings.dev; sound.volume(); }; useSettings();
+  const useSettings = () => { controls.speed = settings.speed; controls.invert = settings.invert; controls.sticky = settings.sticky; g.pace = Math.max(0.5, Math.min(3, settings.walk)); if (!settings.dev) g.soar(false); $('devmark').hidden = $('fly').hidden = !settings.dev; sound.volume(); }; useSettings();
   for (const n of ['pointerup', 'keydown']) addEventListener(n, () => sound.wake()); // browsers allow sound only after a press
   document.body.classList.toggle('touch', coarse); makeFullscreen();
 

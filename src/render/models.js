@@ -69,6 +69,7 @@ export const ITEM = {
   circuit2: circuit([drum(0.026, 0.024, 0, 0, 0, CREAM, 10), ...[0, 1, 2].map(i => at(paint(new THREE.CylinderGeometry(0.034, 0.034, 0.012, 14).scale(1, 1, 1.75).translate(0, 0, -0.062), CREAM), 0, 0, 0, 0, i * 2.094))]),
   chute1: pack, chute2: pack, chute3: pack,
   key: () => [at(ring(0.06, 0.016, BRASS, 6, 12), 0, 0.16, 0), box(0.03, 0.16, 0.02, 0, 0.03, 0, BRASS), box(0.07, 0.025, 0.02, 0.03, -0.03, 0, BRASS), box(0.1, 0.13, 0.03, 0.02, 0.27, 0, RED)],
+  compass: () => [drum(0.17, 0.06, 0, 0.03, 0, BRASS, 20), drum(0.145, 0.012, 0, 0.062, 0, CREAM, 20), at(ring(0.155, 0.018, BRASS, 6, 24), 0, 0.064, 0, Math.PI / 2), at(paint(new THREE.ConeGeometry(0.024, 0.11, 4), RED), 0, 0.078, -0.055, -Math.PI / 2), at(paint(new THREE.ConeGeometry(0.024, 0.11, 4), DARK), 0, 0.078, 0.055, Math.PI / 2), drum(0.018, 0.03, 0, 0.08, 0, BRASS, 8), at(ring(0.045, 0.012, BRASS, 6, 12), 0, 0.035, -0.215, Math.PI / 2)],
   plug: () => [drum(0.05, 0.12, 0, 0.12, 0, CREAM, 8), drum(0.07, 0.06, 0, 0.06, 0, STEEL, 6), drum(0.02, 0.07, 0, 0.21, 0, STEEL, 6), drum(0.035, 0.05, 0, 0.02, 0, STEEL, 8)],
   poem: () => [box(0.34, 0.16, 0.24, 0, 0.08, 0, RED), box(0.36, 0.04, 0.26, 0, 0.16, 0, BRASS), box(0.2, 0.01, 0.14, 0.02, 0.185, 0, CREAM, 0, 0.2)],
   lantern: () => [drum(0.11, 0.05, 0, 0.025, 0, DARK), drum(0.085, 0.18, 0, 0.14, 0, 0xffd98a, 10), drum(0.11, 0.05, 0, 0.255, 0, DARK, 12, 0.05), at(ring(0.1, 0.012, DARK, 5, 14), 0, 0.33, 0)],

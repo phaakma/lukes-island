@@ -1,6 +1,8 @@
 // The old map from the safe, drawn from the same cells the mine is built from.
+const K = 11, px = x => (x + 8) * K, py = z => (z + 57) * K;
+export const caveDot = p => `<circle class="here" cx="${px(p.x).toFixed(1)}" cy="${py(p.z).toFixed(1)}" r="11"><title>I am here</title></circle>`;
 export function caveMap(s) {
-  const K = 11, px = x => (x + 8) * K, py = z => (z + 57) * K, H = s.hiddenAt, next = new Map(), key = (i, j) => i + ',' + j;
+  const H = s.hiddenAt, next = new Map(), key = (i, j) => i + ',' + j;
   for (let j = 0; j < s.nz; j++) for (let i = 0; i < s.nx; i++) if (s.plain(i, j)) for (const [di, dj, a, b, c, d] of [[0, -1, 0, 0, 1, 0], [1, 0, 1, 0, 1, 1], [0, 1, 1, 1, 0, 1], [-1, 0, 0, 1, 0, 0]]) if (!s.plain(i + di, j + dj)) { const k = key(i + a, j + b); next.has(k) ? next.get(k).push([i + c, j + d]) : next.set(k, [[i + c, j + d]]); }
   let path = ''; const at = p => [px(s.x0 + p[0] * s.cell), py(s.z0 + p[1] * s.cell)];
   for (const k0 of [...next.keys()]) { // follow each edge round, then take the corners off
