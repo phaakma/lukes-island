@@ -39,7 +39,7 @@ export function jeepInside(w, x, z, y, yaw) {
 }
 // How deep the running water of the river is over a height: 0 where there is none.
 export function riverDepth(w, x, z, h) {
-  const s = w.stream, i = (z - s[0][2]) / (s[1][2] - s[0][2]); if (i < 0 || i >= s.length - 1) return 0;
+  const s = w.stream; if (!s.length) return 0; const i = (z - s[0][2]) / (s[1][2] - s[0][2]); if (i < 0 || i >= s.length - 1) return 0;
   const a = s[Math.floor(i)], b = s[Math.floor(i) + 1], k = i % 1, off = Math.abs(x - a[0] - (b[0] - a[0]) * k), half = a[3] + (b[3] - a[3]) * k;
   return off < half ? Math.max(0, a[1] + (b[1] - a[1]) * k - h) : 0;
 }

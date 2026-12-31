@@ -12,6 +12,7 @@ export const ITEMS = {
   engine: { name: 'engine', kind: 'big', part: 'engine' }, wing: { name: 'left wing', kind: 'big', part: 'left wing' }, planks: { name: 'planks', kind: 'big' },
   grapple: { name: 'grapple arm', kind: 'hand' }, gold1: { name: 'gold bar', kind: 'hand' }, gold2: { name: 'gold bar', kind: 'hand' }, gold3: { name: 'gold bar', kind: 'hand' }, pickaxe: { name: 'pick axe', kind: 'hand' }, divesuit: { name: 'diving suit', kind: 'hand' }, bell: { name: "ship's bell", kind: 'hand' },
   wheels: { name: 'pair of motorbike wheels', kind: 'hand' }, bikemotor: { name: 'motorbike engine', kind: 'hand' }, bikekey: { name: 'motorbike key', kind: 'pack' },
+  ruby: { name: 'ruby', kind: 'hand', gem: true, light: true }, timber: { name: 'timber', kind: 'hand', light: true }, dragonegg: { name: 'dragon egg', kind: 'hand', light: true }, rod: { name: 'fishing rod', kind: 'pack' }, // light: can go up a ladder and in the Life Raft
   circuit1: { short: 'circuit board', name: 'circuit board with a wheel on it', kind: 'pack' }, circuit2: { short: 'circuit board', name: 'circuit board with a propeller on it', kind: 'pack' },
 };
 export const PAGE_ONE = ["Well, that could have gone better. The storm has thrown my plane onto a tiny island. I'm fine. The plane isn't. I've had a good look, and I need:", "There's a bigger island across the water. Maybe I can find some parts there."];
@@ -58,6 +59,28 @@ export const PAGES = {
   chute: { me: 'A parachute! Folded by somebody careful, I hope. It only works from somewhere very high, and I would have to jump.' },
   jump: { me: 'I jumped off the top of the Mountain. On purpose! The parachute only works once, though.' },
   river: { me: 'The Life Raft goes down waterfalls. I screamed the whole way. Again!' },
+  ruby: { me: 'I brought up a ruby from behind the underwater volcano. It is as big as my head, and it is warm. Somebody cut it into a very exact shape. As if it FITS something.' },
+  door: { me: 'Halfway up the tunnel from the submarine base to the mine, one bit of wall is much too smooth. It has a hole in it, cut like a huge jewel, with red dust inside. Something lives there. Something red. The sort of thing that rolls to the bottom of the sea.' },
+  slab: { me: 'The ruby was a KEY. The biggest, reddest key in the world. I put it in the hole and the whole rock slid away.' },
+  portal: { me: 'A secret room, with a glowing ring in it! Beside it is a board with three buttons: Luke\'s Island, Dragon Island and Wolf Island. Only one stays in at a time. I am going to press one. Obviously I am.' },
+  towest: { title: 'Dragon Island', me: 'I walked through the ring and came out in a cave on another island! Way off to the west. There is a map: a volcano, a castle, and something in the north that somebody has drawn with wings. To go home I only have to walk back through the ring.' },
+  tonorth: { title: 'Wolf Island', me: 'I walked through the ring and came out in a garden shed, on an island far to the north. There is a map on the wall, with a shipwreck, a waterfall and a separate island for wolves. The ring in the shed goes home again.' },
+  dragon: { me: 'There is a dragon. A REAL one. She keeps counting her eggs and sighing. One is missing. If I were a king with a castle and no manners, I know where I would have put it.' },
+  egg: { me: 'The egg was in the castle, next to the throne. The dragon has it back, and now she lets me climb up between her wings.' },
+  flight: { me: 'I rode a dragon. Right round the island, over the volcano and past the castle. I am never going to be able to explain this to anybody.' },
+  camp: { title: 'Note at the camp', note: 'Day 9. Marshmallows gone. Dragon very polite, but sad. The king up at the castle took one of her eggs for his breakfast, then found that it would not crack.', me: 'So THAT is where it went.' },
+  nogo: { title: 'Sign on the fence', note: 'NO GO ZONE\nBy order of the gnomes', me: 'They are only garden gnomes. They cannot move. ...That one was facing the other way.' },
+  hut: { title: 'Note in the hut', note: 'Gone home by ring. Planes would not start. The little boat at the jetty is yours, if you bail it out. Say hello to the serpent. He is shy.', me: 'What serpent?' },
+  serpent: { me: 'There is a sea serpent off the south coast. He is as long as a bus and he has the kindest face. We waved.' },
+  islet: { me: 'One tiny island. One palm tree. One scarecrow, fishing. I have so many questions.' },
+  westpeak: { me: 'The top of Dragon Island! I can see everything. The castle looks like a toy.' },
+  wolf: { me: 'The wolves on the north island are as big as horses, and they let me ride. We went so fast that my ears bent. They can swim, too.' },
+  ship: { me: 'A cargo ship, stuck on the beach, with a hole in her side as big as a cow. If I had some good timber I could mend that. The wood is on the other side of the island.' },
+  shipmended: { me: 'I mended a SHIP. With a hammer. The engine woke up and the horn works, and every wolf on the island sang along.' },
+  shiplog: { title: "Captain's log", note: 'Tuesday. Cargo: 900 garden gnomes and one ruby. Wednesday. Storm. Gnomes gone. Thursday. Ruby gone too, over the side, down by that hollow mountain. Friday. Hit a beach. Going fishing.', me: 'So that is where they all came from.' },
+  fishing: { me: 'I have now caught three boots, a fish that did not want to be caught, and somebody else\'s hook. I love fishing.' },
+  bunker: { me: 'Down the steps is a bunker UNDER the sea, with a window right along one side. The fish come and look at me. I think I am their television.' },
+  chart: { title: 'Chart in the bunker', note: 'RING NETWORK\nM: inside the Mountain\nD: Dragon Island, in the cave\nW: Wolf Island, first shed\nPower: one large ruby. DO NOT LOSE THE RUBY.', me: 'They lost the ruby.' },
   ready: { me: 'All five parts are on. She looks like a plane again! Time to go home. Get fast on the water, then lift the nose.' },
 };
 export const NUDGES = [ // the first one that applies: [needed now, Luke's thought]
@@ -93,3 +116,5 @@ export const HELP = [
   ['Plane', 'W and S speed, A and D turn, mouse lifts the nose', 'Left thumb: speed and turning. Right thumb lifts the nose'], ['Machine gun', 'Mouse aims, hold left button to fire', 'Right thumb aims, hold Fire'],
   ['Little submarine', 'W and S go, A and D steer, the mouse looks round. F pushes the lever down to dive, R pulls it up to rise. 1, 2 and 3 turn the dials. Stop beside any jetty to get out', 'Left thumb goes and steers. Slide the lever: up, stay or down. Tap a dial to turn it. Stop beside any jetty to get out', 'sub'], ['Motorbike', 'W go, S reverse, A and D steer, Shift for full speed', 'Left thumb goes and steers. Push it further out for full speed', 'bikeready'], ['Jeep with the gun on', 'W, A, S and D drive, the mouse aims, hold left button to fire', 'Left thumb drives, right thumb aims, hold Fire', 'gunjeep'],
 ]; // the last ones show up once their page is in the Journal
+export const CATCHES = ['A boot! Size eleven.', 'Another boot. It does not match.', 'A FISH! A real one! It gives me a look, so I put it back.', 'A tin of fish. That feels like cheating.', 'Somebody else\'s hook. Somewhere, a fisherman is very excited.', 'A third boot. Who has THREE feet?', 'Something huge! It is... the island. I have hooked the island.'];
+export const GNOMES = ['His hand is cold, and made of concrete. He has a very firm grip.', 'He says nothing. But he winked. I am nearly sure that he winked.', 'I counted them. Twenty-six. I counted them again. Twenty-seven.', 'Do not turn round. They are all looking at me. Hello, gnomes.'];

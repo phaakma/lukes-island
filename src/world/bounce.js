@@ -109,6 +109,10 @@ function party(w) {
   l.push(egg(S.disco[0], S.disco[1] + 0.15, S.disco[2], 0.36, 0.36)); const N2 = S.net; l.push(block(N2.x, (N2.low + N2.top) / 2, N2.z, N2.w, N2.top - N2.low, 0.04, axes(N2.rot))); return l;
 }
 
+function plants(sp, l) { // trees and rocks
+  for (const [x, y, z, s] of sp.trees) { const t = s * grown(x, z), f = y - 0.1 * s; l.push(block(x, f + 0.9 * t, z, 0.54 * s, 2.4 * t, 0.54 * s, undefined, 1), cone(x, z, 2.45 * s, f + 1.3 * t, f + 9.9 * t)); }
+  for (const [x, y, z, s] of sp.rocks) l.push(egg(x, y - 0.2 * s, z, 1.08 * s, 0.8 * 0.7 * s * grown(x, z)));
+}
 function build(sp) {
   const l = [], known = new Set(sp.boxes), out = !!sp.bridge;
   for (const b of out ? sp.boxes : sp.boxes.concat(sp.solids.filter(k => !known.has(k) && !k.duck))) {
@@ -126,14 +130,13 @@ function build(sp) {
       l.push(egg(gx - 0.1, gy + 0.4, gz - 0.1, 0.4, 0.45), cone(mx + (SUMMIT[0] - 530) / 260, mz + (SUMMIT[1] - 635) / 260, 0.45, my, my + 0.9));
       for (const [a, b, w, d] of [[x0 - 0.5, (z0 + z1) / 2, 1, z1 - z0 + 2], [x1 + 0.5, (z0 + z1) / 2, 1, z1 - z0 + 2], [(x0 + x1) / 2, z0 - 0.5, x1 - x0, 1], [(x0 + x1) / 2, z1 + 0.5, x1 - x0, 1]]) l.push(block(a, -2.05, b, w, 4.1, d)); // the sides of the water
     }
-    return l;
+    if (sp.outdoor) plants(sp, l); return l;
   }
   const k = sp.bridge.deck; l.push(Object.assign(block(k.cx, k.top - 0.2, k.cz, k.w, 0.4, k.d, axes(k.rot)), { shut: () => !sp.bridge.fixed }));
   sp.roofs.forEach(r => l.push(...roofShapes(r))); l.push(...party(sp));
   for (const v of sp.wrecks) { const q = wreckPose(sp, v); l.push(...placed(planeParts(n => !v.has.includes(n)), q.x, q.y, q.z, axes(q.yaw, q.pitch, q.roll))); }
   for (const [x, y, z, s] of sp.bushes) l.push(egg(x, y + 0.45 * s, z, 1.1 * s, 0.75 * s));
-  for (const [x, y, z, s] of sp.trees) { const t = s * grown(x, z), f = y - 0.1 * s; l.push(block(x, f + 0.9 * t, z, 0.54 * s, 2.4 * t, 0.54 * s, undefined, 1), cone(x, z, 2.45 * s, f + 1.3 * t, f + 9.9 * t)); }
-  for (const [x, y, z, s] of sp.rocks) l.push(egg(x, y - 0.2 * s, z, 1.08 * s, 0.8 * 0.7 * s * grown(x, z)));
+  plants(sp, l);
   for (const [x, y, turn] of [[703, 226, 0.5], [699.5, 199, 2.1]]) { const [a, b] = homeAt(x, y), wx = X(a), wz = Z(b); l.push(block(wx, sp.ground(wx, wz) + 0.22, wz, 3.6, 0.4, 0.4, axes(turn), 0)); } // driftwood
   for (const q of sp.spots.guns) l.push(block(q.x - 0.5, q.y, q.z, 1.7, 0.2, 0.2));
   return l;

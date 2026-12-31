@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { clamp, noise, rng, smooth } from '../world/maths.js';
 import { along, BATH, CAVERN, DOCK, DUCKS, EELS, JELLIES, MOUTH, NORTH, OCTOPUS, RING, roof, SEA, seabed, SHIP, TRENCH, TURTLES, VOLCANO, WAY, where } from '../world/deep.js';
 import { whaleAt } from '../game/deep.js';
-import { GOODS, toSub } from '../world/deep.js';
+import { LOOT, toSub } from '../world/deep.js';
 import { at, ball, box, drum, loft, merge, paint, ring, tube } from './geometry.js';
 import { armShape, clock, coralShape, cruising, curling, eelShape, eeling, fanShape, flapping, gliding, jellyShape, kelpShape, makeFish, many, moving, octopus, one, pulsing, pupils, rayShape, setCurl, sharkShape, SQUID, squidShape, stoneShape, strew, sunlit, swaying, tuftShape, turtleShape } from './creatures.js';
 import { glints, jettyFeet, makeNorth, openSea } from './deepsea.js';
@@ -83,7 +83,7 @@ export function makeDeep(particles, w) {
   const fire = new THREE.PointLight(0xff6a1e, 0, 95, 0.9); fire.position.set(NORTH + VOLCANO.x, VOLCANO.top + 7, VOLCANO.z); scene.add(fire); const mouth = w.sites.seaMouth, door = toSub(mouth.x, mouth.z, mouth.yaw), { height, trees, open } = land(scene, door), plants = garden(scene, height); ship(scene); const top = surfaceOf(0, 1600), specks = specksIn(650, 28), shafts = shaftsIn(26, 70, 24, 0); scene.add(top, specks, shafts);
   const sky = new THREE.Mesh(new THREE.SphereGeometry(900, 24, 12), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, vertexShader: 'varying vec3 p;void main(){p=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec3 p;void main(){vec3 c=mix(vec3(.52,.77,.86),vec3(.12,.42,.72),smoothstep(0.,.6,p.y));c+=vec3(1.,.9,.7)*pow(max(0.,dot(normalize(p),normalize(vec3(.4,.7,-.6)))),300.);gl_FragColor=vec4(c,1.);\n#include <colorspace_fragment>\n}' })); sky.renderOrder = -2; scene.add(sky);
   const window1 = nose(scene), claw = new THREE.Mesh(merge(clawParts()), solid({ emissive: 0x333333 })); claw.position.set(0, -1.12, -0.95); claw.visible = false; window1.add(claw); window1.claw = claw;
-  const glint = glints(scene, GOODS); let north = null; jettyFeet(scene, mouth);
+  const glint = glints(scene, LOOT); let north = null; jettyFeet(scene, mouth);
 
   // ---- fish, all the way along ----
   const roam = [['slim', 40, 0.8, [0xf2c02b, 0xffd84a]], ['slim', 44, 0.7, [0x6fd0f0, 0x3f9fe0, 0xc8f0ff]], ['round', 14, 1.2, [0xf27a2a, 0xf0609a]], ['slim', 40, 0.9, [0xe8f4f4, 0xb8d8e0]]].map(([kind, n, size, tones], i) => ({ kind, n, size, tones, at: [0, 0, 1e4], across: 11 + i, along: 8, speed: i % 2 ? 2 : -1.6, spread: 3.2 })); // these keep up with the submarine, wherever it goes

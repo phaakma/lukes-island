@@ -46,6 +46,7 @@ function palm([x, y, z, s, turn]) {
 export function addDressing(root, w) {
   const S = w.spots, mat = solid(), add = (list, m = mat) => { const q = new THREE.Mesh(merge(list), m); q.castShadow = q.receiveShadow = true; root.add(q); return q; };
   const groups = {}; for (const r of w.roofs) (groups[Math.round(r.cx / 160) + ',' + Math.round(r.cz / 160)] ||= []).push(roof(r)); Object.values(groups).forEach(l => add(l));
+  if (w.isle) { const q = signs(w.signs); if (q) root.add(q); return { update() {} }; } // the far islands have no wrecks, bridge or party
   add(w.bushes.flatMap(bush), solid({ flatShading: false }));
 
   // ---- the four Wrecks, each without the parts that somebody took ----

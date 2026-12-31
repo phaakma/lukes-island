@@ -80,3 +80,4 @@ export const SIGHTS = [
 // Things on the sea bed that somebody dropped, all round the island. The grapple arm can lift them.
 const lost = (x, y) => [y - 961, 0, 313 - x], GOOD = { gold1: [SHIP[0] + 9, 0, SHIP[2] + 7], gold2: [NORTH - 30, 0, -140], gold3: lost(720, 440), pickaxe: [NORTH + 30, 0, -128], divesuit: lost(470, 1210), bell: lost(180, 800) };
 export const GOODS = Object.keys(GOOD), GOOD_AT = Object.fromEntries(GOODS.map(id => { const [x, , z] = GOOD[id]; return [id, [x, seabed(x, z) + 0.1, z]]; }));
+export const RUBY = [NORTH + 7, seabed(NORTH + 7, -192) + 0.1, -192], LOOT = [...GOODS, 'ruby']; // the ruby lies behind the volcano. It is not salvage: it is the key to something

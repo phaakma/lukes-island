@@ -138,7 +138,7 @@ function homeHeight(x, y) {
 }
 
 export const CELL = 4;
-function makeGrid(fn, x0, y0, nx, ny, ox = 0, oy = 0) {
+export function makeGrid(fn, x0, y0, nx, ny, ox = 0, oy = 0) {
   const h = new Float32Array((nx + 1) * (ny + 1)), coast = new Float32Array(h.length);
   for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) {
     const k = j * (nx + 1) + i;

@@ -5,7 +5,8 @@ import { kit } from './dressing.js';
 import { baseCeil, baseOpen, baseShut, dressBase, LAMPS } from './base.js';
 import { dressBelow, BELOW } from './below.js';
 import { makeTube } from './tube.js';
-import { U, V } from './world.js';
+import { makeFar } from './isles.js';
+import { U, V } from './tools.js';
 
 const WOOD = 0x9c7b52, DARKWOOD = 0x6e5138, STEEL = 0x6c7274, DARK = 0x35383a, KHAKI = 0xb3a274, OLIVE = 0x5f6b45, SACK = 0xb79d6e, CREAM = 0xf0e6cc;
 
@@ -116,9 +117,10 @@ function makeSeaCave() {
   const caves = [[0, 8, 20], [-15, -4, 16], [14, -6, 17], [0, 29, 9], [0, 40, 7.5]], grotto = [-8, -53, 7];
   const hall = (x, z) => (z > -26 ? blob(caves, x, z) : 9), lagoon = (x, z) => Math.min(Math.hypot(x, z - 12) - 13, z > 12 ? Math.abs(x) - 5.5 : 99);
   const climb = (x, z) => { let best = 1e9, h = 0; for (const path of CLIMB) for (let i = 1; i < path.length; i++) { const [d, t] = segDist(x, z, path[i - 1], path[i]); const e = d + (path === CLIMB[0] && z < -35.5 || path === CLIMB[1] && (z > -35.5 || (z < -62.5 && x < 0)) || path === CLIMB[2] && z > -62.5 ? 50 : 0); if (e < best) { best = e; h = path[i - 1][2] + (path[i][2] - path[i - 1][2]) * t; } } return [best > 40 ? best - 50 : best, h]; };
-  const floor = (x, z) => { if (z > -17.5) { const g = lagoon(x, z); return g < 0 ? Math.max(-5, g * 0.7) : 1.2 * smooth(0, 6, g); } return climb(x, z)[1]; };
+  const niche = (x, z) => x > 0 && x < 3 && z > -44 && z < -41;
+  const floor = (x, z) => { if (niche(x, z)) return SLAB.y; if (z > -17.5) { const g = lagoon(x, z); return g < 0 ? Math.max(-5, g * 0.7) : 1.2 * smooth(0, 6, g); } return climb(x, z)[1]; };
   const s = makeSpace({ id: 'sea', x0: -56, x1: 48, z0: -88, z1: 44, ambient: 0.13, colour: 'rock', raft: true,
-    open: (x, z) => hall(x, z) < 0 && !baseShut(x, z) || baseOpen(x, z) || (z < -15 && climb(x, z)[0] < 1.75) || Math.hypot(x - grotto[0], z - grotto[1]) < grotto[2],
+    open: (x, z) => hall(x, z) < 0 && !baseShut(x, z) || baseOpen(x, z) || (z < -15 && climb(x, z)[0] < 1.75) || niche(x, z) || Math.hypot(x - grotto[0], z - grotto[1]) < grotto[2],
     floor, ceil: (x, z) => { const f = hall(x, z), b = baseCeil(x, z); if (b && f >= 0) return b; if (b && x > 0) return Math.max(b, 3.4 + 19 * smooth(0, 15, -f)); if (f < 0 && z > -24) return Math.max(3.4 + 19 * smooth(0, 15, -f) * (z > 24 ? 0.4 : 1), floor(x, z) + 3); const g = grotto[2] - Math.hypot(x - grotto[0], z - grotto[1]); return floor(x, z) + 3 + (g > 0 ? 5 * smooth(0, 5, g) : 0); },
     level: (x, z) => (z > -17.5 && lagoon(x, z) < 1 ? 0 : -99),
     lamps: [[0, 4, 41, 0xfff0d4, 34, 3.4], [0, 14, 6, 0x4fc3d8, 34, 1.1], [-16, 9, -6, 0x55d6c2, 22, 0.8], [15, 9, -8, 0x55d6c2, 22, 0.8], [7, 2.4, -4.5, 0xffa85a, 10, 1.1], [14, 6, -29, 0xffa85a, 9, 0.6], [14, 12, -42, 0xffa85a, 9, 0.6], [-8, 21, -53, 0x6fe0d0, 14, 1.3], [-8, 21, -60, 0xffa85a, 7, 0.5], [-5, 26, -67, 0xffa85a, 8, 0.5], [6, 30, -79, 0xffa85a, 9, 0.7], ...LAMPS] });
@@ -137,6 +139,7 @@ function makeSeaCave() {
   S.crack = [6, 29.6, -84.4]; S.gems = [[-27.2, 0.1, -7.2], [24.8, 0.1, -15.2], [-13.4, 0.1, -55], [7.3, 0.1, -76.5]].map(([x, u, z]) => [x, floor(x, z) + u, z]);
   S.start = [0, 0, 33]; S.mouth = 40; S.dock = { x: 1.9, z: 3, yaw: 0 }; s.lagoon = lagoon; s.worms = [caves, grotto];
   dressBase(s, k);
+  s.slab = s.box(SLAB.x, SLAB.y + 1.5, SLAB.z, SLAB.wide + 0.4, 5, 0.5, 0, 0, { hidden: true }); S.slab = [SLAB.x, SLAB.y + 1.25, SLAB.z - 0.4]; s.put(SLAB.x, 0, -41.15, 3, 3, 0.1, 0x0b0d10, { solid: false });
   // points of rock that hang from the roof: [x, bottom, z, length]
   const R = rng(19); s.spikes = []; for (let n = 0; n < 700 && s.spikes.length < 70; n++) { const x = -34 + R() * 68, z = -26 + R() * 50; if (baseCeil(x, z) || !s.isOpen(x, z) || !s.isOpen(x + 1.5, z) || !s.isOpen(x - 1.5, z)) continue; const h = s.ceil(x, z), k = 0.8 + R() * 2.4; if (h >= 7) s.spikes.push([x, h + 0.5 - k, z, k]); }
   return s;
@@ -149,4 +152,27 @@ function makeBelow() {
     open: (x, z) => !!find(x, z), floor: (x, z) => (wet(x, z) ? -4 : 0), ceil: (x, z) => find(x, z)?.[4] ?? 2.8, level: (x, z) => (wet(x, z) ? W[4] : -99) });
   dressBelow(s, kit(s.put)); return s;
 }
-export const makeRooms = () => ({ mine: makeMine(), sea: makeSeaCave(), below: makeBelow(), tube: makeTube(makeSpace) });
+
+// ---- behind the slab in the side of the climb: a round room with a ring in it ----
+export const SLAB = { x: 1.5, z: -42.3, y: 13, wide: 3, high: 2.7, seconds: 3.4, in: -41.9 }; // the slab in the south wall of the tunnel, and how far through it the vault begins
+function makeVault() {
+  const s = makeSpace({ id: 'vault', x0: -9, x1: 9, z0: -9, z1: 13, ambient: 0.16, colour: 'rock', open: (x, z) => Math.hypot(x, z) < 6.8 + noise(x / 3, z / 3) * 0.5 || (Math.abs(x) < 1.5 && z > 5 && z < 12),
+    floor: () => 0, ceil: (x, z) => (z > 6.4 ? 2.9 : 3 + 4 * smooth(6.8, 1, Math.hypot(x, z))), lamps: [[0, 2.2, -2.6, 0x7fd8ff, 11, 1.7], [0, 5, 1, 0xffd9a0, 10, 0.7], [0, 2, 10, 0xffa85a, 6, 0.6]] });
+  ringAt(s, 0, 0, -3, 0); for (let i = 0; i < 7; i++) { const a = 0.75 + i * 0.94; if (i === 0 || Math.abs(a - 4.71) < 0.7) continue; const x = Math.cos(a) * 5.4, z = Math.sin(a) * 5.4; if (z > 4.2) continue; s.put(x, 0, z, 0.7, 2.6, 0.6, 0x84705f, { rock: true, turn: -a }); }
+  s.sign('THREE ISLANDS\nONE DOOR', -1.42, 1.7, 8.2, Math.PI / 2, 1.5, 0.5, 'carved'); s.spots.exit = [0, 1.2, 11.7]; return s;
+}
+// A ring to walk through, and a board of buttons beside it. The same on every island; see isles.js for theirs.
+function ringAt(s, x, y, z, yaw) { const c = Math.cos(yaw), n = Math.sin(yaw), at = [x + c * 2.75 + n * 0.7, y, z - n * 2.75 + c * 0.7]; s.spots.portal = { x, y, z, yaw, panel: at }; for (const e of [-1.95, 1.95]) s.box(x + c * e, y + 1.8, z - n * e, 0.7, 3.6, 0.6, yaw, 0, { hidden: true }); s.box(at[0], y + 0.8, at[2], 0.7, 1.6, 0.3, yaw, 0, { hidden: true }); }
+
+// ---- the bunker under the water, on the north island ----
+export const GLASS = { x0: -7, x1: 7, y0: 0.7, y1: 2.9, z: -14.2 }; // the long window on to the sea
+function makeBunker() {
+  const R = [[-1.5, 1.5, -2, 12, 2.8], [-8, 8, -14, -2, 3.7], [-8, -1.5, 2, 8, 2.9], [1.5, 8, 2, 8, 2.9]], find = (x, z) => R.find(r => x >= r[0] && x < r[1] && z >= r[2] && z < r[3]);
+  const s = makeSpace({ id: 'bunker', x0: -10, x1: 10, z0: -16, z1: 14, cell: 0.5, rough: false, slopes: false, ambient: 0.22, colour: 'concrete', open: (x, z) => !!find(x, z) && !(Math.abs(Math.abs(x) - 1.75) < 0.25 && z >= 2 && z < 8 && (z < 4 || z > 6)), floor: () => 0, ceil: (x, z) => find(x, z)?.[4] ?? 2.8,
+    lamps: [[0, 2.4, 9, 0xffd9a0, 8, 1], [-4.5, 2.4, 5, 0xffd9a0, 8, 1], [4.5, 2.4, 5, 0xffd9a0, 8, 1], [-4, 2.4, -12.5, 0x58c8e8, 11, 1.4], [4, 2.4, -12.5, 0x58c8e8, 11, 1.4], [0, 3.2, -5, 0xffd9a0, 9, 0.9]] }), { spots: S } = s, k = kit(s.put), P = { solid: false };
+  for (let i = 0; i < 6; i++) s.put(0, 0, 9.4 + i * 0.44, 2.6, (i + 1) * 0.4, 0.46, 0x8f8c80, i < 1 ? P : {}); S.exit = [0, 1, 8.9]; // the steps up
+  k.table(0, -6, 4, 1.6); s.put(0, 0.8, -6, 1.6, 0.03, 1.1, CREAM, P); S.chart = [0, 0.9, -6]; for (const x of [-5.4, 5.4]) { s.put(x, 0, -12.4, 1.6, 0.42, 0.6, 0xb3261e); s.put(x, 0.42, -12.1, 1.6, 0.6, 0.14, 0xb3261e, P); } S.window = [0, 1.6, -13.6];
+  k.bunk(-6.8, 3.4); k.bunk(-6.8, 6.4); k.locker(-3, 7.5, Math.PI); k.locker(-3.8, 7.5, Math.PI, OLIVE); S.locker = [-3, 1.1, 7.2]; k.table(5, 7.2, 3, 0.9); k.shelf(5, 2.4, 3); for (let i = 0; i < 4; i++) s.put(4 + i * 0.55, 0.8, 7.2, 0.4, 0.3, 0.4, [0xc2913a, 0xb3261e, OLIVE, STEEL][i], { solid: false, shape: 'y' }); S.tins = [4.8, 1, 7.1]; s.put(-7.4, 0, -6, 0.9, 1.1, 2, DARK); s.put(-7.2, 1.1, -6, 0.5, 0.5, 1.4, STEEL, P); S.radio = [-7, 1.4, -6]; s.put(0, 0, -10, 0.3, 3.6, 0.3, STEEL, { shape: 'y' }); s.put(0, 1.3, -9.8, 0.7, 0.3, 0.3, DARK, P); S.scope = [0, 1.5, -9.7];
+  s.sign('UNDERWATER LOUNGE\nNo tapping on the glass', 0, 3.25, -2.12, Math.PI, 3.4, 0.6); s.sign('BUNKER W', 0, 2.35, 7.9, 0, 1.6, 0.4); return s;
+}
+export const makeRooms = () => ({ mine: makeMine(), sea: makeSeaCave(), below: makeBelow(), tube: makeTube(makeSpace), vault: makeVault(), bunker: makeBunker(), ...makeFar() });

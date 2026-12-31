@@ -7,10 +7,11 @@ import { U, V, X, Z } from '../world/world.js';
 import { planePose } from '../world/bounce.js';
 import { blockGeometry, merge, paint, shade, skin, tube } from './geometry.js';
 import { GOLDEN } from './golden.js';
+import { zones } from './land.js';
 
 // ---- shapes ----
-function firs() { // the kind Luke drew: a near version, and a 12-triangle one for the distance
-  const { dark, light, trunk } = GOLDEN.tree;
+function firs(look) { // the kind Luke drew: a near version, and a 12-triangle one for the distance
+  const { dark, light, trunk } = look.tree;
   const stem = (r, h, sides) => paint(new THREE.CylinderGeometry(r * 0.7, r, h, sides, 1, true).translate(0, h / 2 - 0.3, 0).toNonIndexed(), trunk);
   const profile = [[0.3, 2], [2.1, 1.35], [2.25, 1.7], [1.35, 3.3], [1.8, 3.5], [1.0, 5.1], [1.38, 5.3], [0.6, 7], [0.9, 7.15], [0.02, 9.7]];
   const rings = profile.map(([r, y], i) => Array.from({ length: 9 }, (_, k) => { const a = -k / 9 * Math.PI * 2, q = r * (1 + 0.09 * Math.cos(a * 3 + i)); return [Math.cos(a) * q, y, Math.sin(a) * q]; }));
@@ -29,7 +30,7 @@ function stone(colour) { // squashed, dented and smoothed. The source shape repe
   for (let i = 0; i < p.count; i++) { const v = sum.get(key(i)).clone().normalize(); n.setXYZ(i, v.x, v.y, v.z); }
   return paint(g, colour);
 }
-function tuft() { // nine blades of grass, each with two sides, both lit from above
+function tuft(look) { // nine blades of grass, each with two sides, both lit from above
   const R = rng(5), pos = [], nor = [];
   for (let i = 0; i < 9; i++) {
     const a = i / 9 * 6.28 + R(), r = 0.08 + R() * 0.16, h = 0.4 + R() * 0.35, b = 0.045, lean = 0.12 + R() * 0.2, c = Math.cos(a), s = Math.sin(a);
@@ -37,7 +38,7 @@ function tuft() { // nine blades of grass, each with two sides, both lit from ab
     pos.push(...p, ...q, ...tip, ...q, ...p, ...tip); for (let k = 0; k < 6; k++) nor.push(0, 1, 0);
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
-  return shade(g, GOLDEN.land.meadow, GOLDEN.straw, 0, 0.6);
+  return shade(g, look.land.meadow, look.straw, 0, 0.6);
 }
 const plain = extra => new THREE.MeshLambertMaterial({ vertexColors: true, ...extra });
 function swaying(clock, power) { // tops move a little in the wind
@@ -53,20 +54,24 @@ function swaying(clock, power) { // tops move a little in the wind
 
 // ---- where things go: lists of [X, height, Z, size, turn], as from w.scatter ----
 function groundCover(w) { // grass on soft ground and pebbles on beaches, wherever nothing else is
-  const tufts = [], pebbles = [], R = rng(42), slope = [0, 0], tracks = Object.values(PATHS);
+  const tufts = [], pebbles = [], R = rng(42), slope = [0, 0], far = w.isle, tracks = far ? w.tracks : Object.values(PATHS), runway = far ? w.runway : RUNWAY, zone = zones(w);
   const built = w.boxes.filter(b => !b.rock);
   const covered = (x, z) => built.some(b => {
     const dx = x - b.cx, dz = z - b.cz, r = Math.max(b.w, b.d) / 2 + 0.6; if (Math.abs(dx) > r * 1.5 || Math.abs(dz) > r * 1.5) return false;
     const c = Math.cos(b.rot), n = Math.sin(b.rot); return Math.abs(dx * c - dz * n) < b.w / 2 + 0.4 && Math.abs(dx * n + dz * c) < b.d / 2 + 0.4;
   });
+  // Grass does not grow on ash, scorched ground, bare rock or under the pines, or hardly.
+  const bald = (x, y, h, size) => { if (!zone) return false; const [a, b, c, d] = zone(x, y); return far.id === 'west' ? a > 0.3 || c > 0.4 || (b > 0.4 && size < 0.8) || (d > 0.5 && size < 0.92) || pathDist(x, y, [far.castle, far.castle]) < 27 : a > 0.4 && size < 0.75 || b > 0.6 && size < 0.6; };
   for (const [g, home] of [[w.main, false], [w.home, true]]) {
+    if (!g) continue;
     const wide = g.nx * CELL, deep = g.ny * CELL;
     for (let i = Math.round(wide * deep * (home ? 0.14 : 0.1)); i > 0; i--) {
       const x = g.x0 + R() * wide, y = g.y0 + R() * deep, a = R(), size = R(), turn = R() * 6.28, h = g.at(x, y, g.h, slope), wx = X(x), wz = Z(y);
       if (h === null || h < -0.4 || h > 66) continue;
       if (h < 1.9) { if (a < 0.5 && Math.hypot(...slope) < 0.6) pebbles.push([wx, h, wz, 0.05 + size ** 3 * 0.22, turn]); continue; }
       if (h < 2.1 || a > 0.72 || Math.hypot(...slope) > 0.65 || noise(x / 30, y / 30) < -0.35) continue;
-      if (!home && (tracks.some(p => pathDist(x, y, p) < 3.4) || pathDist(x, y, RUNWAY) < 12 || (x > 639 && x < 741 && y > 714 && y < 791))) continue;
+      if (!home && (tracks.some(p => pathDist(x, y, p) < 3.4) || (runway && pathDist(x, y, runway) < 12) || !far && (x > 639 && x < 741 && y > 714 && y < 791))) continue;
+      if (bald(x, y, h, size)) continue;
       if (w.waters.some(p => Math.hypot(wx - p.x, wz - p.z) < p.r + 1) || w.stream.some(s => Math.hypot(wx - s[0], wz - s[2]) < s[3] + 1.5) || covered(wx, wz)) continue;
       tufts.push([wx, h, wz, 0.7 + size * 0.8, turn]);
     }
@@ -74,11 +79,11 @@ function groundCover(w) { // grass on soft ground and pebbles on beaches, wherev
   return { tufts, pebbles };
 }
 
-export function addScenery(root, w, trees, rocks) {
+export function addScenery(root, w, trees, rocks, look = GOLDEN) {
   const clock = { value: 0 }, swaps = [], solid = plain();
   const M = new THREE.Matrix4(), E = new THREE.Euler(), Q = new THREE.Quaternion(), P = new THREE.Vector3(), S = new THREE.Vector3(), tint = new THREE.Color();
   // Copies in square groups. Beyond `swap` metres a group changes to the simple `far` shape, or disappears if there is none.
-  const put = (list, near, far, mat, { size, swap, tall = 1, sink = 0, tilt = 0, shadow = true, vary = 0.14 }) => {
+  const put = (list, near, far, mat, { size, swap, tall = 1, sink = 0, tilt = 0, shadow = true, vary = 0.14, tone = null }) => {
     const groups = {}; for (const t of list) (groups[Math.floor(t[0] / size) + ',' + Math.floor(t[2] / size)] ||= []).push(t);
     for (const l of Object.values(groups)) {
       const make = (g, casts) => {
@@ -86,7 +91,7 @@ export function addScenery(root, w, trees, rocks) {
         l.forEach(([x, y, z, s, turn], i) => {
           const r = Math.abs(Math.sin(x * 3.7 + z * 9.1)); // the same for both shapes, so nothing changes size at the swap
           m.setMatrixAt(i, M.compose(P.set(x, y - sink * s, z), Q.setFromEuler(E.set(Math.sin(turn * 5) * tilt, turn, Math.cos(turn * 7) * tilt)), S.set(s, s * tall * (0.9 + r * 0.25), s)));
-          m.setColorAt(i, tint.setRGB(1 - vary * r, 1 - vary * 0.4 * r, 1 - vary * (1 - r)));
+          tint.setRGB(1 - vary * r, 1 - vary * 0.4 * r, 1 - vary * (1 - r)); if (tone) tone(tint, x, z); m.setColorAt(i, tint);
         });
         m.castShadow = casts; m.receiveShadow = shadow; m.matrixAutoUpdate = false; m.computeBoundingSphere(); root.add(m);
         return m;
@@ -95,11 +100,13 @@ export function addScenery(root, w, trees, rocks) {
       swaps.push({ a, b, centre: a.boundingSphere.center, reach: a.boundingSphere.radius + swap });
     }
   };
-  const fir = firs(), cover = groundCover(w);
-  put(trees, fir.near, fir.far, swaying(clock, '.0022'), { size: 85, swap: 36, tilt: 0.03, sink: 0.1 });
-  put(rocks, stone(GOLDEN.stone), paint(new THREE.IcosahedronGeometry(1.05, 0), GOLDEN.stone), solid, { size: 340, swap: 45, tall: 0.7, vary: 0.08, sink: 0.2 });
+  const fir = firs(look), cover = groundCover(w), zone = zones(w), sooty = w.isle?.id === 'west' ? (c, x, z) => { const [a, b, , d] = zone(U(x), V(z)); c.multiplyScalar(1 - a * 0.6 - b * 0.18 + d * 0.1); } : null; // dark stones on the volcano
+  const wood = swaying(clock, '.0022'), firing = { size: 85, swap: 36, tilt: 0.03, sink: 0.1 };
+  if (w.isle) { const cell = t => Math.floor(t[0] / 84) + ',' + Math.floor(t[2] / 84), n = {}; for (const t of trees) n[cell(t)] = (n[cell(t)] || 0) + 1; put(trees.filter(t => n[cell(t)] <= 90), fir.near, fir.far, wood, firing); put(trees.filter(t => n[cell(t)] > 90), fir.near, fir.far, wood, { ...firing, size: 42, swap: 22 }); } // the thick forests in smaller squares, or far too much is drawn in full
+  else put(trees, fir.near, fir.far, wood, firing);
+  put(rocks, stone(look.stone), paint(new THREE.IcosahedronGeometry(1.05, 0), look.stone), solid, { size: 340, swap: 45, tall: 0.7, vary: 0.08, sink: 0.2, tone: sooty });
   put(cover.pebbles, stone(GOLDEN.land.peak), null, solid, { size: 40, swap: 20, tall: 0.6, vary: 0.3, shadow: false });
-  put(cover.tufts, tuft(), null, swaying(clock, '.25'), { size: 30, swap: 30, shadow: false });
+  put(cover.tufts, tuft(look), null, swaying(clock, '.25'), { size: 30, swap: 30, shadow: false });
 
   // Everything built from blocks, in squares so off-screen parts are skipped.
   const parts = {}, hard = plain({ flatShading: true }); for (const b of w.boxes) (parts[Math.floor(b.cx / 130) + ',' + Math.floor(b.cz / 130)] ||= []).push(blockGeometry(b));
@@ -108,8 +115,8 @@ export function addScenery(root, w, trees, rocks) {
   // ---- driftwood on the beach ----
   const add = g => { const m = new THREE.Mesh(g, solid); m.castShadow = m.receiveShadow = true; root.add(m); return m; };
   const WOOD = 0xb59a78;
-  const log = merge([tube([-1.9, 0.18, 0], [1.7, 0.26, 0.25], 0.2, WOOD, 7), tube([0.5, 0.25, 0.1], [1.1, 0.75, -0.35], 0.07, WOOD, 5), tube([-0.9, 0.2, 0], [-1.3, 0.3, 0.7], 0.08, WOOD, 5)]);
-  for (const [x, y, turn] of [[703, 226, 0.5], [699.5, 199, 2.1]]) { const [a, b] = homeAt(x, y); rest(w, add(log), X(a), Z(b), turn); }
+  if (!w.isle) { const log = merge([tube([-1.9, 0.18, 0], [1.7, 0.26, 0.25], 0.2, WOOD, 7), tube([0.5, 0.25, 0.1], [1.1, 0.75, -0.35], 0.07, WOOD, 5), tube([-0.9, 0.2, 0], [-1.3, 0.3, 0.7], 0.08, WOOD, 5)]);
+  for (const [x, y, turn] of [[703, 226, 0.5], [699.5, 199, 2.1]]) { const [a, b] = homeAt(x, y); rest(w, add(log), X(a), Z(b), turn); } }
   return { update(camera, time) {
     clock.value = time;
     for (const { a, b, centre, reach } of swaps) { const close = centre.distanceTo(camera.position) < reach; a.visible = close; if (b) b.visible = !close; }

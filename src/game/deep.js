@@ -1,6 +1,6 @@
 // Spoilers! Driving the little submarine, its dials, and who comes to look at it. No three.js.
 import { clamp } from '../world/maths.js';
-import { along, DOCK, FAR, GOODS, NORTH, RING, roof, seabed, SIGHTS, toSub, TRENCH, WHALE, where } from '../world/deep.js';
+import { along, DOCK, FAR, LOOT, NORTH, RING, roof, seabed, SIGHTS, toSub, TRENCH, WHALE, where } from '../world/deep.js';
 import { catchable, grab, moor, pose, under, unload } from './subs.js';
 
 export const DIALS = [
@@ -79,7 +79,7 @@ function gates(g, u, q) {
 function sonar(g, u, dt) { // a ping, and which way the nearest new thing is
   const reach = [0, 90, 700][u.dials.sonar]; if (!reach) return ''; u.ping -= dt; if (u.ping < 0) { u.ping = 3; g.on('sound', 'ping'); }
   let best = null, n = reach; for (const k of SIGHTS) { if (g.S.sights.includes(k.id)) continue; const at = k.at || (k.id === 'squid' ? [TRENCH.x, -45, TRENCH.z] : k.id === 'whale' ? Object.values(whaleAt(g.S.t)) : null); if (!at) continue; const d = Math.hypot(at[0] - u.x, at[2] - u.z); if (d < n) { n = d; best = at; } }
-  if (g.S.subs[u.id].arm && !g.S.subs[u.id].load) for (const id of GOODS) { const k = g.S.items[id]; if (k.at !== 'deep') continue; const d = Math.hypot(k.x - u.x, k.z - u.z); if (d < n) { n = d; best = [k.x, k.y, k.z]; } }
+  if (g.S.subs[u.id].arm && !g.S.subs[u.id].load) for (const id of LOOT) { const k = g.S.items[id]; if (k.at !== 'deep') continue; const d = Math.hypot(k.x - u.x, k.z - u.z); if (d < n) { n = d; best = [k.x, k.y, k.z]; } }
   if (!best) return 'Ping. Nothing new'; const a = wrap(Math.atan2(u.x - best[0], u.z - best[2]) - u.yaw), way = Math.abs(a) < 0.35 ? 'ahead' : Math.abs(a) > 2.5 ? 'behind' : a > 0 ? 'left' : 'right';
   return `Ping! Something ${way}, ${Math.round(n / 5) * 5} m`;
 }

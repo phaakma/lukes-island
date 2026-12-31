@@ -1,5 +1,5 @@
 // Spoilers! The two submarines: where they are, where they can be left, and what the grapple arm can lift. No three.js.
-import { GOODS, NORTH, toSub, toWorld, where } from '../world/deep.js';
+import { GOODS, LOOT, NORTH, toSub, toWorld, where } from '../world/deep.js';
 import { clamp } from '../world/maths.js';
 import { ITEMS } from './text.js';
 
@@ -51,14 +51,15 @@ export function sendHome(g, id) { const v = g.S.subs[id]; delete v.dry; Object.a
 
 // ---- the grapple arm ----
 const claw = u => [u.x - Math.sin(u.yaw) * 7.5, u.y - 1, u.z - Math.cos(u.yaw) * 7.5];
-export function catchable(g) { const u = g.sub, c = claw(u); let best = null, n = 8.5; for (const id of GOODS) { const i = g.S.items[id]; if (i.at !== 'deep') continue; const d = Math.hypot(i.x - c[0], (i.y - c[1]) * 0.8, i.z - c[2]); if (d < n) { n = d; best = id; } } return best; }
+export function catchable(g) { const u = g.sub, c = claw(u); let best = null, n = 8.5; for (const id of LOOT) { const i = g.S.items[id]; if (i.at !== 'deep') continue; const d = Math.hypot(i.x - c[0], (i.y - c[1]) * 0.8, i.z - c[2]); if (d < n) { n = d; best = id; } } return best; }
 export function grab(g, id) {
   const u = g.sub, S = g.S, v = S.subs[u.id]; if (!v.arm) return g.say(`${ITEMS[id].name[0].toUpperCase() + ITEMS[id].name.slice(1)}! But I have nothing to grab with. There must be an arm for this somewhere.`, 5);
   if (v.load) return g.say(`The claw is full. The ${ITEMS[v.load].name} should go to a jetty first.`, 4); v.load = id; S.items[id].at = 'sub'; S.items[id].moved = true; S.quiet = 0; g.on('sound', 'winch'); g.say(`Got it! The ${ITEMS[id].name}. Now to find a jetty.`, 4);
 }
 export function unload(g, m) { // on to the jetty, a little along from where Luke steps out
-  const S = g.S, v = S.subs[g.sub.id], id = v.load, sp = m.space === 'out' ? g.w : g.rooms.sea; let spot = [m.x, m.z]; if (m.dock) spot = [47.4, 5 + S.landed.length % 3 * 1.1]; else for (const [a, b] of [[1.1, 0], [-1.1, 0], [0, 1.1], [0, -1.1]]) { const h = sp.surface(m.x + a, m.z + b, 3); if (h.deck && !Object.values(S.items).some(i => i.at === 'world' && i.space === m.space && Math.hypot(i.x - m.x - a, i.z - m.z - b) < 0.8)) { spot = [m.x + a, m.z + b]; break; } }
-  const y = m.dock ? 0 : sp.surface(...spot, 3).h; Object.assign(S.items[id], { at: 'world', space: m.space, x: spot[0], y, z: spot[1], yaw: 0.6 }); v.load = null; if (!S.landed.includes(id)) S.landed.push(id); S.quiet = 0; g.on('sound', 'winch');
+  const S = g.S, v = S.subs[g.sub.id], id = v.load, sp = m.space === 'out' ? g.w : g.rooms.sea; let spot = [m.x, m.z]; if (m.dock) spot = [47.4, id === 'ruby' ? 8.6 : 5 + S.landed.length % 3 * 1.1]; else for (const [a, b] of [[1.1, 0], [-1.1, 0], [0, 1.1], [0, -1.1]]) { const h = sp.surface(m.x + a, m.z + b, 3); if (h.deck && !Object.values(S.items).some(i => i.at === 'world' && i.space === m.space && Math.hypot(i.x - m.x - a, i.z - m.z - b) < 0.8)) { spot = [m.x + a, m.z + b]; break; } }
+  const y = m.dock ? 0 : sp.surface(...spot, 3).h; Object.assign(S.items[id], { at: 'world', space: m.space, x: spot[0], y, z: spot[1], yaw: 0.6 }); v.load = null; S.quiet = 0; g.on('sound', 'winch'); if (id === 'ruby') { g.page('ruby'); return g.say('Down it goes. It glows, even out of the water. What is it FOR?', 5); }
+  if (!S.landed.includes(id)) S.landed.push(id);
   const n = S.landed.length; if (n === GOODS.length) { g.page('salvage'); g.on('sound', 'fanfare'); g.say('That is the lot! The bottom of the sea is very tidy now.', 6); } else g.say(`Down it goes: the ${ITEMS[id].name}. That is ${n} of ${GOODS.length}.`, 4);
 }
 

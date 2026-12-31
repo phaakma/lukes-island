@@ -4,7 +4,8 @@ import { noise, rng } from '../world/maths.js';
 import { at, blockGeometry, box, drum, merge, paint, ball } from './geometry.js';
 import { glow, signs, solid } from './materials.js';
 import { NOISE } from './golden.js';
-import { HIDDEN } from '../world/rooms.js';
+import { GLASS, HIDDEN } from '../world/rooms.js';
+import { addSeaView } from './seaview.js';
 
 const TONES = { rock: { floor: 0x9a8468, wall: 0x8a7663, ceil: 0x6f6054 }, concrete: { floor: 0x8b8a80, wall: 0xb4b19f, ceil: 0xa3a194, stripe: 0x66735a } };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -62,14 +63,15 @@ function rockShell(s, gaps, { split, line } = {}) {
 }
 // Concrete: straight walls with a painted band, and a step wherever the ceiling changes height.
 function builtShell(s) {
-  const T = TONES.concrete, B = builder(T, false), C = s.cell, at = (i, j) => [s.x0 + i * C, s.z0 + j * C], mid = (i, j, f) => f(s.x0 + (i + 0.5) * C, s.z0 + (j + 0.5) * C);
+  const T = TONES.concrete, G = s.id === 'bunker' && GLASS, B = builder(T, false), C = s.cell, at = (i, j) => [s.x0 + i * C, s.z0 + j * C], mid = (i, j, f) => f(s.x0 + (i + 0.5) * C, s.z0 + (j + 0.5) * C);
   for (let j = 0; j < s.nz; j++) for (let i = 0; i < s.nx; i++) {
     if (!s.is(i, j)) continue; const clear = s.glass?.(s.x0 + (i + 0.5) * C), lo = mid(i, j, s.floor), hi = mid(i, j, s.ceil), [x0, z0] = at(i, j), x1 = x0 + C, z1 = z0 + C;
     B.quad([x0, lo, z0], [x0, lo, z1], [x1, lo, z1], [x1, lo, z0], clear && Math.abs(z0 + C / 2) > 1 && Math.hypot(x0 + C / 2 - 64, z0 + C / 2) > 4.4 ? 0xd6a02c : T.floor); if (clear) continue; B.quad([x0, hi, z0], [x1, hi, z0], [x1, hi, z1], [x0, hi, z1], T.ceil); // under the sea there is only a path: the rest is glass
     for (const [di, dj, p, q] of [[0, -1, [x0, z0], [x1, z0]], [0, 1, [x1, z1], [x0, z1]], [-1, 0, [x0, z1], [x0, z0]], [1, 0, [x1, z0], [x1, z1]]]) {
       const open = s.is(i + di, j + dj), a = open ? mid(i + di, j + dj, s.ceil) : lo, f = open ? mid(i + di, j + dj, s.floor) : lo, parts = [];
       if (!open) for (const [y0, y1, tone] of [[lo, 1.05, T.stripe], [1.05, 1.13, 0x3f4a3a], [1.13, hi, T.wall]]) { if (y0 >= y1) continue; const n = Math.max(1, Math.round((y1 - y0) / 1.2)); for (let k = 0; k < n; k++) parts.push([y0 + (y1 - y0) * k / n, y0 + (y1 - y0) * (k + 1) / n, tone]); }
-      else { if (a < hi) parts.push([a, hi, T.wall]); if (f > lo) parts.push([lo, f, T.floor]); }
+      if (G && dj < 0 && z0 === -14 && x0 >= G.x0 && x1 <= G.x1) parts.splice(0, 9, [lo, G.y0, T.stripe], [G.y1, hi, T.wall]); // the window
+      else if (open) { if (a < hi) parts.push([a, hi, T.wall]); if (f > lo) parts.push([lo, f, T.floor]); }
       for (const [y0, y1, tone] of parts) B.quad([p[0], y0, p[1]], [q[0], y0, q[1]], [q[0], y1, q[1]], [p[0], y1, p[1]], tone);
     }
   }
@@ -106,10 +108,10 @@ function knob(first, n) {
 export function makeInterior(s) {
   const M1 = s.id === 'mine' && s, shut = M1 ? Object.assign(Object.create(s), { is: s.plain, isOpen: s.plainOpen }) : s, H = HIDDEN; // as it is with the hidden door shut
   const dim = lampLight(shut), wide = M1 && lampLight(Object.assign(Object.create(s), { lamps: [...s.lamps, ...s.hiddenLamps] })), light = M1 ? (x, y, z, n) => (x > H.x + 0.4 ? wide : dim)(x, y, z, n) : dim;
-  const scene = new THREE.Scene(), anim = [], R = rng(9), fog = { mine: [0x0d0a08, 8, 75], sea: [0x0a1518, 25, 150], below: [0x1c1d1a, 25, 140], tube: [0x0b4c68, 5, 50] }[s.id];
+  const scene = new THREE.Scene(), anim = [], R = rng(9), fog = { mine: [0x0d0a08, 8, 75], sea: [0x0a1518, 25, 150], below: [0x1c1d1a, 25, 140], tube: [0x0b4c68, 5, 50], vault: [0x0b0f14, 10, 60], bunker: [0x0f5a78, 15, 62] }[s.id] || [0x0d0a08, 8, 75];
   scene.background = new THREE.Color(fog[0]); scene.fog = new THREE.Fog(...fog);
   const hemi = new THREE.HemisphereLight(s.id === 'sea' ? 0x9fd6dc : 0xfff0dc, 0x6b5d50, s.ambient * 3); scene.add(hemi);
-  const shell = s.rough ? rockShell(shut, M1 ? [(x, z) => z > 1.5 && Math.abs(x) < 2.5] : [(x, z) => z > 42.5], M1 ? { split: (i, j, di) => di === 1 && s.x0 + i + 1 === H.x && s.z0 + j >= H.z0 && s.z0 + j < H.z1 } : {}) : builtShell(s);
+  const shell = s.rough ? rockShell(shut, M1 ? [(x, z) => z > 1.5 && Math.abs(x) < 2.5] : s.id === 'vault' ? [(x, z) => z > 11.4 && Math.abs(x) < 2] : [(x, z) => z > 42.5], M1 ? { split: (i, j, di) => di === 1 && s.x0 + i + 1 === H.x && s.z0 + j >= H.z0 && s.z0 + j < H.z1 } : {}) : builtShell(s);
   const add = g => { const m = new THREE.Mesh(bake(g, dim), solid({ baked: true })); scene.add(m); return m; }; add(shell); if (s.boxes.length) add(merge(s.boxes.filter(b => b !== s.safeDoor && !(M1 && b.cx > H.x)).map(blockGeometry)));
   const secret = new THREE.Group(); let hidden = null;
   const writing = signs(s.signs, light); if (writing) scene.add(writing);
@@ -145,7 +147,9 @@ export function makeInterior(s) {
     if (spikes.length) add(merge(spikes));
   }
   if (s.id === 'below') { const [x0, x1, z0, z1, y] = [46, 62, -8, 14, -0.6]; anim.push(calmWater(x0, x1, z0, z1, y, 0x0b2c33, 0xa8d8d0, 0.25)); scene.add(anim.at(-1)); }
+  if (s.id === 'vault') shine(6, 4.4, 0, 1.4, 12.5, Math.PI, '#4d7f80', '#152327'); // the cave beyond the slab
+  const view = s.id === 'bunker' ? addSeaView(scene) : null;
   // light carried by the player
   const torch = new THREE.PointLight(0xffc987, 0, 20, 1.6); scene.add(torch);
-  return { scene, light, torch, anim, hidden, update(camera, time, lantern) { for (const a of anim) { a.material.uniforms.t.value = time; if (a.material.uniforms.px) a.material.uniforms.px.value = innerHeight * 0.9; } torch.position.copy(camera.position); torch.position.y -= 0.25; torch.intensity = lantern ? 11 + Math.sin(time * 9) * 0.4 + Math.sin(time * 23) * 0.3 : s.id === 'below' ? 0.4 : 1.6; } };
+  return { scene, light, torch, anim, hidden, update(camera, time, lantern, dt = 0) { for (const a of anim) { a.material.uniforms.t.value = time; if (a.material.uniforms.px) a.material.uniforms.px.value = innerHeight * 0.9; } torch.position.copy(camera.position); torch.position.y -= 0.25; torch.intensity = lantern ? 11 + Math.sin(time * 9) * 0.4 + Math.sin(time * 23) * 0.3 : s.id === 'below' || s.id === 'bunker' ? 0.4 : 1.6; view?.update(camera, dt); } };
 }
