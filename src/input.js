@@ -26,7 +26,7 @@ export function makeControls(canvas, view, on) {
     if (e.code === 'Escape') { e.stopImmediatePropagation(); return on.menu(); } // or the same press would close it again. When the mouse is free; otherwise the browser frees it and that opens the menu
     if (e.code === 'Space') jump = true; const dial = { KeyF: ['lever', -1], KeyR: ['lever', 1], Digit1: ['lights', 1], Digit2: ['sonar', 1], Digit3: ['lunch', 1] }[e.code]; if (dial) on.action('dial', dial);
     if (c.sticky && e.code.startsWith('Shift')) runOn = !runOn; if (c.sticky && e.code === 'KeyC') duckOn = !duckOn;
-    const act = { KeyE: 'act', Enter: 'act', KeyJ: 'journal', KeyM: 'map', Tab: 'journal' }[e.code]; if (act) { e.preventDefault(); e.stopImmediatePropagation(); on.action(act); }
+    const act = { KeyE: 'act', Enter: 'act', KeyJ: 'journal', KeyM: 'map', Tab: 'journal', KeyL: 'fly' }[e.code]; if (act) { e.preventDefault(); e.stopImmediatePropagation(); on.action(act); }
   });
   addEventListener('keyup', e => { keys[e.code] = false; });
   addEventListener('blur', c.clear); document.addEventListener('visibilitychange', () => { if (document.hidden) c.clear(); });
@@ -75,7 +75,7 @@ export function makeControls(canvas, view, on) {
   c.read = () => {
     const shift = !!(keys.ShiftLeft || keys.ShiftRight), lim = v => Math.max(-1, Math.min(1, v)), fwd = lim((keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0) - stick.y), side = lim((keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) + stick.x);
     if (runOn && Math.hypot(fwd, side) < 0.1) runOn = false; // press-once running ends when you stop
-    const r = { fwd, side, jump, run: runOn || (!c.sticky && shift) || stick.far, duck: duckOn || (!c.sticky && !!keys.KeyC), fire: mouse || !!keys.Space || isHeld('fire'), idle: (performance.now() - c.lastLook) / 1000 };
+    const r = { fwd, side, jump, run: runOn || (!c.sticky && shift) || stick.far, duck: duckOn || (!c.sticky && !!keys.KeyC), fire: mouse || !!keys.Space || isHeld('fire'), rise: !!keys.Space || isHeld('up'), sink: !!keys.KeyC || isHeld('down'), idle: (performance.now() - c.lastLook) / 1000 };
     jump = false; return r;
   };
   c.calm = () => { runOn = duckOn = jump = mouse = false; paintPad(); }; // when getting in or out of something

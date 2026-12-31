@@ -18,6 +18,8 @@ import { tubeStep, tubeThings } from './tube.js';
 import { belowStep, belowThings, CODE } from './below.js';
 import { mend, panelThings, START } from './fuses.js';
 import { CHUTES, makeRides } from './ride.js';
+import { soarStep, startSoaring, stopSoaring, under } from './soar.js';
+import { EDGE } from '../world/isles.js';
 import { dinghyHome, dinghyStep, dragonStep, freshIsles, isleSlow, isleStep, isleStop, isleThings, isleWalk, setIsles, wolfAt, wolfStep } from './isles.js';
 
 export const ESCAPE = 1000, FAR_OUT = 330;
@@ -50,10 +52,10 @@ export function makeGame(w, rooms, on = () => {}) {
   function apply() { // make the world agree with the state
     const s = g.S; w.bridge.fix(s.bridge); rooms.mine.boards.off = s.cart.smashed; rooms.mine.door.off = s.secret; g.door = 0; rooms.below.shelf.off = s.shelf; rooms.below.shelfOpen.off = !s.shelf; g.shelf = g.knock = 0; g.sub = g.sea = null; g.gate = g.hiss = 0; g.spin = null; setBase(g); setIsles(g);
     const i = w.solids.indexOf(w.plane.solid); if (s.plane.out && i >= 0) w.solids.splice(i, 1); if (!s.plane.out && i < 0) w.solids.push(w.plane.solid);
-    g.shell = { x: 5.4, z: 4.6, yaw: 0, i: 0, rest: 3, happy: 0, walk: 0, t: 0 }; g.balls = makeBalls(w, rooms); g.rides ||= makeRides(g, { sound }); g.rides.reset(); g.landed = null; g.count = g.show = 0; g.calling = null; g.ended = null; g.label = g.target = null; p.duck = false;
+    g.shell = { x: 5.4, z: 4.6, yaw: 0, i: 0, rest: 3, happy: 0, walk: 0, t: 0 }; g.balls = makeBalls(w, rooms); g.rides ||= makeRides(g, { sound }); g.rides.reset(); g.landed = null; g.count = g.show = 0; g.calling = null; g.ended = null; g.label = g.target = null; p.duck = false; g.flying = false;
   }
   g.start = () => { g.S = fresh(); g.before = null; apply(); const [x, y] = L.PLACES.Plane; place(w, p, X(x), Z(y)); p.space = 'out'; view.yaw = Math.atan2(p.x - w.plane.x, p.z - w.plane.z); view.pitch = 0; on('start'); };
-  g.save = () => { const s = g.S, land = s.mode === 'dragon' ? g.from : p.mode === 'ladder' || p.mode === 'chute' || (p.mode === 'foot' && !p.on) ? p.safe : [p.x, p.z, p.y]; if (s.mode === 'sub') return JSON.stringify({ ...s, space: 'deep', subs: { ...s.subs, [g.sub.id]: { ...s.subs[g.sub.id], y: g.sub.y } }, p: [g.sub.x, g.sub.z, g.sub.y, view.yaw, view.pitch] }); return JSON.stringify({ ...s, mode: ['jeep', 'boat', 'plane', 'bike', 'dinghy'].includes(s.mode) ? s.mode : 'foot', p: [...land, view.yaw, view.pitch] }); };
+  g.save = () => { const s = g.S, land = s.mode === 'dragon' ? g.from : p.mode === 'fly' ? (under(g, heavyHand()).firm ? [p.x, p.z, p.y] : p.safe) : p.mode === 'ladder' || p.mode === 'chute' || (p.mode === 'foot' && !p.on) ? p.safe : [p.x, p.z, p.y]; if (s.mode === 'sub') return JSON.stringify({ ...s, space: 'deep', subs: { ...s.subs, [g.sub.id]: { ...s.subs[g.sub.id], y: g.sub.y } }, p: [g.sub.x, g.sub.z, g.sub.y, view.yaw, view.pitch] }); return JSON.stringify({ ...s, mode: ['jeep', 'boat', 'plane', 'bike', 'dinghy'].includes(s.mode) ? s.mode : 'foot', p: [...land, view.yaw, view.pitch] }); };
   g.load = text => {
     const s = JSON.parse(text); if (s.v !== 1 || !s.p) throw new Error('Old save'); { const f = fresh(); g.S = { ...f, ...s, items: { ...f.items, ...Object.fromEntries(Object.entries(s.items).filter(([id]) => ITEMS[id])) } }; /* things that older versions had are left out */ for (const id of CHUTES) if (g.S.items[id].at === 'used') g.putChute(id); for (const i of Object.values(g.S.items)) if (i.at === 'world' && i.space === 'out' && i.moved) i.y = w.surface(i.x, i.z, i.y + 1.2).h; /* the land may have changed since */ if (!g.S.lit && g.S.pages.includes('sub')) mend(g.S); /* the submarine used to work without */ } apply(); const [x, z, y, yaw, pitch] = s.p; p.space = s.space;
     if (s.plane.air) Object.assign(g.S.plane, LAUNCH, { y: 0, v: 0, air: false, pitch: 0, bank: 0 });
@@ -208,7 +210,7 @@ export function makeGame(w, rooms, on = () => {}) {
 
   // ---- doing things ----
   g.enter = mode => {
-    const s = g.S; s.mode = mode; p.duck = false; p.vy = 0; g.soft = 1; const v = s[mode];
+    const s = g.S; if (g.flying) { g.flying = false; p.mode = 'foot'; p.on = true; } s.mode = mode; p.duck = false; p.vy = 0; g.soft = 1; const v = s[mode];
     if (mode === 'wolf') { const k = wolfAt(g); place(g.sp(), p, k.x, k.z, k.y + 0.5); view.yaw = k.yaw; view.pitch = 0; }
     if (['jeep', 'boat', 'plane', 'bike', 'dinghy'].includes(mode)) { v.v = 0; view.yaw = v.yaw; view.pitch = 0; sound(mode === 'jeep' ? 'horn' : 'engine'); }
     if (mode === 'gun') { view.yaw = Math.PI / 2; view.pitch = -0.12; } if (mode === 'cart') view.yaw = trackAt(s.cart.s, s.cart.right).rot; if (mode === 'lounger') { view.yaw = O.loungers[g.lie].yaw; view.pitch = 0.05; } if (mode === 'trolley') view.yaw = s.trolley < 100 ? -Math.PI / 2 : Math.PI / 2; if (mode === 'scope') { view.yaw = Math.PI / 2; view.pitch = 0.06; }
@@ -250,7 +252,17 @@ export function makeGame(w, rooms, on = () => {}) {
 
   // ---- moving ----
   const ladders = sp => (sp.all ||= sp.ladders?.length ? sp.ladders : sp.ladder ? [sp.ladder] : []);
+  // Developer Mode: fly, or come down again.
+  g.soar = (up = !g.flying) => {
+    if (!g.S || g.ended || up === !!g.flying) return; if (!up) { if (stopSoaring(g, heavyHand()).sinks) g.say(`The Life Raft would sink with ${an(g.S.hand)} in it. Back to dry land.`, 4); return; }
+    if (g.S.mode !== 'foot') return g.say('Not from in here. Get out first.'); startSoaring(g); g.soft = 1;
+  };
+  function soar(i, dt) {
+    const s = g.S, old = { x: p.x, z: p.z }; soarStep(g, i, dt, (x, z) => (s.space === 'out' ? offshore(x, z) - FAR_OUT : g.sp().offshore(x, z) - EDGE));
+    if (s.space === 'out') { const m = w.sites.seaMouth; if (p.y < 4 && near(p, m.x, m.z) < 6) { const C = rooms.sea.spots.start; go('sea', C[0], C[2], 0, 0); g.page('cave'); } } else if (s.space === 'sea' && p.z > rooms.sea.spots.mouth) leaveCave(); else isleWalk(g, old);
+  }
   function walk(i, dt) {
+    if (g.flying) return soar(i, dt);
     const s = g.S, sp = g.sp(), low = sp.solids.some(b => b.duck && Math.abs(p.x - b.cx) < b.w / 2 + 0.45 && Math.abs(p.z - b.cz) < b.d / 2 + 0.45); p.duck = i.duck || (p.duck && low);
     const heavy = heavyHand(), all = ladders(sp); let lad = null, n = 1e9; for (const l of all) { const d = Math.hypot(l.x - p.x, l.z - p.z) + Math.min(Math.abs(p.y - l.bottom), Math.abs(p.y - l.top)) * 0.2; if (d < n) { n = d; lad = l; } } sp.ladder = heavy ? null : lad;
     const sn = Math.sin(view.yaw), k = Math.cos(view.yaw), slow = p.duck ? 0.55 : 1, was = p.mode, top = lad && p.y > lad.top - 0.4, old = { x: p.x, y: p.y, z: p.z, on: p.on, high: p.high };
@@ -346,7 +358,7 @@ export function makeGame(w, rooms, on = () => {}) {
     if (s.mode !== 'foot') return g.stop(); rescue(g.sp(), p); g.soft = 1; on('rescue');
   };
   g.visit = m => { // straight to a bookmark, on foot, with whatever is being carried
-    const s = JSON.parse(g.save()); g.load(JSON.stringify({ ...s, portal: s.portal === m.space ? 'home' : s.portal, space: m.space, mode: 'foot', p: [m.x, m.z, spaceOf(m.space).surface(m.x, m.z, 400).h, m.yaw, m.pitch] })); g.soft = 1; on('space', m.space);
+    const s = JSON.parse(g.save()), { flying } = g; g.load(JSON.stringify({ ...s, portal: s.portal === m.space ? 'home' : s.portal, space: m.space, mode: 'foot', p: [m.x, m.z, spaceOf(m.space).surface(m.x, m.z, 400).h, m.yaw, m.pitch] })); g.soft = 1; if (flying) startSoaring(g); on('space', m.space);
   };
   g.keepExploring = () => { const b = g.before; g.load(b); g.S.ended = false; g.before = b; g.ended = null; };
 
@@ -360,6 +372,7 @@ export function makeGame(w, rooms, on = () => {}) {
     if (m === 'wolf') return d.wolf ? '' : T ? 'Left thumb runs. Push it right out to gallop. Jump jumps!' : 'W, A, S, D run. Shift gallops, and Space jumps'; if (m === 'dragon') return '';
     if (m === 'jeep' || m === 'boat' || m === 'dinghy') return d[m] ? '' : T ? 'Left thumb: up goes, down reverses, sideways steers' : 'W goes, S reverses, A and D steer';
     if (m === 'plane') return s.plane.air ? (g.away > 150 ? `${(g.away / 1000).toFixed(1)} km from the island` : d.away ? '' : 'Fly wherever you like. Home is far out to sea') : T ? 'Left thumb up for speed, then lift the nose with your right thumb' : 'Hold W for speed, then lift the nose with the mouse';
+    if (p.mode === 'fly') return g.air.t > 12 ? '' : T ? 'Left thumb flies where you look. Push it right out to go fast' : 'W flies where you look, Shift goes fast. Space goes up, C goes down. L lands';
     if (p.mode === 'chute') return T ? 'Left thumb steers. Up goes faster, down goes slower' : 'A and D steer. W goes faster, S goes slower'; if (g.rides.rafting) return s.t % 40 < 12 || !d.river ? (T ? 'Paddle to the bank to get out. Jump hops' : 'Paddle to the bank to get out. Space hops') : '';
     if (p.mode === 'ladder') return T ? 'Push up to climb, pull down to go down' : 'W goes up, S goes down';
     if (s.space === 'mine' && Math.abs(p.z + 10) < 2.6 && !p.duck && Math.abs(p.x) < 2) return T ? 'Tap Duck to get under' : 'Hold C to duck';

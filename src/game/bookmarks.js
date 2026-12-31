@@ -1,4 +1,4 @@
-// Places to jump straight to, from the hidden part of Settings. Name, where to stand, what to look at, how far to look up.
+// Places to jump straight to, from Developer Options in Settings. Name, where to stand, what to look at, how far to look up.
 import { homeAt, SUMMIT } from '../world/layout.js';
 import { X, Z } from '../world/world.js';
 
@@ -13,4 +13,5 @@ const ISLES = [ // on the far islands, in the metres of their own maps
 ];
 const INSIDE = [['Submarine Base', 'sea', [-19, -1.5], [-29, -3.5], 0.06], ['Portal room', 'vault', [0, 3], [0, -3], 0]]; // these are in a room, in its own metres
 const facing = ([x, y], [a, b]) => Math.atan2(-(a - x), -(b - y));
+export const isleOf = m => (m.space === 'west' || m.space === 'north' ? m.space : 'home'); // the ones in a room are all on Luke's Island
 export const BOOKMARKS = [...LIST.map(([name, at, to, pitch]) => ({ name, space: 'out', x: X(at[0]), z: Z(at[1]), yaw: facing(at, to), pitch })), ...ISLES.map(([name, space, at, to, pitch]) => ({ name, space, x: X(at[0]), z: Z(at[1]), yaw: facing(at, to), pitch })), ...INSIDE.map(([name, space, at, to, pitch]) => ({ name, space, x: at[0], z: at[1], yaw: facing(at, to), pitch }))];

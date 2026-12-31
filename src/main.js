@@ -12,7 +12,7 @@ import { caveMap } from './cavemap.js';
 
 const $ = id => document.getElementById(id), query = new URLSearchParams(location.search), testing = query.has('test');
 const keep = { get(k) { try { return localStorage.getItem('lukes-island-' + k); } catch { return null; } }, set(k, v) { try { localStorage.setItem('lukes-island-' + k, v); return true; } catch { return false; } }, wipe(k) { try { localStorage.removeItem('lukes-island-' + k); } catch { /* nothing kept */ } } };
-const settings = { music: 0.7, effects: 0.7, always: true, walk: 1, speed: 1, invert: false, sticky: false, hints: true, calm: matchMedia('(prefers-reduced-motion: reduce)').matches }; try { const { volume, ...old } = JSON.parse(keep.get('settings') || '{}'); Object.assign(settings, volume === undefined ? {} : { music: volume, effects: volume }, old); } catch { /* use the usual ones */ }
+const settings = { music: 0.7, effects: 0.7, always: true, walk: 1, dev: false, speed: 1, invert: false, sticky: false, hints: true, calm: matchMedia('(prefers-reduced-motion: reduce)').matches }; try { const { volume, ...old } = JSON.parse(keep.get('settings') || '{}'); Object.assign(settings, volume === undefined ? {} : { music: volume, effects: volume }, old); } catch { /* use the usual ones */ }
 
 function begin() {
   const w = buildWorld(), rooms = makeRooms(), canvas = $('view');
@@ -30,7 +30,7 @@ function begin() {
     visit: i => { if (mode === 'title') { if (keep.get('save')) resume(true); else { films.stop(); g.start(); mode = 'play'; resume(); } } else resume(); if (!playing) return; g.visit(BOOKMARKS[i]); ui.fade(0.6); save(); },
     skip: () => films.skip(), again: fresh, explore: () => { films.stop(); g.keepExploring(); mode = 'play'; resume(); ui.fade(1.2); save(); },
   });
-  const useSettings = () => { controls.speed = settings.speed; controls.invert = settings.invert; controls.sticky = settings.sticky; g.pace = Math.max(0.5, Math.min(3, settings.walk)); sound.volume(); }; useSettings();
+  const useSettings = () => { controls.speed = settings.speed; controls.invert = settings.invert; controls.sticky = settings.sticky; g.pace = settings.dev ? Math.max(0.5, Math.min(3, settings.walk)) : 1; if (!settings.dev) g.soar(false); $('devmark').hidden = $('fly').hidden = !settings.dev; sound.volume(); }; useSettings();
   for (const n of ['pointerup', 'keydown']) addEventListener(n, () => sound.wake()); // browsers allow sound only after a press
   document.body.classList.toggle('touch', coarse); makeFullscreen();
 
@@ -45,8 +45,9 @@ function begin() {
   function openMenu() { pause(); save(); ui.menu(g); }
   function openBook(tab) { pause(); ui.book(g, tab); }
   function save() { if (!g.S || mode !== 'play' || g.ended) return; saveAt = 0; keep.set('save', g.save()); }
-  function doIt(name, by) { if (!playing) return; sound.wake(); if (name === 'dial') return void (g.S.mode === 'sub' && g.dial(...by)); if (name === 'act') g.act(); else if (name === 'journal') openBook('pages'); else if (name === 'map') openBook('map'); }
+  function doIt(name, by) { if (!playing) return; sound.wake(); if (name === 'dial') return void (g.S.mode === 'sub' && g.dial(...by)); if (name === 'act') g.act(); else if (name === 'journal') openBook('pages'); else if (name === 'map') openBook('map'); else if (name === 'fly' && settings.dev) { g.soar(); controls.calm(); } }
   $('journal').onclick = () => openBook('pages'); $('mapbtn').onclick = () => openBook('map'); $('open').onclick = openMenu;
+  { const b = $('fly'); let at = -999; b.addEventListener('pointerdown', e => { e.preventDefault(); at = e.timeStamp; doIt('fly'); }); b.addEventListener('click', e => { b.blur(); if (e.detail === 0 && e.timeStamp - at > 700) doIt('fly'); }); } // on the press, so that it works while the other thumb steers
   addEventListener('pagehide', save); document.addEventListener('visibilitychange', () => { if (document.hidden) { save(); if (playing) openMenu(); sound.hidden(true); } else sound.hidden(false); });
 
   // ---- what the game says has happened ----

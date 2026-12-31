@@ -24,8 +24,10 @@ Settled by Paul (30 December 2026):
 - Heavy Plane Parts cannot ride the river in the Life Raft.
 - The Boat can go up the river, under the Bridge, as far as the foot of the falls. Luke gets out at the Jetties, beside the Plane and in the sea cave. A small Jetty on the west bank, 15 m south of the Bridge, was added for this.
 - The theme music plays all the time unless turned off in Settings, which has separate sliders for music and effects.
-- Five clicks on the Settings title within five seconds show a hidden walking speed slider, from 0.5 to 3. Shift doubles whatever is set.
-- The same five clicks show 12 picture bookmarks that jump straight to the main places. One of them is the Submarine Base, which Paul asked for on 31 December in place of the top of the ladder. The others never mention the cave or anything underground.
+- **Developer Mode:** a long press on the Settings title asks for a password, which is in `src/ui.js`. It shows Developer Options in Settings, keeps a faint watermark on the screen, and stays on until it is left from the same place. It replaced five clicks on the title (31 December).
+- Developer Options has a walking speed slider, from 0.5 to 3. Shift doubles whatever is set. It counts only in Developer Mode.
+- In Developer Mode a Fly button, or L, lets Luke fly like Superman (`src/game/soar.js`). Out of doors he passes through trees and buildings. In a room the walls stop him.
+- Developer Options also has picture bookmarks, grouped by island, that jump straight to the main places. One of them is the Submarine Base, which Paul asked for on 31 December in place of the top of the ladder. The others never mention the cave or anything underground.
 - The Jeep can park at the foot of the Mountain ladder.
 
 ## Build record

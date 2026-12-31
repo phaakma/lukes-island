@@ -1,7 +1,7 @@
 // Everything written on the screen: hints, Luke's Journal, the map, notes, menus and settings.
 import { AREAS } from './game/game.js';
-import { ISLE_AREAS } from './game/isles.js';
-import { BOOKMARKS } from './game/bookmarks.js';
+import { ISLE_AREAS, NAMES } from './game/isles.js';
+import { BOOKMARKS, isleOf } from './game/bookmarks.js';
 import { DIALS, found } from './game/deep.js';
 import { SIGHTS } from './world/deep.js';
 import { clock, ENDING, HELP, ITEMS, LIST, PAGE_ONE, PAGES, NUDGES, POEM, timeTaken } from './game/text.js';
@@ -26,7 +26,7 @@ export function makeUI(settings, on) { // on: play, fresh, resume, close, settin
     if (id) { const f = $(id).querySelector('[data-first]') || $(id).querySelector('button'); f?.focus({ preventScroll: true }); $(id).scrollTop = 0; } else focusFrom?.blur?.();
   };
   ui.hide = () => ui.show(null);
-  ui.back = () => { if (!ui.open || ui.open === 'end' || (ui.open === 'title' && !back)) return; if (back) { const b = back; ui.show(b, b === 'sure' || b === 'menu' || b === 'title' ? null : null); } else on.close(); };
+  ui.back = () => { if (!$('devask').hidden) return ask(false); if (!ui.open || ui.open === 'end' || (ui.open === 'title' && !back)) return; if (back) { const b = back; ui.show(b, b === 'sure' || b === 'menu' || b === 'title' ? null : null); } else on.close(); };
 
   // ---- the line of speech, hints and the thing in reach ----
   ui.say = (text, seconds) => { $('say').textContent = text; $('say').hidden = false; sayUntil = performance.now() + seconds * 1000 + text.length * 22; };
@@ -35,11 +35,11 @@ export function makeUI(settings, on) { // on: play, fresh, resume, close, settin
     const time = clock(g.S.t); if (time !== wasTime) $('timer').textContent = wasTime = time;
     if (sayUntil && performance.now() > sayUntil) ui.quiet(); const T = c.device === 'touch', label = g.prompt(), tip = settings.hints ? g.tip(T) : '', m = g.S.mode, armed = m === 'gun' || (m === 'jeep' && g.mounted());
     { const u = m === 'sub' && g.sub, now = u ? [...DIALS.map(d => u.dials[d.id]), u.lever, u.sonarText, found(g), Math.round(-u.y), T].join('|') : ''; if (now !== wasSub) { wasSub = now; $('subdash').hidden = $('lever').hidden = !u; if (u) { const L = $('lever'); L.dataset.at = u.lever; L.setAttribute('aria-valuenow', u.lever); L.setAttribute('aria-valuetext', ['Down', 'Stay', 'Up'][u.lever + 1]); for (const k of L.querySelectorAll('kbd')) k.hidden = T; DIALS.forEach((d, i) => { const b = $('subdials').children[i], n = u.dials[d.id], last = d.marks.length - 1; b.querySelector('i').style.transform = `rotate(${-130 + n / last * 260}deg)`; b.querySelector('b').textContent = d.marks[n]; b.querySelector('small').textContent = d.name; b.setAttribute('aria-label', `${d.name}: ${d.marks[n]}`); b.querySelector('kbd').hidden = T; }); $('subinfo').textContent = [`Depth ${Math.max(0, Math.round(-u.y))} m`, `Seen: ${found(g)} of ${SIGHTS.length}`, u.sonarText].filter(Boolean).join('   '); } } }
-    const key = [label, tip, T, m, armed, g.p.mode, refused].join('|'); if (key === wasKeys) return; wasKeys = key;
+    const key = [label, tip, T, m, armed, g.p.mode, g.flying, refused].join('|'); if (key === wasKeys) return; wasKeys = key; $('fly').setAttribute('aria-pressed', !!g.flying);
     $('reach').hidden = T || !label || refused; if (label) $('reach').innerHTML = `<kbd>E</kbd> ${esc(label)}`; $('tip').hidden = !tip || refused; $('tip').textContent = tip; $('click').hidden = !refused;
     $('cross').hidden = ['jeep', 'bike', 'boat', 'plane', 'lounger', 'trolley', 'sub', 'dragon', 'dinghy'].includes(m); $('cross').classList.toggle('near', !!label && (m === 'foot' || m === 'wolf')); $('scope').hidden = m !== 'scope'; $('sight').hidden = !armed;
     // Jump has the corner, as in other games. The action button keeps its place when there is no Jump, so tapping Jump never sets it off.
-    const walk = m === 'foot' && g.p.mode === 'foot'; c.setPad(!T ? [] : [armed ? { id: 'fire', label: 'Fire', at: [0, 0], big: true } : null, { id: 'act', label: label || 'Nothing here', at: [1.4, 0], big: true, off: !label }, walk || m === 'wolf' ? { id: 'jump', label: 'Jump', at: [0, 0], big: true, plain: true } : null, walk ? { id: 'duck', label: 'Duck', at: [0, 1.35] } : null].filter(Boolean));
+    const walk = m === 'foot' && g.p.mode === 'foot', fly = m === 'foot' && g.p.mode === 'fly'; c.setPad(!T ? [] : [armed ? { id: 'fire', label: 'Fire', at: [0, 0], big: true } : null, { id: 'act', label: label || 'Nothing here', at: [1.4, 0], big: true, off: !label }, walk || m === 'wolf' ? { id: 'jump', label: 'Jump', at: [0, 0], big: true, plain: true } : null, walk ? { id: 'duck', label: 'Duck', at: [0, 1.35] } : null, fly ? { id: 'up', label: 'Up', at: [0, 0], big: true, plain: true } : null, fly ? { id: 'down', label: 'Down', at: [0, 1.35] } : null].filter(Boolean));
   };
   ui.unread = v => { unread = v; $('journal').classList.toggle('new', v); };
   ui.fade = (seconds = 0.7, text = '') => { const f = $('fade'); f.textContent = text; f.style.transition = 'none'; f.style.opacity = 1; f.offsetWidth; f.style.transition = `opacity ${seconds}s ease-in`; f.style.opacity = 0; };
@@ -91,18 +91,29 @@ export function makeUI(settings, on) { // on: play, fresh, resume, close, settin
   const showWalk = () => { $('walkshow').textContent = '\u00d7' + settings.walk.toFixed(1); }; showWalk();
   const FIELDS = { music: 'range', effects: 'range', always: 'check', walk: 'range', speed: 'range', invert: 'check', sticky: 'check', hints: 'check', calm: 'check' };
   for (const [k, kind] of Object.entries(FIELDS)) { const f = $('s-' + k); if (kind === 'range') f.value = settings[k]; else f.checked = settings[k]; f.addEventListener('input', () => { settings[k] = kind === 'range' ? +f.value : f.checked; showWalk(); on.setting(k); }); }
-  // Five clicks on the title within five seconds show the walking speed.
-  let taps = []; $('settitle').addEventListener('click', e => { taps = [...taps.filter(t => e.timeStamp - t < 5000), e.timeStamp]; if (taps.length >= 5) { $('walkfield').hidden = false; gallery(); } });
-  const gallery = () => { // and pictures of places to jump to
-    if (!$('marks').hidden) return; $('marks').hidden = false; $('set').classList.add('wide');
-    const pics = BOOKMARKS.map((m, i) => { const b = document.createElement('button'), c = document.createElement('canvas'); b.type = 'button'; c.width = 320; c.height = 200; b.append(c, m.name); b.onclick = () => on.visit(i); $('gallery').append(b); return c; });
-    const next = i => { if (i < pics.length) { on.picture(BOOKMARKS[i], pics[i]); setTimeout(next, 20, i + 1); } }; setTimeout(next, 60, 0);
-  };
+  // Developer Mode: a long press on the title asks for the password. It only keeps casual players out, so it is no secret here.
+  const PASSWORD = 'edible-pie', LONG = 700;
+  { const el = $('settitle'); let timer = 0, from = null; const stop = () => { clearTimeout(timer); timer = 0; };
+    el.addEventListener('pointerdown', e => { stop(); if (settings.dev || e.button) return; from = [e.clientX, e.clientY]; timer = setTimeout(ask, LONG, true); });
+    el.addEventListener('pointermove', e => { if (timer && Math.hypot(e.clientX - from[0], e.clientY - from[1]) > 12) stop(); }); for (const t of ['pointerup', 'pointercancel', 'pointerleave']) el.addEventListener(t, stop); el.addEventListener('contextmenu', e => e.preventDefault());
+    el.addEventListener('touchend', e => { if ($('devask').hidden) return; e.preventDefault(); $('devword').focus({ preventScroll: true }); }, { passive: false }); } // lifting the finger would take the focus away, and a phone shows its keyboard only now
+  function ask(v) { $('devask').hidden = !v; $('set').inert = v; $('devword').value = $('devmsg').textContent = ''; if (v) $('devword').focus({ preventScroll: true }); }
+  $('devform').onsubmit = e => { e.preventDefault(); if ($('devword').value.trim().toLowerCase() !== PASSWORD) { $('devmsg').textContent = 'That is not it.'; $('devword').select(); return; } ask(false); settings.dev = true; on.setting('dev'); showDev(); $('dev').scrollIntoView({ block: 'nearest' }); };
+  $('devcancel').onclick = () => ask(false); $('devleave').onclick = () => { settings.dev = false; on.setting('dev'); showDev(); $('set').scrollTop = 0; };
+  function showDev() { $('dev').hidden = !settings.dev; $('set').classList.toggle('wide', settings.dev); if (settings.dev) gallery(); }
+  function gallery() { // pictures of places to jump to, island by island. Made once, when first wanted
+    if ($('gallery').children.length) return; const pics = [];
+    for (const [isle, title] of Object.entries(NAMES)) {
+      const h = document.createElement('h4'), box = document.createElement('div'); h.textContent = title; box.className = 'pics'; $('gallery').append(h, box);
+      BOOKMARKS.forEach((m, i) => { if (isleOf(m) !== isle) return; const b = document.createElement('button'), c = document.createElement('canvas'), name = m.name.replace(`${title}: `, ''); b.type = 'button'; c.width = 320; c.height = 200; b.append(c, name[0].toUpperCase() + name.slice(1)); b.onclick = () => on.visit(i); box.append(b); pics.push([m, c]); });
+    }
+    const next = i => { if (i < pics.length) { on.picture(...pics[i]); setTimeout(next, 20, i + 1); } }; setTimeout(next, 60, 0);
+  }
   ui.end = (kind, giant, time) => { $('endtime').textContent = `Home in ${timeTaken(time)}`; $('endline').textContent = giant ? ENDING.giant : ''; $('endmore').textContent = kind === 'mine' ? '' : kind === 'clue' ? 'Somewhere on the island, there are more where those came from.' : 'The island still has a secret or two.'; ui.show('end'); };
   const click = (id, f) => { $(id).onclick = f; };
   click('continue', () => on.play()); click('start', () => { if ($('continue').hidden) on.fresh(); else ui.sure('title'); }); ui.sure = from => { ui.show('sure', from); }; click('sureyes', () => on.fresh()); click('sureno', () => ui.back());
   click('resume', () => on.close()); click('m-stuck', () => on.stuck()); click('backjeep', () => on.stuck('jeep')); click('backboat', () => on.stuck('boat')); click('backsub', () => on.stuck('sub')); click('backbike', () => on.stuck('bike')); click('m-new', () => ui.sure('menu')); click('m-title', () => on.title()); click('again', () => on.fresh()); click('explore', () => on.explore());
-  for (const b of document.querySelectorAll('[data-how]')) b.onclick = () => ui.how(on.touch(), ui.open); for (const b of document.querySelectorAll('[data-set]')) b.onclick = () => ui.show('set', ui.open); for (const b of document.querySelectorAll('[data-back]')) b.onclick = () => ui.back(); for (const b of document.querySelectorAll('[data-tab]')) b.onclick = () => ui.tab(b.dataset.tab);
+  for (const b of document.querySelectorAll('[data-how]')) b.onclick = () => ui.how(on.touch(), ui.open); for (const b of document.querySelectorAll('[data-set]')) b.onclick = () => { ui.show('set', ui.open); showDev(); }; for (const b of document.querySelectorAll('[data-back]')) b.onclick = () => ui.back(); for (const b of document.querySelectorAll('[data-tab]')) b.onclick = () => ui.tab(b.dataset.tab);
   $('bag').onclick = e => { const id = e.target.closest('[data-poem]') ? 'poem' : e.target.closest('[data-cave]') ? 'cavemap' : ''; if (id) ui.note({ id }, true); };
   addEventListener('keydown', e => { if (!ui.open || e.repeat) return; const quit = e.code === 'Escape' || (['KeyJ', 'KeyM', 'Tab'].includes(e.code) && ui.open === 'book') || (e.code === 'KeyE' && ['note', 'book'].includes(ui.open)); if (quit && !(e.code === 'Tab' && e.shiftKey)) { e.preventDefault(); if (e.code === 'KeyM' && tab !== 'map') return ui.tab('map'); if (e.code === 'KeyJ' && tab !== 'pages') return ui.tab('pages'); ui.back(); } });
 
