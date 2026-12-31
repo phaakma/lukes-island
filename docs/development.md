@@ -27,9 +27,14 @@ In a fork, set **Settings > Pages > Source** to **GitHub Actions** first.
 
 ## Where things are
 
-| Folder | What it holds |
+| Doc | What it covers |
 |---|---|
-| `src/world` | The shape of the islands and everything solid on them |
-| `src/game` | The rules, vehicles and words |
-| `src/render` | How it all looks |
-| `test` | The scripted player and its tests |
+| [Architecture](dev/architecture.md) | How the parts fit together, and the terms used |
+| [Movement](dev/movement.md) | Physics, vehicles and collisions |
+| [Gameplay](dev/gameplay.md) | Quests, items, words and saves |
+| [World](dev/world.md) | Islands, buildings, rooms and maps |
+| [Rendering](dev/rendering.md) | How it all looks |
+| [Interface](dev/interface.md) | Controls, menus, sound and films |
+| [Testing](dev/testing.md) | The scripted player and its tests |
+
+They give away the secrets of the game.

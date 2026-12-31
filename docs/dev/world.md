@@ -1,0 +1,60 @@
+# Islands, buildings and rooms
+
+Spoilers! Everything here is shape and position. How it looks is in `rendering.md`. Paths are under `src`.
+
+Positions outdoors are map metres (x east, y south); convert with `X(x)` and `Z(y)`. Home Island goes through `homeAt(x, y)`. Rooms use their own metres.
+
+## Main islands
+
+| File | Holds |
+|---|---|
+| `world/layout.js` | **Where everything is**: paths, jetties, `RUNWAY`, `BRIDGE`, `FALLS`, `JEEP_START`, `PARTY`, `PLACES`. Start here to move something |
+| `world/trace.json` | Coastline, river and Hill, traced from `docs/pictures/lukes-map.svg` by `tools/trace-map.mjs` |
+| `world/terrain.js` | Height of the ground: `makeMainland`, `makeHome`, `STREAM`; the grid (`CELL` = 4 m) |
+| `world/world.js` | `buildWorld`: buildings, bridge, jetties, wrecks, bunkers, mountain path, trees and rocks |
+| `world/dressing.js` | Furniture, signs, crane, beach party; sets most of `w.spots` |
+| `world/tools.js` | Builders: box, block, building, deck, piles |
+| `world/stuff.js` | Tree and rock collisions |
+| `world/bounce.js` | Shapes that balls bounce off |
+| `world/maths.js` | `clamp`, `smooth`, `lerp`, distances, seeded random `rng` |
+
+## Far islands
+
+| File | Holds |
+|---|---|
+| `world/far.js` | Outlines and places of Dragon Island (`WEST`) and Wolf Island (`NORTH`), in their own map metres. Start here |
+| `world/isles.js` | Heights (`westHeight`, `northHeight`) and contents (`makeWest`, `makeNorth`) |
+
+Creatures and special objects are placed in `world/isles.js` by kind and drawn by `makeFolk` in `render/beasts.js`.
+
+## Rooms and under the sea
+
+| File | Holds |
+|---|---|
+| `world/rooms.js` | `makeSpace` (a hollow from `open`, `floor` and `ceil` functions), the mine, sea cave, portal room, bunker, underground stream; `makeRooms` lists them all |
+| `world/base.js` | Submarine Base, part of the sea cave: `ROOMS`, `LAMPS`, `dressBase` |
+| `world/below.js` | Rooms under the Outpost: `BELOW`, `HATCHES`, `dressBelow` |
+| `world/tube.js` | Tunnel under the sea |
+| `world/deep.js` | The submarine's sea: `WAY`, `seabed`, `roof`, `SIGHTS`, `GOODS`, `RUBY` |
+| `world/sealife.js` | Where whales and dolphins swim |
+
+## Moving a place
+
+1. Change it in `world/layout.js` or `world/far.js`.
+2. Find its other users: `grep -rnow LONG_JETTY src test tools`. Some neighbours have constants of their own (a jetty, the `CRANE` on it and `JETTY_BOAT`).
+3. Check the maps, below.
+4. Run `node test/walk.mjs` and the play part for that place.
+
+## Adding to a place
+
+- Building or deck: `world/world.js`, with the builders in `world/tools.js`.
+- Furniture: `world/dressing.js`, measured from the middle of the building.
+- Something the player uses: give it a spot (`S.name = ...`), then follow `gameplay.md`.
+- New room: a `makeSpace` in `world/rooms.js`, listed in `makeRooms`; ways in and out with `go(...)` in the game; `render/interior.js` draws it.
+
+## Maps in the Journal
+
+- `src/map.jpg` (main islands) is a fixed picture; no script here makes it. A moved place will no longer match it, so tell the user.
+- `src/map-west.svg` and `src/map-north.svg` are generated. After changing a far island run `node tools/draw-maps.mjs`; symbols and labels are in that script.
+- Ticks for discovered areas: `MAPS` in `ui.js`, from `AREAS` (`game/game.js`) and `ISLE_AREAS` (`game/isles.js`). If a map's crop changes, change its box in `MAPS`.
+- The mine's map is drawn by `cavemap.js` from the room itself.
