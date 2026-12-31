@@ -3,6 +3,7 @@ import { AREAS } from './game/game.js';
 import { ISLE_AREAS, NAMES } from './game/isles.js';
 import { BOOKMARKS, isleOf } from './game/bookmarks.js';
 import { DIALS, found } from './game/deep.js';
+import { facing } from './game/subs.js';
 import { airText, diving } from './game/dive.js';
 import { jetting } from './game/starship.js';
 import { SIGHTS } from './world/deep.js';
@@ -22,7 +23,7 @@ const MAPS = {
 };
 
 export function makeUI(settings, on) { // on: play, fresh, resume, close, setting, stuck, title, safe, skip, again, explore, visit, picture, cave
-  const ui = { open: null, cave: () => on.cave() }, panels = ['title', 'menu', 'book', 'note', 'safe', 'wear', 'how', 'set', 'sure', 'end']; let sayUntil = 0, unread = false, back = null, tab = 'pages', game = null, focusFrom = null, wasKeys = '', wasTime = '', wasSub = '';
+  const ui = { open: null, cave: () => on.cave() }, panels = ['title', 'menu', 'book', 'note', 'safe', 'wear', 'how', 'set', 'sure', 'end']; let sayUntil = 0, unread = false, back = null, tab = 'pages', game = null, focusFrom = null, wasKeys = '', wasTime = '', wasSub = '', wasWay = -1;
   ui.show = (id, from = null) => {
     if (!ui.open) focusFrom = document.activeElement; ui.open = id; back = from; for (const p of panels) $(p).hidden = p !== id; $('hud').hidden = !!id; document.body.classList.toggle('paused', !!id && id !== 'title' && id !== 'end');
     if (id) { const f = $(id).querySelector('[data-first]') || $(id).querySelector('button'); f?.focus({ preventScroll: true }); $(id).scrollTop = 0; } else focusFrom?.blur?.();
@@ -37,6 +38,7 @@ export function makeUI(settings, on) { // on: play, fresh, resume, close, settin
     const time = diving(g) ? `Air ${airText(g)}` : clock(g.S.t); if (time !== wasTime) $('timer').textContent = wasTime = time;
     if (sayUntil && performance.now() > sayUntil) ui.quiet(); const T = c.device === 'touch', label = g.prompt(), tip = settings.hints ? g.tip(T) : '', m = g.S.mode, armed = m === 'gun' || (m === 'jeep' && g.mounted());
     { const u = m === 'sub' && g.sub, now = u ? [...DIALS.map(d => u.dials[d.id]), u.lever, u.sonarText, found(g), Math.round(-u.y), T].join('|') : ''; if (now !== wasSub) { wasSub = now; $('subdash').hidden = $('lever').hidden = !u; if (u) { const L = $('lever'); L.dataset.at = u.lever; L.setAttribute('aria-valuenow', u.lever); L.setAttribute('aria-valuetext', ['Down', 'Stay', 'Up'][u.lever + 1]); for (const k of L.querySelectorAll('kbd')) k.hidden = T; DIALS.forEach((d, i) => { const b = $('subdials').children[i], n = u.dials[d.id], last = d.marks.length - 1; b.querySelector('i').style.transform = `rotate(${-130 + n / last * 260}deg)`; b.querySelector('b').textContent = d.marks[n]; b.querySelector('small').textContent = d.name; b.setAttribute('aria-label', `${d.name}: ${d.marks[n]}`); b.querySelector('kbd').hidden = T; }); $('subinfo').textContent = [`Depth ${Math.max(0, Math.round(-u.y))} m`, `Seen: ${found(g)} of ${SIGHTS.length}`, u.sonarText].filter(Boolean).join('   '); } } }
+    if (m === 'sub' && g.sub) { const f = facing(g, g.sub), c = $('compass'); if (f.deg !== wasWay) { wasWay = f.deg; c.querySelector('i').style.transform = `rotate(${f.deg}deg)`; c.querySelector('b').textContent = f.mark; c.setAttribute('aria-label', `Compass: facing ${f.name}`); } }
     const key = [label, tip, T, m, armed, g.p.mode, g.flying, refused].join('|'); if (key === wasKeys) return; wasKeys = key; $('fly').setAttribute('aria-pressed', !!g.flying);
     $('reach').hidden = T || !label || refused; if (label) $('reach').innerHTML = `<kbd>E</kbd> ${esc(label)}`; $('tip').hidden = !tip || refused; $('tip').textContent = tip; $('click').hidden = !refused;
     $('cross').hidden = ['jeep', 'bike', 'boat', 'plane', 'lounger', 'trolley', 'sub', 'dragon', 'dinghy'].includes(m); $('cross').classList.toggle('near', !!label && (m === 'foot' || m === 'wolf')); $('scope').hidden = m !== 'scope'; $('sight').hidden = !armed;
@@ -48,7 +50,7 @@ export function makeUI(settings, on) { // on: play, fresh, resume, close, settin
   ui.dark = v => { const f = $('fade'); f.textContent = ''; f.style.transition = 'none'; f.style.opacity = v; };
 
   // ---- the submarine's dials: a press turns one to its next mark, and round again ----
-  $('subdials').innerHTML = DIALS.map(d => `<button type="button" data-dial="${d.id}"><span><i></i></span><b></b><small></small><kbd>${d.keys}</kbd></button>`).join('');
+  $('subdials').innerHTML = DIALS.map(d => `<button type="button" data-dial="${d.id}"><span><i></i></span><b></b><small></small><kbd>${d.keys}</kbd></button>`).join('') + '<div id="compass" role="img"><span><u>N</u><u>E</u><u>S</u><u>W</u><i></i></span><b></b><small>Facing</small></div>';
   let turned = -999; $('subdials').addEventListener('pointerdown', e => { const b = e.target.closest('button'); if (!b) return; e.preventDefault(); turned = e.timeStamp; on.dial(b.dataset.dial, 1); });
   $('subdials').addEventListener('click', e => { const b = e.target.closest('button'); if (b && e.detail === 0 && e.timeStamp - turned > 700) on.dial(b.dataset.dial, 1); });
 

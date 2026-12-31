@@ -14,7 +14,7 @@ Spoilers! Paths are under `src`.
 | `game/starship.js` | The bracelet, the waterfall cave, the star ship's puzzles, the spacewalk: `freshStar`, `cosmicThings`, `shipThings`, `orbitThings`, `starStep` |
 | `game/below.js` | Rooms under the Outpost, and the safe (`CODE`) |
 | `game/fuses.js` | Stock room panel: `SOCKETS`, `LEVERS` |
-| `game/base.js`, `game/subs.js` | Submarine Base; where each submarine is, mooring, the grapple |
+| `game/base.js`, `game/subs.js` | Submarine Base; where each submarine is, mooring, the grapple, the compass (`facing`) |
 | `game/deep.js` | On board the submarine: `DIALS`, sights, salvage, creatures |
 | `game/tube.js` | Tunnel under the sea |
 | `game/bike.js` | Motorbike: finding its parts, and riding |

@@ -10,7 +10,8 @@ import { around, touch } from '../src/world/bounce.js';
 import { movers } from '../src/game/movers.js';
 import { inside } from '../src/world/stuff.js';
 import { ANSWER, mend } from '../src/game/fuses.js';
-import { along, GOOD_AT, GOODS, LENGTH, MOUTH, NORTH, seabed, toSub, toWorld, VOLCANO, where } from '../src/world/deep.js';
+import { along, GOOD_AT, GOODS, LENGTH, MOUTH, NORTH, RUBY, seabed, toSub, toWorld, VOLCANO, where } from '../src/world/deep.js';
+import { facing } from '../src/game/subs.js';
 import { boatFits, jeepFits, jeepInside, wrap } from '../src/game/vehicles.js';
 
 let failed = 0; const only = process.argv[2]?.toLowerCase();
@@ -146,7 +147,10 @@ part('Stock room', () => {
 part('Under way', () => {
   const D = b0 => b0.g.sub, goto = (pts, most = 120, slow = 1) => { let t = 0; for (const [x, z] of pts) { const u = D(b); while (Math.hypot(x - u.x, z - u.z) > 6) { const a = wrap(Math.atan2(u.x - x, u.z - z) - u.yaw); b.wait(DT, { fwd: Math.abs(a) > 1 ? 0.25 : slow, side: -Math.max(-1, Math.min(1, a * 2)) }); if ((t += DT) > most || S().mode !== 'sub') return false; } } return true; };
   const at = () => { const u = D(b); return u ? `${where(u.x, u.z).part} ${u.x.toFixed(1)},${u.y.toFixed(1)},${u.z.toFixed(1)} yaw ${u.yaw.toFixed(2)}` : b.at(); }, way = (a, c) => { const l = []; for (let s = a; s <= c; s += 6) { const q = along(s); l.push([q.x, q.z]); } return l; };
-  fresh(); mend(S()); g.go('below', 48, 3, 0.5, -Math.PI / 2); check('gets in', b.use('sub', /Climb/) && S().mode === 'sub' && S().space === 'deep', b.why); check('can get out at once', /Get out/.test(g.prompt())); g.act(); check('stands beside it', S().mode === 'foot' && S().space === 'below' && b.go(42, 3), b.at()); b.use('sub', /Climb/);
+  fresh(); mend(S());
+  { const q = Math.PI / 2, m = g.w.sites.seaMouth, a = toSub(m.outX, m.outZ), c = toSub(m.x, m.z), east = m.x - m.outX, north = m.outZ - m.z, right = (Math.atan2(east, north) * 180 / Math.PI + 360) % 360, off = v => Math.abs(wrap((v - right) * Math.PI / 180)) < 0.03; const sea = facing(g, { ...a, yaw: Math.atan2(a.x - c.x, a.z - c.z) }).deg, cave = facing(g, { x: NORTH, z: 35, yaw: 0 }).deg;
+    check('the compass: out of the dock is east, and turning left makes it north', [0, q, 2 * q, -q].map(yaw => facing(g, { x: 0, z: 0, yaw }).mark).join() === 'E,N,W,S'); check('the compass is right going in under the mountain, and does not jump', off(sea) && off(cave), [right, sea, cave]); }
+  g.go('below', 48, 3, 0.5, -Math.PI / 2); check('gets in', b.use('sub', /Climb/) && S().mode === 'sub' && S().space === 'deep', b.why); check('can get out at once', /Get out/.test(g.prompt())); g.act(); check('stands beside it', S().mode === 'foot' && S().space === 'below' && b.go(42, 3), b.at()); b.use('sub', /Climb/);
   b.wait(12, { fwd: 1 }); check('cannot leave without diving', where(D(b).x, D(b).z).part === 'dock', at()); b.wait(3, { fwd: -1 }); g.lever(-1); b.wait(2.5); g.lever(0); b.wait(1); { const y = D(b).y; check('dives', y < -4, at()); b.wait(3); check('the lever in the middle stays at this depth', Math.abs(D(b).y - y) < 0.2, at()); } g.lever(1); b.wait(4); check('the lever up comes up', D(b).y > -0.1, at()); g.lever(-1); b.wait(2.6); g.lever(0); check('no getting out down here', /Toot/.test(g.prompt()) ); g.act(); check('toots instead', S().mode === 'sub');
   check('through the tunnel', goto(way(6, MOUTH)), at()); check('down the river', goto(way(MOUTH, LENGTH)), at()); { const l = S().sights.join(); check('sights on the way', ['eels', 'bath', 'ducks', 'turtles'].every(k => l.includes(k)), l); }
   { const t = g.save(), q = JSON.parse(t); check('a save stays in the submarine', q.space === 'deep' && q.mode === 'sub' && q.sights.length >= 4); const o = at(); g.load(t); check('and it loads there', S().mode === 'sub' && at() === o, `${o} > ${at()}`); }
@@ -419,7 +423,7 @@ const isleKit = () => { // helpers for the two islands
 };
 part('Ruby quest', () => {
   const { goto, fetch, home, offer, trip, N } = baseKit(), { mark, again, press, through } = isleKit(); fresh(); mend(S()); Object.assign(S().subs.yellow, { x: N - 5.4, z: 11, yaw: 0, arm: true }); g.go('sea', -14, 11, 1.2, -1.5);
-  check('the ruby is under the water', S().items.ruby.at === 'deep' && !GOODS.includes('ruby')); b.use('subyellow', /Climb/); trip(); goto([[N + 27, -120], [N + 30, -170]]); fetch('ruby'); check('home with it', home() && /jetty/.test(offer()), offer()); g.act();
+  check('the ruby is under the water', S().items.ruby.at === 'deep' && !GOODS.includes('ruby')); b.use('subyellow', /Climb/); trip(); goto([[N - 30, -120], [N - 34, -160]]); fetch('ruby'); check('home with it', home() && /jetty/.test(offer()), offer()); g.act();
   check('on dry land, and not counted as salvage', S().items.ruby.at === 'world' && !S().landed.length && S().pages.includes('ruby')); again(); g.stop(); const n = g.rooms.sea.spots.slab; g.go('sea', 8, -45, 12, 0);
   use('slab', /smooth rock/, 'finds the smooth rock'); check('it stays shut without the ruby', !S().ruby && S().pages.includes('door')); mark('Submarine Base'); use('ruby', /Pick up the ruby/); check('up the ladder with it in his arms', b.go(14, -33.55, 0.3) && b.follow([[14, -36]], { limit: 15, until: () => p.mode === 'foot' && p.z < -35, near: 0.4 }) && p.y > 8.5, b.at());
   check('up to the door', b.go(14, -44.5, 0.6) && b.go(n[0], n[2] - 1.2, 0.6), b.at()); { const y = p.y; b.follow([[n[0], n[2] + 2]], { limit: 2 }); check('the door is solid', p.z < n[2] + 0.2 && p.y > y - 0.5, b.at()); }
@@ -427,6 +431,7 @@ part('Ruby quest', () => {
   const enter = () => b.follow([[n[0], n[2] - 1], [n[0], n[2] + 3]], { limit: 8, until: () => S().space === 'vault' }) && S().space === 'vault'; check('into the secret room', enter() && S().pages.includes('portal'), b.at()); check('out again', b.go(0, 9, 0.5) && b.follow([[0, 12]], { limit: 6, until: () => S().space === 'sea' }) && S().space === 'sea', b.at()); b.wait(1); check('and he stays out', S().space === 'sea'); check('in again', enter(), b.at());
   check('the ring is awake the first time', S().portal === 'west'); mark('Portal room'); check('Luke\'s own button puts it to sleep', press('home') && through() === 'vault'); mark('Portal room'); for (const [id, other] of [['west', 'north'], ['north', 'west']]) { check('presses ' + id, press(id) && S().portal === id, b.why); again(); check('  only one button is in', S().portal === id && !g.things().some(t => t.id === 'button-' + id) && g.things().some(t => t.id === 'button-' + other)); check('  and walks through', through() === id, b.at()); b.wait(3); check('  no bouncing back', S().space === id && S().portal === 'home'); check('  the map is there', !!S().seen['map' + id]); again(); check('  home again', S().space === id && through() === 'vault', b.at()); b.wait(3); check('  and he stays', S().space === 'vault' && S().portal === 'home'); }
   g.start(); check('a new game shuts the door', !S().ruby && !g.rooms.sea.slab.off && S().items.ruby.at === 'deep');
+  { const o = JSON.parse(g.save()); Object.assign(o.items.ruby, { x: N + 7, z: -192 }); g.load(JSON.stringify(o)); check('an older save has the ruby where it can be found', S().items.ruby.x === RUBY[0] && S().items.ruby.z === RUBY[2]); }
   { const o = JSON.parse(g.save()); for (const k of ['ruby', 'portal', 'egg', 'ship', 'fire', 'wolf', 'wolves', 'dinghy']) delete o[k]; for (const k of ['ruby', 'timber', 'rod', 'dragonegg']) delete o.items[k]; g.load(JSON.stringify(o)); b.wait(1); check('an older save has the islands too', S().items.ruby.at === 'deep' && S().wolves.length === 3 && S().portal === 'west'); }
 });
 part('Dragon Island', () => {
