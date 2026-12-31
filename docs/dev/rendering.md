@@ -52,6 +52,7 @@ Nothing here has automated tests: build, open the game and look. See "Seeing a c
 | File | Draws |
 |---|---|
 | `interior.js` | Any room: rock, boxes, lamp light baked into the colours |
+| `starship.js` | Cave paintings, star ship, spacewalk, the islands seen from space (`addSpace`), the speck in the sky (`addSpeck`) |
 | `base.js` | Submarine Base |
 | `tracker.js` | The map tables with little moving models |
 | `seaview.js` | The sea outside the long window of Wolf Island's bunker |

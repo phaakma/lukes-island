@@ -6,6 +6,7 @@ import { baseCeil, baseOpen, baseShut, dressBase, LAMPS } from './base.js';
 import { dressBelow, BELOW } from './below.js';
 import { makeTube } from './tube.js';
 import { makeFar } from './isles.js';
+import { makeCosmic, makeOrbit, makeStarship } from './starship.js';
 import { U, V } from './tools.js';
 
 const WOOD = 0x9c7b52, DARKWOOD = 0x6e5138, STEEL = 0x6c7274, DARK = 0x35383a, KHAKI = 0xb3a274, OLIVE = 0x5f6b45, SACK = 0xb79d6e, CREAM = 0xf0e6cc;
@@ -162,7 +163,7 @@ function makeVault() {
   s.sign('THREE ISLANDS\nONE DOOR', -1.42, 1.7, 8.2, Math.PI / 2, 1.5, 0.5, 'carved'); s.spots.exit = [0, 1.2, 11.7]; return s;
 }
 // A ring to walk through, and a board of buttons beside it. The same on every island; see isles.js for theirs.
-function ringAt(s, x, y, z, yaw) { const c = Math.cos(yaw), n = Math.sin(yaw), at = [x + c * 2.75 + n * 0.7, y, z - n * 2.75 + c * 0.7]; s.spots.portal = { x, y, z, yaw, panel: at }; for (const e of [-1.95, 1.95]) s.box(x + c * e, y + 1.8, z - n * e, 0.7, 3.6, 0.6, yaw, 0, { hidden: true }); s.box(at[0], y + 0.8, at[2], 0.7, 1.6, 0.3, yaw, 0, { hidden: true }); }
+function ringAt(s, x, y, z, yaw, board = true) { const c = Math.cos(yaw), n = Math.sin(yaw), at = [x + c * 2.75 + n * 0.7, y, z - n * 2.75 + c * 0.7]; s.spots.portal = { x, y, z, yaw, panel: at }; for (const e of [-1.95, 1.95]) s.box(x + c * e, y + 1.8, z - n * e, 0.7, 3.6, 0.6, yaw, 0, { hidden: true }); if (board) s.box(at[0], y + 0.8, at[2], 0.7, 1.6, 0.3, yaw, 0, { hidden: true }); }
 
 // ---- the underground stream, from the lake to the sea on the north island: full of water to the roof ----
 const GOLD = 0xd6a02c, STONE = 0x9a958b, FLOW = [[0, -6], [0, 8], [5, 20], [-5, 34], [-4, 48], [7, 60], [9, 74], [1, 86], [0, 102]], NOOK = [[7, 60], [15, 63], [19, 58]], CAVE = [-6, 42];
@@ -195,4 +196,4 @@ function makeBunker() {
   k.bunk(-6.8, 3.4); k.bunk(-6.8, 6.4); k.locker(-3, 7.5, Math.PI); k.locker(-3.8, 7.5, Math.PI, OLIVE); S.locker = [-3, 1.1, 7.2]; k.table(5, 7.2, 3, 0.9); k.shelf(5, 2.4, 3); for (let i = 0; i < 4; i++) s.put(4 + i * 0.55, 0.8, 7.2, 0.4, 0.3, 0.4, [0xc2913a, 0xb3261e, OLIVE, STEEL][i], { solid: false, shape: 'y' }); S.tins = [4.8, 1, 7.1]; s.put(-7.4, 0, -6, 0.9, 1.1, 2, DARK); s.put(-7.2, 1.1, -6, 0.5, 0.5, 1.4, STEEL, P); S.radio = [-7, 1.4, -6]; s.put(0, 0, -10, 0.3, 3.6, 0.3, STEEL, { shape: 'y' }); s.put(0, 1.3, -9.8, 0.7, 0.3, 0.3, DARK, P); S.scope = [0, 1.5, -9.7];
   s.sign('UNDERWATER LOUNGE\nNo tapping on the glass', 0, 3.25, -2.12, Math.PI, 3.4, 0.6); s.sign('BUNKER W', 0, 2.35, 7.9, 0, 1.6, 0.4); return s;
 }
-export const makeRooms = () => ({ mine: makeMine(), sea: makeSeaCave(), below: makeBelow(), tube: makeTube(makeSpace), vault: makeVault(), bunker: makeBunker(), stream: makeStream(), ...makeFar() });
+export const makeRooms = () => ({ mine: makeMine(), sea: makeSeaCave(), below: makeBelow(), tube: makeTube(makeSpace), vault: makeVault(), bunker: makeBunker(), stream: makeStream(), cosmic: makeCosmic(makeSpace, pathDist), ship: makeStarship(makeSpace, ringAt), orbit: makeOrbit(makeSpace), ...makeFar() });

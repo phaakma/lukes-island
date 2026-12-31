@@ -32,6 +32,7 @@ Creatures and special objects are placed in `world/isles.js` by kind and drawn b
 | File | Holds |
 |---|---|
 | `world/rooms.js` | `makeSpace` (a hollow from `open`, `floor` and `ceil` functions), the mine, sea cave, portal room, bunker, underground stream; `makeRooms` lists them all |
+| `world/starship.js` | The cave behind the waterfall (`makeCosmic`), the star ship (`makeStarship`; its rooms are the list `R`, three decks side by side in one plan), outside it (`makeOrbit`, `HULL`, `TETHER`) |
 | `world/base.js` | Submarine Base, part of the sea cave: `ROOMS`, `LAMPS`, `dressBase` |
 | `world/below.js` | Rooms under the Outpost: `BELOW`, `HATCHES`, `dressBelow` |
 | `world/tube.js` | Tunnel under the sea |

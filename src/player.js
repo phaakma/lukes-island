@@ -71,10 +71,10 @@ function grabLadder(w, p, ux, uz) {
 }
 
 // Move one time step. (dx, dz) is the wanted direction in world axes, up to length 1.
-export function step(w, p, { dx, dz, run, jump, pace = 1 }, dt) {
+export function step(w, p, { dx, dz, run, jump, pace = 1, leap = 1 }, dt) {
   const parts = Math.ceil((run ? SPEED.run : SPEED.walk) * pace * dt / 0.25); // short moves, so that nobody runs through a wall
-  if (parts > 1) { const n = p.rescues; for (let i = 0; i < parts && p.rescues === n; i++) step(w, p, { dx, dz, run, jump: jump && !i, pace }, dt / parts); return; }
-  const len = Math.hypot(dx, dz), ux = len > 0.01 ? dx / len : 0, uz = len > 0.01 ? dz / len : 0;
+  if (parts > 1) { const n = p.rescues; for (let i = 0; i < parts && p.rescues === n; i++) step(w, p, { dx, dz, run, jump: jump && !i, pace, leap }, dt / parts); return; }
+  const pull = w.pull?.(p.x, p.z) ?? 1, len = Math.hypot(dx, dz), ux = len > 0.01 ? dx / len : 0, uz = len > 0.01 ? dz / len : 0;
   if (p.mode === 'ladder') return onLadder(w, p, ux, uz, len, jump, dt);
   if (p.mode === 'foot' && len > 0.01 && grabLadder(w, p, ux, uz)) return;
 
@@ -99,10 +99,10 @@ export function step(w, p, { dx, dz, run, jump, pace = 1 }, dt) {
   p.mode = 'foot';
   // hill: since he last stood still or ran, all the ground below was a slope he could have run down. No cliff, roof edge or ledge.
   if (p.under - s.h > 0.6 || (!s.deck && s.steep > STEEP)) p.hill = false; p.under = s.h;
-  if (p.on && jump) { p.vy = JUMP; p.on = false; p.high = Math.max(p.high, p.y); }
+  if (p.on && jump) { p.vy = JUMP * leap; p.on = false; p.high = Math.max(p.high, p.y); }
   if (p.on && p.y - s.h < 0.6 || wet && s.h > p.y) { p.y = s.h; p.vy = 0; p.on = true; }
   else {
-    p.on = false; p.vy -= GRAVITY * dt; p.y += p.vy * dt; p.high = Math.max(p.high, p.y);
+    p.on = false; p.vy -= GRAVITY * pull * dt; p.y += p.vy * dt; p.high = Math.max(p.high, p.y);
     if (p.y > Math.max(s.h, level - 1) || p.vy > 0) return;
     p.y = Math.max(s.h, level - 1); p.vy = 0; p.on = true;
     if (s.h < level - 0.3) p.high = p.y; // water breaks the fall
@@ -119,7 +119,7 @@ export function step(w, p, { dx, dz, run, jump, pace = 1 }, dt) {
     if (p.slide > 5) rescue(w, p);
     return;
   }
-  if (p.high - p.y > BAD_FALL && !p.hill) return rescue(w, p); // jumping down a hill is not a fall
+  if (p.high - p.y > BAD_FALL / pull && !p.hill) return rescue(w, p); // jumping down a hill is not a fall
   p.high = p.y; p.hill = true; p.slide = 0;
   if (s.deck?.bit) enterBit(w, p, s.deck.bit); else p.bit = p.back = null;
   p.still += dt;

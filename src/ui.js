@@ -4,6 +4,7 @@ import { ISLE_AREAS, NAMES } from './game/isles.js';
 import { BOOKMARKS, isleOf } from './game/bookmarks.js';
 import { DIALS, found } from './game/deep.js';
 import { airText, diving } from './game/dive.js';
+import { jetting } from './game/starship.js';
 import { SIGHTS } from './world/deep.js';
 import { clock, ENDING, HELP, ITEMS, LIST, PAGE_ONE, PAGES, NUDGES, POEM, timeTaken } from './game/text.js';
 import { HOME_OFFSET } from './world/layout.js';
@@ -21,7 +22,7 @@ const MAPS = {
 };
 
 export function makeUI(settings, on) { // on: play, fresh, resume, close, setting, stuck, title, safe, skip, again, explore, visit, picture, cave
-  const ui = { open: null, cave: () => on.cave() }, panels = ['title', 'menu', 'book', 'note', 'safe', 'how', 'set', 'sure', 'end']; let sayUntil = 0, unread = false, back = null, tab = 'pages', game = null, focusFrom = null, wasKeys = '', wasTime = '', wasSub = '';
+  const ui = { open: null, cave: () => on.cave() }, panels = ['title', 'menu', 'book', 'note', 'safe', 'wear', 'how', 'set', 'sure', 'end']; let sayUntil = 0, unread = false, back = null, tab = 'pages', game = null, focusFrom = null, wasKeys = '', wasTime = '', wasSub = '';
   ui.show = (id, from = null) => {
     if (!ui.open) focusFrom = document.activeElement; ui.open = id; back = from; for (const p of panels) $(p).hidden = p !== id; $('hud').hidden = !!id; document.body.classList.toggle('paused', !!id && id !== 'title' && id !== 'end');
     if (id) { const f = $(id).querySelector('[data-first]') || $(id).querySelector('button'); f?.focus({ preventScroll: true }); $(id).scrollTop = 0; } else focusFrom?.blur?.();
@@ -40,7 +41,7 @@ export function makeUI(settings, on) { // on: play, fresh, resume, close, settin
     $('reach').hidden = T || !label || refused; if (label) $('reach').innerHTML = `<kbd>E</kbd> ${esc(label)}`; $('tip').hidden = !tip || refused; $('tip').textContent = tip; $('click').hidden = !refused;
     $('cross').hidden = ['jeep', 'bike', 'boat', 'plane', 'lounger', 'trolley', 'sub', 'dragon', 'dinghy'].includes(m); $('cross').classList.toggle('near', !!label && (m === 'foot' || m === 'wolf')); $('scope').hidden = m !== 'scope'; $('sight').hidden = !armed;
     // Jump has the corner, as in other games. The action button keeps its place when there is no Jump, so tapping Jump never sets it off.
-    const walk = m === 'foot' && g.p.mode === 'foot', fly = m === 'foot' && (g.p.mode === 'fly' || g.p.mode === 'dive'); c.setPad(!T ? [] : [armed ? { id: 'fire', label: 'Fire', at: [0, 0], big: true } : null, { id: 'act', label: label || 'Nothing here', at: [1.4, 0], big: true, off: !label }, walk || m === 'wolf' ? { id: 'jump', label: 'Jump', at: [0, 0], big: true, plain: true } : null, walk ? { id: 'duck', label: 'Duck', at: [0, 1.35] } : null, fly ? { id: 'up', label: 'Up', at: [0, 0], big: true, plain: true } : null, fly ? { id: 'down', label: 'Down', at: [0, 1.35] } : null].filter(Boolean));
+    const walk = m === 'foot' && g.p.mode === 'foot', fly = m === 'foot' && (g.p.mode === 'fly' || g.p.mode === 'dive' || jetting(g)); c.setPad(!T ? [] : [armed ? { id: 'fire', label: 'Fire', at: [0, 0], big: true } : null, { id: 'act', label: label || 'Nothing here', at: [1.4, 0], big: true, off: !label }, walk || m === 'wolf' ? { id: 'jump', label: 'Jump', at: [0, 0], big: true, plain: true } : null, walk ? { id: 'duck', label: 'Duck', at: [0, 1.35] } : null, fly ? { id: 'up', label: 'Up', at: [0, 0], big: true, plain: true } : null, fly ? { id: 'down', label: 'Down', at: [0, 1.35] } : null].filter(Boolean));
   };
   ui.unread = v => { unread = v; $('journal').classList.toggle('new', v); };
   ui.fade = (seconds = 0.7, text = '') => { const f = $('fade'); f.textContent = text; f.style.transition = 'none'; f.style.opacity = 1; f.offsetWidth; f.style.transition = `opacity ${seconds}s ease-in`; f.style.opacity = 0; };
@@ -64,11 +65,11 @@ export function makeUI(settings, on) { // on: play, fresh, resume, close, settin
   ui.book = (g, which) => {
     game = g; tab = which || tab; const s = g.S; ui.unread(false);
     $('pages').innerHTML = `<article><h2>Day 1</h2><p>${esc(PAGE_ONE[0])}</p><ul class="parts">${LIST.map(([id, n]) => { const done = s.fitted.includes(id), got = g.found(id); return `<li class="${done ? 'done' : ''}"><span>${esc(n)}</span>${done ? '' : got ? ' <i>found!</i>' : ''}</li>`; }).join('')}</ul><p>${esc(PAGE_ONE[1])}</p></article>${s.pages.map(pageHTML).join('')}`;
-    const gems = ['diamond1', 'diamond2', 'gem1', 'gem2', 'gem3', 'gem4'].filter(g.has).length, pack = Object.keys(s.items).filter(id => g.has(id) && !ITEMS[id].gem).map(id => (id === 'poem' ? '<button type="button" class="link" data-poem>a poem in an old tin</button>' : id === 'cavemap' ? '<button type="button" class="link" data-cave>a map of the Diamond Mine</button>' : id === 'map' ? 'an army map' : esc('a ' + ITEMS[id].name)));
+    const gems = ['diamond1', 'diamond2', 'gem1', 'gem2', 'gem3', 'gem4'].filter(g.has).length, pack = Object.keys(s.items).filter(id => g.has(id) && !ITEMS[id].gem).map(id => (id === 'poem' ? '<button type="button" class="link" data-poem>a poem in an old tin</button>' : id === 'cavemap' ? '<button type="button" class="link" data-cave>a map of the Diamond Mine</button>' : id === 'map' ? 'an army map' : esc('a ' + ITEMS[id].name) + (id === 'bracelet' || id === 'moonboots' ? `${s.star.on[id] ? ' (I am wearing ' + (id === 'bracelet' ? 'it' : 'them') + ')' : ''}: <button type="button" class="link" data-dress="${id}">${s.star.on[id] ? 'take' : 'put'} the ${id === 'bracelet' ? 'bracelet' : 'boots'} ${s.star.on[id] ? 'off' : 'on'}</button>` : '')));
     if (gems) pack.push(gems === 1 ? 'one diamond' : `${gems} diamonds`); if (s.heap) pack.push('handfuls and handfuls of diamonds'); if (s.peach) pack.push('tinned peaches'); if (s.hand) pack.push(`in my hands: ${s.hand === 'ball' ? 'a beach ball' : 'the ' + esc(ITEMS[s.hand].name)}`);
     $('bag').innerHTML = pack.length ? pack.map(p => `<li>${p}</li>`).join('') : '<li>Nothing yet. Not even a sandwich.</li>';
-    const isle = s.space === 'west' ? 'west' : s.space === 'north' || s.space === 'bunker' || s.space === 'stream' ? 'north' : '', M = MAPS[isle || 'luke'], map = isle ? !!s.seen?.['map' + isle] : g.has('map');
-    if ($('mapimg').getAttribute('src') !== M.picture) $('mapimg').src = M.picture; $('mapimg').alt = M.alt; $('nomap').textContent = M.none;
+    const isle = s.space === 'west' ? 'west' : s.space === 'north' || s.space === 'bunker' || s.space === 'stream' || s.space === 'cosmic' ? 'north' : '', M = MAPS[isle || 'luke'], map = s.space === 'ship' || s.space === 'orbit' ? false : isle ? !!s.seen?.['map' + isle] : g.has('map');
+    if ($('mapimg').getAttribute('src') !== M.picture) $('mapimg').src = M.picture; $('mapimg').alt = M.alt; $('nomap').textContent = s.space === 'ship' || s.space === 'orbit' ? 'I am off the edge of every map I have. The best map of all is out of the big window.' : M.none;
     $('ticks').innerHTML = map ? M.ticks.filter(t => g.visited(isle ? `${isle}:${t[0]}` : t[0])).map(([n, x, y]) => `<svg viewBox="0 0 40 40" style="left:${x}%;top:${y}%" role="img" aria-label="${n}: visited"><path d="M6 22 L15 33 L35 5"/></svg>`).join('') : ''; $('mapbox').hidden = !map; $('nomap').hidden = map;
     ui.tab(tab); ui.show('book'); if (tab === 'pages') { const l = $('pages').lastElementChild; $('pages').scrollTop = l === $('pages').firstElementChild ? 0 : l.offsetTop - 60; }
   };
@@ -83,6 +84,9 @@ export function makeUI(settings, on) { // on: play, fresh, resume, close, settin
   $('dials').onclick = e => { const b = e.target.closest('button'); if (!b) return; const up = b.dataset.up !== undefined, i = +(up ? b.dataset.up : b.dataset.down); dial[i] = (dial[i] + (up ? 1 : 9)) % 10; drawDials(); on.tick(); };
   $('trysafe').onclick = () => { if (!on.safe([...dial])) { $('safemsg').textContent = 'Clunk. It stays shut.'; const d = $('dials'); d.classList.remove('no'); d.offsetWidth; d.classList.add('no'); } };
   ui.safe = () => { $('safemsg').textContent = 'Three dials: red, white and blue.'; drawDials(); ui.show('safe'); };
+
+  // ---- the bracelet: on his wrist, or in the backpack for later. Closing it any other way leaves it in the backpack ----
+  ui.wear = () => ui.show('wear'); $('wearyes').onclick = () => { on.close(); on.dress('bracelet', true); }; $('wearno').onclick = () => { on.close(); on.dress('bracelet', false); };
 
   // ---- menus ----
   ui.title = (saved, note = '') => { $('continue').hidden = !saved; $('start').textContent = saved ? 'New game' : 'Play'; $('start').classList.toggle('main', !saved); $('start').toggleAttribute('data-first', !saved); $('titlenote').textContent = note; ui.show('title'); };
@@ -115,7 +119,7 @@ export function makeUI(settings, on) { // on: play, fresh, resume, close, settin
   click('continue', () => on.play()); click('start', () => { if ($('continue').hidden) on.fresh(); else ui.sure('title'); }); ui.sure = from => { ui.show('sure', from); }; click('sureyes', () => on.fresh()); click('sureno', () => ui.back());
   click('resume', () => on.close()); click('m-stuck', () => on.stuck()); click('backjeep', () => on.stuck('jeep')); click('backboat', () => on.stuck('boat')); click('backsub', () => on.stuck('sub')); click('backbike', () => on.stuck('bike')); click('m-new', () => ui.sure('menu')); click('m-title', () => on.title()); click('again', () => on.fresh()); click('explore', () => on.explore());
   for (const b of document.querySelectorAll('[data-how]')) b.onclick = () => ui.how(on.touch(), ui.open); for (const b of document.querySelectorAll('[data-set]')) b.onclick = () => { ui.show('set', ui.open); showDev(); }; for (const b of document.querySelectorAll('[data-back]')) b.onclick = () => ui.back(); for (const b of document.querySelectorAll('[data-tab]')) b.onclick = () => ui.tab(b.dataset.tab);
-  $('bag').onclick = e => { const id = e.target.closest('[data-poem]') ? 'poem' : e.target.closest('[data-cave]') ? 'cavemap' : ''; if (id) ui.note({ id }, true); };
+  $('bag').onclick = e => { const d = e.target.closest('[data-dress]')?.dataset.dress; if (d) { on.dress(d, !game.S.star.on[d]); ui.book(game, tab); $('bag').querySelector(`[data-dress="${d}"]`)?.focus(); return; } const id = e.target.closest('[data-poem]') ? 'poem' : e.target.closest('[data-cave]') ? 'cavemap' : ''; if (id) ui.note({ id }, true); };
   addEventListener('keydown', e => { if (!ui.open || e.repeat) return; const quit = e.code === 'Escape' || (['KeyJ', 'KeyM', 'Tab'].includes(e.code) && ui.open === 'book') || (e.code === 'KeyE' && ['note', 'book'].includes(ui.open)); if (quit && !(e.code === 'Tab' && e.shiftKey)) { e.preventDefault(); if (e.code === 'KeyM' && tab !== 'map') return ui.tab('map'); if (e.code === 'KeyJ' && tab !== 'pages') return ui.tab('pages'); ui.back(); } });
 
   // ---- words over a film ----

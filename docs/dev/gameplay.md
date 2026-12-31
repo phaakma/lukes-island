@@ -11,6 +11,7 @@ Spoilers! Paths are under `src`.
 | `game/isles.js` | Dragon Island and Wolf Island, portals, the ruby quest: `freshIsles`, `isleThings`, `isleStep`, `ISLE_AREAS` |
 | `game/pack.js` | Wolf whistle and collar |
 | `game/dive.js` | Scuba gear, air, the underground stream |
+| `game/starship.js` | The bracelet, the waterfall cave, the star ship's puzzles, the spacewalk: `freshStar`, `cosmicThings`, `shipThings`, `orbitThings`, `starStep` |
 | `game/below.js` | Rooms under the Outpost, and the safe (`CODE`) |
 | `game/fuses.js` | Stock room panel: `SOCKETS`, `LEVERS` |
 | `game/base.js`, `game/subs.js` | Submarine Base; where each submarine is, mooring, the grapple |
@@ -71,6 +72,16 @@ In the right function (`outThings`, `things` by space, `isleThings`, `belowThing
 ## Saves
 
 `g.load` lays the save over `fresh()`. A new **top-level** field or item gets its default in old saves. A new key **inside** an existing object does not: read it with a fallback (`s.seen.x || 0`) or repair it in `g.load`. State must survive `JSON.stringify`.
+
+## The star bracelet and the star ship
+
+State is `g.S.star`; `setStar` repairs it in old saves and resets what is not saved (`g.song`, `g.warp`, `g.jet`).
+
+- `behindFalls` lets Luke through the waterfall. Nothing outside may hint at it: no map tick, bookmark or `HELP` row before it is found.
+- The `bracelet` event opens the `wear` panel (wear, or backpack). The backpack list has a put on/take off button for whatever `dress` knows; `wearing(g, id)` says what is on.
+- While he wears it, every ring calls `toShip`, which keeps the space in `star.from`; the ship's ring calls `fromShip`.
+- Three crystals wake the engine: the bouncing room, the star song (`touch`, `sing`), and outside in space. The captain's code is `ORDER`, painted in the cave.
+- A game saved in `orbit` starts again in the airlock (`airlock`).
 
 ## Tests
 

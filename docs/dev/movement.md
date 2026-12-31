@@ -14,6 +14,8 @@ Spoilers! Speeds are metres a second. Paths are under `src`.
 | Submarine | `game/deep.js` | `subStep`; routes and depths in `world/deep.js` (`where`, `seabed`, `roof`) |
 | River rafting and parachute | `game/ride.js` | `SINK`, `makeRides` |
 | Scuba diving | `game/dive.js` | `AIR` (seconds), `SWIM` (usual, fast), `FLOW`, `diveStep` |
+| Spacewalk jets, the line, the winch | `game/starship.js` | `JET`, `REEL`, `jetStep`; `TETHER` and `outside` in `world/starship.js` |
+| Moon boots, the bouncing room | `game/starship.js`, `world/starship.js` | `LEAP`, `GYM_PULL` |
 | Developer Mode flying | `game/soar.js` | `SOAR`, `soarStep` |
 | Riding a wolf | `game/isles.js` | `GALLOP` (times Luke's pace), `wolfStep`, `isleWalk` |
 | The leader wolf, the pack, a called wolf | `game/pack.js` | `LEADER` (times Luke's pace), `RUN`, `CATCHUP`, `packStep` |
@@ -47,4 +49,4 @@ Look at `dinghy` for a small complete example: `grep -rno ".\{0,60\}dinghy.\{0,8
 
 ## Tests
 
-`node test/walk.mjs` (reachability, falls), and `node test/play.mjs` with: `walking`, `solid things`, `jeep anywhere`, `river`, `motorbike`, `bike anywhere`, `under way` (submarine), `parachute`, `bouncing`, `flying`, `wolf`, `dragon`, `scuba`.
+`node test/walk.mjs` (reachability, falls), and `node test/play.mjs` with: `walking`, `solid things`, `jeep anywhere`, `river`, `motorbike`, `bike anywhere`, `under way` (submarine), `parachute`, `bouncing`, `flying`, `wolf`, `dragon`, `scuba`, `walk in space`.

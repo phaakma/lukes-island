@@ -69,10 +69,10 @@ export function makePortal(spot, shut) {
   let was = null, last = null;
   return {
     group,
-    update(time, here, chosen) {
+    update(time, here, chosen, awake = false) { // `awake`: alive whatever its buttons say, for the star bracelet
       if (here !== was) { was = here; paintPanel(q, here); map.needsUpdate = true; }
       const dt = last === null ? 1 : Math.min(0.1, Math.max(0, time - last)); last = time;
-      const alive = chosen !== here, u = swirl.material.uniforms; u.on.value += ((alive ? 1 : 0) - u.on.value) * Math.min(1, dt * 2.5); u.t.value = time; swirl.visible = u.on.value > 0.01;
+      const alive = awake || chosen !== here, u = swirl.material.uniforms; u.on.value += ((alive ? 1 : 0) - u.on.value) * Math.min(1, dt * 2.5); u.t.value = time; swirl.visible = u.on.value > 0.01;
       mark.color.set(0x3a4a50).lerp(new THREE.Color(0x8ff4ff), u.on.value * (0.85 + 0.15 * Math.sin(time * 1.6)));
       lamps.forEach((l, i) => { const lit = PLACES[i] === chosen; l.on.color.set(lit ? 0xffc21a : 0x54483c); l.halo.visible = lit; });
     },

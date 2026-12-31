@@ -28,7 +28,7 @@ function begin() {
     lever: n => { if (playing) { sound.wake(); g.lever(n); } },
     dial: (id, by) => { if (playing) { sound.wake(); g.dial(id, by); } },
     visit: i => { if (mode === 'title') { if (keep.get('save')) resume(true); else { films.stop(); g.start(); mode = 'play'; resume(); } } else resume(); if (!playing) return; g.visit(BOOKMARKS[i]); ui.fade(0.6); save(); },
-    skip: () => films.skip(), again: fresh, explore: () => { films.stop(); g.keepExploring(); mode = 'play'; resume(); ui.fade(1.2); save(); },
+    skip: () => films.skip(), again: fresh, dress: (id, v) => { g.dress(id, v); save(); }, explore: () => { films.stop(); g.keepExploring(); mode = 'play'; resume(); ui.fade(1.2); save(); },
   });
   const useSettings = () => { controls.speed = settings.speed; controls.invert = settings.invert; controls.sticky = settings.sticky; g.pace = settings.dev ? Math.max(0.5, Math.min(3, settings.walk)) : 1; if (!settings.dev) g.soar(false); $('devmark').hidden = $('fly').hidden = !settings.dev; sound.volume(); }; useSettings();
   for (const n of ['pointerup', 'keydown']) addEventListener(n, () => sound.wake()); // browsers allow sound only after a press
@@ -55,7 +55,7 @@ function begin() {
     stage?.event(name, d, g); sound.event(name, d, g, far);
     if (name === 'say') ui.say(d.text, d.seconds); else if (name === 'start') { stage.reset(g); controls.clear(); ui.quiet(); ui.unread(false); }
     else if (name === 'journal') { ui.unread(true); save(); } else if (name === 'note') { pause(); ui.note(d); } else if (name === 'safe') { if (d) { pause(); ui.safe(); } }
-    else if (name === 'fade') ui.fade(0.8); else if (name === 'rescue') { ui.fade(1.3, 'Back to safety'); controls.calm(); } else if (name === 'mode') { controls.calm(); saveSoon = 1; } else if (name === 'found' || name === 'space') saveSoon = 1;
+    else if (name === 'bracelet') { pause(); ui.wear(); } else if (name === 'fade') ui.fade(0.8); else if (name === 'rescue') { ui.fade(1.3, 'Back to safety'); controls.calm(); } else if (name === 'mode') { controls.calm(); saveSoon = 1; } else if (name === 'found' || name === 'space') saveSoon = 1;
     else if (name === 'ending') { const e = d; pause(); mode = 'end'; $('hud').hidden = true; if (g.before) keep.set('save', g.before); sound.pause(false); films.ending(e, () => { ui.end(e.diamonds, e.giant, e.time); }); }
   }
   let saveSoon = 0;

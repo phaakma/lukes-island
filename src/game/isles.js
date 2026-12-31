@@ -6,6 +6,7 @@ import { U, V, X, Z } from '../world/world.js';
 import { place, rescue, step } from '../player.js';
 import { drive, hitsWall, wrap } from './vehicles.js';
 import { CATCHES, GNOMES } from './text.js';
+import { cosmicThings, cosmicWalk, fromShip, orbitThings, shipThings, toShip, wearing } from './starship.js';
 import { LEADER, packStep, packThings } from './pack.js';
 
 export const ISLE_AREAS = { // name, how near, places: in the metres of each map
@@ -43,7 +44,7 @@ export function isleThings(g, t) {
     }); return;
   }
   if (HERE[s.space]) ringThings(g, add);
-  if (s.space === 'west') westThings(g, add, sound, say); else if (s.space === 'north') northThings(g, add, sound, say); else if (s.space === 'bunker') bunkerThings(g, add, sound, say);
+  if (s.space === 'west') westThings(g, add, sound, say); else if (s.space === 'north') northThings(g, add, sound, say); else if (s.space === 'bunker') bunkerThings(g, add, sound, say); else if (s.space === 'cosmic') cosmicThings(g, add); else if (s.space === 'ship') shipThings(g, add); else if (s.space === 'orbit') orbitThings(g, add);
 }
 function westThings(g, add, sound, say) {
   const s = g.S, S = g.rooms.west.spots, hand = s.hand;
@@ -102,11 +103,11 @@ function setShip(g) { const { folk, spots: S } = g.rooms.north; folk[S.patch].hi
 export function isleWalk(g, old) {
   const s = g.S, { p, rooms } = g, go = g.go;
   if (s.space === 'sea') { if (s.ruby && !(g.slab > 0) && Math.abs(p.x - SLAB.x) < SLAB.wide / 2 && p.z > SLAB.in && p.z < SLAB.in + 2.5 && p.y > SLAB.y - 1) { go('vault', 0, 10.2, 1, 0); g.page('portal'); } return; }
-  if (s.space === 'vault' && p.z > 11.2) return go('sea', SLAB.x, SLAB.z - 1.7, SLAB.y + 1, 0);
+  if (s.space === 'vault' && p.z > 11.2) return go('sea', SLAB.x, SLAB.z - 1.7, SLAB.y + 1, 0); if (s.space === 'cosmic') return cosmicWalk(g);
   const w = g.sp(), P = w.spots.portal;
-  if (HERE[s.space]) {
+  if (P) {
     const dx = p.x - P.x, dz = p.z - P.z, n = Math.sin(P.yaw), c = Math.cos(P.yaw), along = dx * n + dz * c, side = dx * c - dz * n;
-    if (s.portal !== HERE[s.space] && Math.abs(side) < RING && Math.abs(along) < 0.35 && Math.abs(p.y - P.y) < 1.5) return travel(g, s.portal);
+    if (Math.abs(side) < RING && Math.abs(along) < 0.35 && Math.abs(p.y - P.y) < 1.5) { if (s.space === 'ship') return fromShip(g); if (wearing(g, 'bracelet')) return toShip(g); if (s.portal !== HERE[s.space]) return travel(g, s.portal); }
   }
   if (!w.outdoor) return;
   if (p.mode === 'afloat' && w.offshore(p.x, p.z) > EDGE) { p.x = old.x; p.z = old.z; if (!(g.far > 0)) { g.say('Just sea out there. It is much too far to paddle home.'); g.far = 6; } }

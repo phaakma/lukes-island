@@ -33,10 +33,11 @@ Spoilers! Read this for work that crosses layers, or to look up a term. Each top
   | `out` | Mainland and Home Island | `world/world.js` |
   | `mine`, `sea`, `vault`, `bunker`, `stream` | Diamond Mine, sea cave with the submarine base, portal room, Wolf Island's bunker and underground stream | `world/rooms.js` |
   | `below`, `tube` | Under the Outpost, the tunnel under the sea | `world/below.js`, `world/tube.js` |
+  | `cosmic`, `ship`, `orbit` | Secret cave behind Wolf Island's waterfall, Star Ship Tuatara, outside it in space | `world/starship.js` |
   | `west`, `north` | Dragon Island, Wolf Island | `world/isles.js`, `world/far.js` |
 
   All answer the same questions (`surface`, `ground`, `waterLevel`, `solids`, `decks`, `spots`, `ladders`), so one set of movement rules works everywhere. The submarine's sea (`world/deep.js`) is separate, with `toWorld` to convert.
-- **Mode** (`g.S.mode`): what Luke is using: `foot`, `jeep`, `boat`, `plane`, `bike`, `wolf`, `dinghy`, `dragon`, `cart`, `gun`, `sub`, `lounger`, `trolley`, `scope`. On foot, `g.p.mode` says how: `foot`, `swim`, `afloat` (Life Raft), `ladder`, `chute`, `dive`, `fly`.
+- **Mode** (`g.S.mode`): what Luke is using: `foot`, `jeep`, `boat`, `plane`, `bike`, `wolf`, `dinghy`, `dragon`, `cart`, `gun`, `sub`, `lounger`, `trolley`, `scope`. On foot, `g.p.mode` says how: `foot`, `swim`, `afloat` (Life Raft), `ladder`, `chute`, `dive`, `fly`, `jet` (spacewalk).
 - **Spot**: a named position in a space's `spots`, set by the world and used by the game and the renderer.
 - **Event**: the game calls `on(name, data)`; `event` in main.js passes it to `stage.event`, `sound.event` and the UI. Events are for one-off happenings; anything continuous (positions, engine sound, HUD) is read from `g` each frame by `stage.update`, `sound.update` and `ui.js`. Common: `say`, `sound`, `note`, `journal`, `mode`, `space`, `fade`, `rescue`, `found`, `ending`.
 - **Map metres and world axes**: places are written in map metres (x east, y south). The world uses X east, Z south, Y up, with its origin at map (500, 650). Convert with `X(x)`, `Z(y)` and back with `U(X)`, `V(Z)` from `world/world.js`. Home Island positions go through `homeAt(x, y)`. Rooms use their own metres directly.

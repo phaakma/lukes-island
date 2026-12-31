@@ -1,5 +1,6 @@
 // A far island: a whole outdoor place with its own sky, sea and light, drawn with the same tools as the main one.
 import * as THREE from 'three';
+import { wearing } from '../game/starship.js';
 import { makeFolk } from './beasts.js';
 import { addDiving, addLeaks } from './diver.js';
 import { addDressing } from './dress.js';
@@ -22,7 +23,7 @@ export function makeIsleScene(w, particles, { heavy = false } = {}) {
   const place = (at, time) => { for (const m of wet) m.material.uniforms.t.value = time; sky.position.copy(at); sea.position.set(at.x, 0, at.z); lights(at); };
   return { scene, scenery, light: () => DARK,
     update(camera, time, dt, g) {
-      place(camera.position, time); scenery.update(camera, time); folk.update(camera, time, dt, g); far(camera.position); diver.update(camera, time); leaks(camera, dt); portal.update(time, w.id, g.S.portal || 'home');
+      place(camera.position, time); scenery.update(camera, time); folk.update(camera, time, dt, g); far(camera.position); diver.update(camera, time); leaks(camera, dt); portal.update(time, w.id, g.S.portal || 'home', wearing(g, 'bracelet'));
       if (falls && dt && (mist -= dt) < 0) { mist = 0.06; const f = w.falls, x = f.x + (Math.random() * 2 - 1) * f.half * 1.1; if (Math.hypot(x - camera.position.x, f.z1 - camera.position.z) < 160) particles.add(x, f.bottom + 0.2, f.lip + 1.2 + Math.random() * 1.6, (Math.random() - 0.5) * 1.2, 1 + Math.random() * 1.6, Math.random() * 1.4, 0xf4fffb, 0.3, 1.1, 1.6); }
     },
     still(camera, g) { place(camera.position, 0); scenery.update(camera, 0); folk.update(camera, 0, 0, g); portal.update(0, w.id, g.S.portal || 'home'); } }; // for the picture of a bookmark

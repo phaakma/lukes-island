@@ -14,8 +14,8 @@ export function solid({ baked = false, ...rest } = {}) {
 export const glow = (extra = {}) => new THREE.MeshBasicMaterial({ vertexColors: true, ...extra });
 
 // All the writing in one place, drawn into a single picture so it costs one draw call.
-const FONT = { stencil: '700 %px "Arial Narrow","Roboto Condensed",Impact,sans-serif', danger: '800 %px "Arial Narrow",Impact,sans-serif', carved: '600 %px Georgia,serif', party: '900 %px "Comic Sans MS","Chalkboard SE","Marker Felt",cursive', name: 'italic 900 %px "Brush Script MT","Segoe Script","Snell Roundhand",Georgia,cursive' };
-const LOOK = { stencil: ['#efe7cf', '#2b2f2a'], danger: ['#b3261e', '#fff6df'], carved: [null, '#2a221c'], party: ['#f27a9b', '#fff6df'], name: [null, '#fff6df'] };
+const FONT = { stencil: '700 %px "Arial Narrow","Roboto Condensed",Impact,sans-serif', danger: '800 %px "Arial Narrow",Impact,sans-serif', carved: '600 %px Georgia,serif', party: '900 %px "Comic Sans MS","Chalkboard SE","Marker Felt",cursive', neon: '700 %px "Trebuchet MS","Century Gothic",sans-serif', name: 'italic 900 %px "Brush Script MT","Segoe Script","Snell Roundhand",Georgia,cursive' };
+const LOOK = { stencil: ['#efe7cf', '#2b2f2a'], danger: ['#b3261e', '#fff6df'], carved: [null, '#2a221c'], party: ['#f27a9b', '#fff6df'], name: [null, '#fff6df'], neon: ['#101d30', '#8ff4ff'] };
 // A road warning: yellow, with striped edges, a triangle, one big line and one small one.
 function warning(q, text, x, y, w, h) {
   const [big, small] = text.split('\n'), band = h * 0.13, dark = '#1d1d1b', font = size => { q.font = FONT.danger.replace('%', size.toFixed(1)); }; q.fillStyle = '#f2c02b'; q.fillRect(x, y, w, h); q.fillStyle = dark;
