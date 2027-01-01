@@ -31,7 +31,7 @@ The walking-speed slider in Settings (`settings.walk`, passed on as `g.pace`) mu
 ## Collisions
 
 - **Walls and floors** are data on each space: `solids` (boxes to walk into), `decks` (floors to stand on), `ladders`. `surface(x, z, reach)` gives the floor under a point, no higher than `reach`.
-- **Trees and rocks**: `world/stuff.js`. Rocks smaller than `BIG` are bumped over.
+- **Trees and rocks**: `world/stuff.js`. Rocks smaller than `BIG` are bumped over. Somebody already well inside a tree (landed in it) may walk out through the leaves: `caught` in `tryMove`.
 - **Vehicles**: `hitsWall` and `jeepInside` in `game/vehicles.js`; `bikeInside` in `game/bike.js`.
 - **Balls** have their own shapes in `world/bounce.js` (still) and `game/movers.js` (moving). A new solid thing that is not a plain box may need one there too.
 - **Rescue** (`rescue` in `player.js`) puts Luke back at the last safe ground after a bad fall.

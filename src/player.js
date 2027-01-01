@@ -26,8 +26,8 @@ function enterBit(w, p, name) {
   ends.sort((a, b) => Math.hypot(a[0] - p.x, a[1] - p.z) - Math.hypot(b[0] - p.x, b[1] - p.z));
   p.back = [...ends[0], p.y];
 }
-function pushOut(w, p, x, z, r) { // out of trees and large rocks, then out of walls
-  [x, z] = slideRound(w, x, z, p.y, r, Math.hypot(x - p.x, z - p.z) + 0.01);
+function pushOut(w, p, x, z, r, caught) { // out of trees and large rocks, then out of walls
+  if (!caught) [x, z] = slideRound(w, x, z, p.y, r, Math.hypot(x - p.x, z - p.z) + 0.01);
   for (const b of w.solids) {
     if (b.off || (b.duck && p.duck) || b.cy - b.h / 2 > p.y + 1.7 || b.cy + b.h / 2 < p.y + 0.5) continue;
     const ax = x - b.cx, az = z - b.cz;
@@ -43,8 +43,9 @@ function pushOut(w, p, x, z, r) { // out of trees and large rocks, then out of w
 function tryMove(w, p, mx, mz) {
   if (Math.hypot(mx, mz) < 1e-6) return false;
   const wet = p.mode === 'swim' || p.mode === 'afloat';
-  const r = p.mode === 'afloat' ? 1 : RADIUS, [x, z] = pushOut(w, p, p.x + mx, p.z + mz, r), deep = inside(w, x, z, p.y, r);
-  if (deep > 0.02 && deep > inside(w, p.x, p.z, p.y, r) + 1e-6) return false; // no squeezing between two trees
+  const r = p.mode === 'afloat' ? 1 : RADIUS, was = inside(w, p.x, p.z, p.y, r), caught = !wet && was > 0.1, // landed in a tree: nobody gets that far in by walking, so let him walk out, even where trees overlap
+    [x, z] = pushOut(w, p, p.x + mx, p.z + mz, r, caught), deep = inside(w, x, z, p.y, r);
+  if (!caught && deep > 0.02 && deep > was + 1e-6) return false; // no squeezing between two trees
   const s = w.surface(x, z, p.y + (wet ? 2.55 : 0.75));
   if (!wet && s.h > p.y + 0.9) return false;
   if (!s.deck && s.steep > STEEP && s.h > p.y + 1e-4 && (!wet || s.h > w.waterLevel(x, z))) return false;
