@@ -38,6 +38,12 @@ export const BRIDGE = [[497, 791], [561, 779]];
 export const PLANE = homeAt(692.5, 214); // at the water's edge, nose to the south
 export const BEACH_TREES = [[716, 192, 1.25], [721, 199, 0.95], [713, 185, 1], [724, 190, 1.35], [719, 232, 1.2], [725, 226, 1], [727, 236, 1.4], [715, 243, 0.9], [730, 212, 1.1]]; // x, y before homeAt, size
 export const BEACH_ROCKS = [[696, 249, 1.5], [693, 252, 0.9], [698, 253, 0.7], [690, 196, 1.2], [687, 193, 0.7], [709, 203, 0.45], [702, 229, 0.4]];
+// Spoilers! The hatch on the Home Island, behind the knoll, and two thickets just like its own with nothing in them. x, y, and which way is out (radians, 0 is east, minus is north)
+export const THICKETS = [[823, 124, -0.8], [807, 110, -1.2], [825, 147, -0.1]].map(([x, y, out]) => [...homeAt(x, y), out]);
+export const HATCH_HOME = THICKETS[0];
+export const THICKET = { clear: 4.8, // metres from the middle without other trees and rocks. Below: how far out, how far to the right, size
+  rocks: [[-2.9, 0.3, 1.9], [-1.0, -2.9, 1.8], [-0.3, 2.9, 1.7], [1.5, 1.5, 0.5], [2.6, -1.9, 0.7], [-1.2, 1.3, 0.45]],
+  bushes: [[-1.7, -1.1, 0.8], [-1.6, 1.0, 0.7], [0.2, -1.6, 0.65], [0.6, 1.9, 0.6], [2.9, 0.9, 0.75], [3.0, -0.7, 0.6]] }; // bushes do not stop anybody
 export const PATHS = {
   bayBridge: [[566, 646], [590, 690], [592, 745], [566, 778]],
   bridge: [[566, 778], [492, 792]],

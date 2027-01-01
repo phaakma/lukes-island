@@ -76,6 +76,7 @@ function groundCover(w) { // grass on soft ground and pebbles on beaches, wherev
       tufts.push([wx, h, wz, 0.7 + size * 0.8, turn]);
     }
   }
+  if (w.tussocks) tufts.push(...w.tussocks);
   return { tufts, pebbles };
 }
 

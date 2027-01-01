@@ -8,10 +8,10 @@ Positions outdoors are map metres (x east, y south); convert with `X(x)` and `Z(
 
 | File | Holds |
 |---|---|
-| `world/layout.js` | **Where everything is**: paths, jetties, `RUNWAY`, `BRIDGE`, `FALLS`, `JEEP_START`, `PARTY`, `PLACES`. Start here to move something |
+| `world/layout.js` | **Where everything is**: paths, jetties, `RUNWAY`, `BRIDGE`, `FALLS`, `JEEP_START`, `PARTY`, `PLACES`, `HATCH_HOME` (the far end of the tunnel, hidden in one of three `THICKETS`). Start here to move something |
 | `world/trace.json` | Coastline, river and Hill, traced from `docs/pictures/lukes-map.svg` by `tools/trace-map.mjs` |
 | `world/terrain.js` | Height of the ground: `makeMainland`, `makeHome`, `STREAM`; the grid (`CELL` = 4 m) |
-| `world/world.js` | `buildWorld`: buildings, bridge, jetties, wrecks, bunkers, mountain path, trees and rocks |
+| `world/world.js` | `buildWorld`: buildings, bridge, jetties, wrecks, bunkers, mountain path, trees and rocks, thickets and their long grass (`tussocks`) |
 | `world/dressing.js` | Furniture, signs, crane, beach party; sets most of `w.spots` |
 | `world/tools.js` | Builders: box, block, building, deck, piles |
 | `world/stuff.js` | Tree and rock collisions |

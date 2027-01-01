@@ -162,8 +162,12 @@ export function buildWorld() {
   }
   dress(w, { box, block, turned });
   const beach = list => list.map(([x, y, s]) => { const [a, b] = L.homeAt(x, y), wx = X(a), wz = Z(b); return [wx, ground(wx, wz), wz, s, x]; });
-  w.plant = (count = 2300) => [...scatter(count, 7, 10, true).filter(open), ...beach(L.BEACH_TREES)]; w.strew = (count = 700) => [...scatter(count, 99, 3, false).filter(open).map(([x, h, z, s, turn]) => [x, h, z, s < 1.17 ? 0.4 + (s - 0.75) * 0.85 : 1.5 + (s - 1.17) * 2.5, turn]), ...beach(L.BEACH_ROCKS)];
-  const walk = [[708, 208], [740, 225], [802, 240]].map(([x, y]) => L.homeAt(x, y)), open = ([x, , z]) => pathDist(U(x), V(z), walk) > 4; // from the Plane to the crate
+  // Thickets: a ring of rocks and bushes, open on one side, in long grass that thins out
+  const inThicket = ([x, y, out], [far, side]) => [X(x) + Math.cos(out) * far - Math.sin(out) * side, Z(y) + Math.sin(out) * far + Math.cos(out) * side], thicket = list => L.THICKETS.flatMap(t => list.map(q => { const [a, b] = inThicket(t, q); return [a, ground(a, b), b, q[2], t[2] + q[0] * 3 + q[1]]; }));
+  bushes.push(...thicket(L.THICKET.bushes)); const R = rng(124);
+  w.tussocks = L.THICKETS.flatMap(t => Array.from({ length: 300 }, () => { const far = 0.85 + R() ** 1.5 * 7, a = R() * 6.28, [x, z] = inThicket(t, [Math.cos(a) * far, Math.sin(a) * far]); return [x, ground(x, z), z, 1.9 - far * 0.13 + R() * 0.4, R() * 6.28]; })).filter(q => q[1] > 2);
+  w.plant = (count = 2300) => [...scatter(count, 7, 10, true).filter(open), ...beach(L.BEACH_TREES)]; w.strew = (count = 700) => [...scatter(count, 99, 3, false).filter(open).map(([x, h, z, s, turn]) => [x, h, z, s < 1.17 ? 0.4 + (s - 0.75) * 0.85 : 1.5 + (s - 1.17) * 2.5, turn]), ...beach(L.BEACH_ROCKS), ...thicket(L.THICKET.rocks)];
+  const walk = [[708, 208], [740, 225], [802, 240]].map(([x, y]) => L.homeAt(x, y)), open = ([x, , z]) => pathDist(U(x), V(z), walk) > 4 && L.THICKETS.every(t => Math.hypot(U(x) - t[0], V(z) - t[1]) > L.THICKET.clear); // the way from the Plane to the crate, and the thickets
   // Rocks are either small, for the Jeep to bounce over, or clearly large. Nothing in between.
   w.trees = w.plant(); w.rocks = w.strew();
   return w;

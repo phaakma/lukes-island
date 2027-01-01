@@ -16,7 +16,7 @@ export function tunnelThings(g, room, t) { // in the bunker
 export function tubeThings(g, room) {
   const S = g.S, P = room.spots, t = [], see = (id, at, r, label, run, extra) => t.push({ id, x: at[0], y: at[1], z: at[2], r, label, run, ...extra });
   see('near', P.near, 0.8, 'Back to the bunker', () => { g.go('below', 38.25, 12.8, 0.5, 0); g.on('sound', 'hatch'); });
-  see('far', P.far, 0.8, 'Climb the ladder', () => { const [x, y, z] = g.w.spots.hatchHome; g.go('out', x, z + 1.5, y + 0.6, Math.PI * 0.75); g.on('sound', 'hatch'); if (!S.seen.home) { S.seen.home = 1; g.say('Home Island! I walked here UNDER THE SEA!', 5); } }, { hands: true });
+  see('far', P.far, 0.8, 'Climb the ladder', () => { const { x, y, z, yaw } = g.w.spots.homeBank; g.go('out', x, z, y + 0.6, yaw); g.on('sound', 'hatch'); if (!S.seen.home) { S.seen.home = 1; g.say('Home Island! I walked here UNDER THE SEA!', 5); } }, { hands: true });
   see('knock', P.knock, 1.6, 'Knock on the glass', () => { const n = S.seen.knock || 0; S.seen.knock = n + 1; g.knock = 6; g.on('sound', 'glass'); g.say(KNOCKS[n % KNOCKS.length], 4); });
   return t;
 }
