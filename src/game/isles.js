@@ -1,4 +1,4 @@
-// Spoilers! The two far islands: the ruby, the door in the tunnel, the rings, and everything there is to do when you get there. No three.js.
+// Spoilers! The far islands: the ruby, the door in the tunnel, the rings, and everything there is to do when you get there. No three.js.
 import { clamp } from '../world/maths.js';
 import { EDGE } from '../world/isles.js';
 import { SLAB } from '../world/rooms.js';
@@ -8,30 +8,34 @@ import { drive, hitsWall, wrap } from './vehicles.js';
 import { CATCHES, GNOMES } from './text.js';
 import { cosmicThings, cosmicWalk, fromShip, orbitThings, shipThings, toShip, wearing } from './starship.js';
 import { LEADER, packStep, packThings } from './pack.js';
+import { freshGlass, glassStep, glassThings, setGlass } from './glass.js';
 
 export const ISLE_AREAS = { // name, how near, places: in the metres of each map
   west: [['Dragon', 50, [[368, 222]]], ['Fort', 34, [[476, 272]]], ['Camp', 30, [[385, 485]]], ['Rope bridge', 26, [[508, 547]]], ['Volcano', 62, [[380, 590]]], ['Cave', 26, [[487, 695]]], ['Castle', 52, [[215, 805]]], ['High Mountain', 46, [[672, 768], [702, 750]]], ['Gnomes', 32, [[712, 636]]], ['Old airfield', 52, [[612, 921]]], ['Hut', 26, [[537, 962]]], ['Landing', 22, [[449, 988]]], ['Tiny island', 18, [[715, 908]]]],
   north: [['Wolves', 48, [[598, 152], [652, 176], [606, 212]]], ['Fishing', 26, [[352, 482]]], ['Forest', 40, [[485, 476]]], ['Waterfall', 32, [[251, 600]]], ['Ship', 42, [[258, 710]]], ['Bunker', 20, [[512, 555]]], ['First shed', 16, [[383, 800]]], ['Second shed', 18, [[463, 818]]], ['Well', 16, [[379, 860]]]],
+  glass: [['Library', 32, [[611, 755]]], ['Flower garden', 22, [[240, 836]]], ['Junkyard', 24, [[776, 459]]], ['Ring stop', 14, [[455, 602]]], ['Hill', 22, [[530, 530]]]],
 };
-export const ISLES = ['west', 'north'], NAMES = { home: "Luke's Island", west: 'Dragon Island', north: 'Wolf Island' };
-const HERE = { vault: 'home', west: 'west', north: 'north' }, BUTTONS = [['home', 1.32], ['west', 1.08], ['north', 0.84]]; // the board beside every ring
+export const ISLES = ['west', 'north', 'glass'], NAMES = { home: "Luke's Island", west: 'Dragon Island', north: 'Wolf Island', glass: 'Glass Island' };
+const HERE = { vault: 'home', west: 'west', north: 'north', glass: 'glass' }, BUTTONS = [['home', 1.34], ['west', 1.145], ['north', 0.95], ['glass', 0.755]]; // the board beside every ring
+const FIRST = { west: 'Warm rock, and a smell of matches. Somebody left a map here!', north: 'Whoosh! A garden shed. And somebody has left a map on the wall.', glass: 'Whoosh! A bus stop made of glass. And somebody has left a map on the seat.' }; // what he says the first time
+const GLASSY = { Library: 'glasslib', Junkyard: 'junkyard' }; // pages for finding a place
 const DINGHY = 9, GALLOP = 2.1, RING = 1.35, OUT = 2.3;
 
 export function freshIsles(g, put) { // the parts of a new game that belong to the islands
   const { west, north } = g.rooms, D = west.spots.dinghy;
   put('timber', north.spots.wood, 'north'); put('rod', north.spots.rod, 'north'); put('dragonegg', west.spots.lostegg, 'west'); put('scuba', north.spots.scuba, 'north'); put('whistle', g.rooms.stream.spots.whistle, 'stream'); put('collar', g.rooms.stream.spots.collar, 'stream');
-  return { ruby: false, portal: 'west', egg: false, ship: false, fire: false, collar: null, wolf: 0, wolves: north.spots.wolves.map(([x, y, z], i) => ({ x, y, z, yaw: 2.4 - i })), dinghy: { x: D.x, z: D.z, yaw: D.yaw, v: 0 } };
+  return { ...freshGlass(g, put), ruby: false, portal: 'west', egg: false, ship: false, fire: false, collar: null, wolf: 0, wolves: north.spots.wolves.map(([x, y, z], i) => ({ x, y, z, yaw: 2.4 - i })), dinghy: { x: D.x, z: D.z, yaw: D.yaw, v: 0 } };
 }
 export function setIsles(g) { // make the islands agree with the state
   const s = g.S, { west, north, sea } = g.rooms; sea.slab.off = s.ruby; g.slab = g.roar = g.fish = 0; g.flight = g.called = null; g.side = 0; g.tank = 0; for (const v of s.wolves) v.v = 0;
-  north.folk[north.spots.patch].hidden = north.folk[north.spots.shipsmoke].hidden = !s.ship; west.folk.find(f => f.kind === 'campfire').lit = s.fire;
+  north.folk[north.spots.patch].hidden = north.folk[north.spots.shipsmoke].hidden = !s.ship; west.folk.find(f => f.kind === 'campfire').lit = s.fire; setGlass(g);
 }
 
 // ---- what is within reach ----
 const pick = (g, key, list) => { const n = g.S.seen[key] || 0; g.S.seen[key] = n + 1; return list[n % list.length]; };
 function ringThings(g, add) {
   const s = g.S, here = HERE[s.space], P = g.sp().spots.portal, [x, y, z] = P.panel;
-  for (const [id, up] of BUTTONS) if (s.portal !== id) add('button-' + id, [x, y + up, z], 0.35, `Press the ${NAMES[id]} button`, () => {
+  for (const [id, up] of BUTTONS) if (s.portal !== id) add('button-' + id, [x, y + up, z], 0.3, `Press the ${NAMES[id]} button`, () => {
     s.portal = id; s.quiet = 0; g.on('sound', 'click'); if (id === here) return g.say('Click. The ring goes dark. I am here already.'); g.on('sound', 'power'); g.say(`Click. The ring hums. Next stop: ${NAMES[id]}.`, 4);
   }, { up: true });
 }
@@ -44,7 +48,7 @@ export function isleThings(g, t) {
     }); return;
   }
   if (HERE[s.space]) ringThings(g, add);
-  if (s.space === 'west') westThings(g, add, sound, say); else if (s.space === 'north') northThings(g, add, sound, say); else if (s.space === 'bunker') bunkerThings(g, add, sound, say); else if (s.space === 'cosmic') cosmicThings(g, add); else if (s.space === 'ship') shipThings(g, add); else if (s.space === 'orbit') orbitThings(g, add);
+  if (s.space === 'west') westThings(g, add, sound, say); else if (s.space === 'north') northThings(g, add, sound, say); else if (s.space === 'glass') glassThings(g, add, sound, say); else if (s.space === 'bunker') bunkerThings(g, add, sound, say); else if (s.space === 'cosmic') cosmicThings(g, add); else if (s.space === 'ship') shipThings(g, add); else if (s.space === 'orbit') orbitThings(g, add);
 }
 function westThings(g, add, sound, say) {
   const s = g.S, S = g.rooms.west.spots, hand = s.hand;
@@ -116,7 +120,7 @@ export function isleWalk(g, old) {
 export function travel(g, to) { // through the ring
   const s = g.S, space = to === 'home' ? 'vault' : to, P = g.rooms[space].spots.portal, first = to !== 'home' && !s.seen['map' + to]; s.portal = 'home'; s.quiet = 0;
   g.go(space, P.x + Math.sin(P.yaw) * OUT, P.z + Math.cos(P.yaw) * OUT, P.y + 1, P.yaw + Math.PI); g.on('sound', 'portal');
-  if (first) { s.seen['map' + to] = 1; g.page('to' + to); g.say(to === 'west' ? 'Warm rock, and a smell of matches. Somebody left a map here!' : 'Whoosh! A garden shed. And somebody has left a map on the wall.', 6); } else g.say(to === 'home' ? 'Whoosh! Back inside the Mountain.' : `Whoosh! ${NAMES[to]}.`);
+  if (first) { s.seen['map' + to] = 1; g.page('to' + to); g.say(FIRST[to], 6); } else g.say(to === 'home' ? 'Whoosh! Back inside the Mountain.' : `Whoosh! ${NAMES[to]}.`);
 }
 
 // ---- riding ----
@@ -161,12 +165,12 @@ export function dinghyHome(g) { const D = g.rooms.west.spots.dinghy; Object.assi
 export function isleStep(g, dt) {
   const s = g.S, { p } = g; if (g.slab > 0) { g.slab = Math.max(0, g.slab - dt); if (!g.slab) g.rooms.sea.slab.off = true; } g.roar = Math.max(0, (g.roar || 0) - dt);
   if (g.fish > 0) { g.fish -= dt; if (g.fish <= 0 && s.space === 'north') { g.on('sound', 'splash'); g.say(pick(g, 'fish', CATCHES), 5); if (s.seen.fish >= 4) g.page('fishing'); } }
-  if (s.space === 'north') packStep(g, dt); if (s.space !== 'west') return; const S = g.rooms.west.spots, near = (q, r) => Math.hypot(q[0] - p.x, q[2] - p.z) < r;
+  glassStep(g, dt); if (s.space === 'north') packStep(g, dt); if (s.space !== 'west') return; const S = g.rooms.west.spots, near = (q, r) => Math.hypot(q[0] - p.x, q[2] - p.z) < r;
   if (s.mode !== 'dragon' && near(S.serpent, 34) !== !!g.hello) { g.hello = !g.hello; if (g.hello) { g.on('sound', 'whale'); if (g.S.pages.includes('serpent')) g.say('The sea serpent blows me a bubble.'); else { g.page('serpent'); g.say('A SEA SERPENT! It is... waving? With which bit?', 5); } } }
   if (near(S.gnomes, 45)) for (const f of g.rooms.west.folk) if (f.kind === 'gnome') { const dx = f.x - p.x, dz = f.z - p.z, d = Math.hypot(dx, dz) || 1; if (-(Math.sin(g.view.yaw) * dx + Math.cos(g.view.yaw) * dz) / d < 0.25) f.yaw = Math.atan2(-dx, -dz); } // they only move when nobody is looking
 }
 export function isleSlow(g) { // twice a second
   const s = g.S, list = ISLE_AREAS[s.space]; if (!list) return; s.seen['map' + s.space] ||= 1; if (s.mode === 'dragon') return; const { p } = g;
-  for (const [a, r, places] of list) { const id = `${s.space}:${a}`; if (!s.areas.includes(id) && places.some(([x, y]) => Math.hypot(U(p.x) - x, V(p.z) - y) < r)) { s.areas.push(id); s.quiet = Math.min(s.quiet, 400); g.on('area', a); } }
+  for (const [a, r, places] of list) { const id = `${s.space}:${a}`; if (!s.areas.includes(id) && places.some(([x, y]) => Math.hypot(U(p.x) - x, V(p.z) - y) < r)) { s.areas.push(id); if (GLASSY[a] && s.space === 'glass') g.page(GLASSY[a]); s.quiet = Math.min(s.quiet, 400); g.on('area', a); } }
   if (s.space === 'west' && Math.hypot(p.x - g.rooms.west.spots.peak[0], p.z - g.rooms.west.spots.peak[2]) < 9 && p.on) g.page('westpeak');
 }

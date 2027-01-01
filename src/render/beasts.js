@@ -4,6 +4,7 @@ import { noise, rng } from '../world/maths.js';
 import { at, ball, box, drum, merge, paint, ring, tube } from './geometry.js';
 import { solid } from './materials.js';
 import { moving } from './creatures.js';
+import { glassFolk, glassItem } from './glass.js';
 
 const DARK = 0x1b1a1c, WHITE = 0xfffaf0, IVORY = 0xf2e3bb, WOOD = 0x9c7b52, DARKWOOD = 0x6e5138, STEEL = 0x8f979a, RED = 0xc0392b, PINK = 0xf0808a, STRAW = 0xd9b45a;
 const V = (x, y, z) => new THREE.Vector3(x, y, z), C = new THREE.Color();
@@ -266,7 +267,7 @@ export function makeFolk(list, particles) {
       case 'lamp': { const s = keep('lamp', lampShape); o = node(0, 0, 0, mesh(s.frame), new THREE.Mesh(s.flame, lights)); step = t => { o.children[1].scale.setScalar(1 + Math.sin(t * 11) * 0.05 + Math.sin(t * 7.3) * 0.04); }; } break;
       case 'patch': o = node(0, 0, 0, still('patch', patchShape)); break;
       case 'serpent': o = serpent(); step = (t, dt, d) => { o.neck.position.y = Math.sin(t * 1.1) * 0.28; o.loops.forEach((q, k) => { q.position.y = Math.sin(t * 1.1 - (k + 1) * 0.9) * 0.3; }); o.tail.position.y = Math.sin(t * 1.1 - 3.6) * 0.3; o.tail.rotation.y = Math.sin(t * 0.8) * 0.3; toEye(o, look); watch(o.head, 0, 4.1 + o.neck.position.y, -4.75, d < 80, dt, 1.3); o.head.rotation.z = Math.sin(t * 0.6) * 0.08; }; break;
-      default: return;
+      default: { const made = glassFolk(f, { mesh, node, keep, still, soft, shared, particles }); if (!made) return; [o, step = null] = made; }
     }
     o.position.set(f.x, f.y, f.z); o.rotation.y = f.yaw || 0; if (f.kind === 'lava') o.scale.set(size, 1, size); else o.scale.setScalar(size); o.visible = !f.hidden; group.add(o); items.push({ f, o, step });
   });
@@ -359,7 +360,7 @@ export function farItem(id) {
     bracelet: () => [ring(0.17, 0.03, 0xffd76a, 7, 26).scale(1, 1, 1.9).rotateX(Math.PI / 2 - 0.5).translate(0, 0.13, 0), at(paint(new THREE.OctahedronGeometry(0.085), 0xaef6ff), 0, 0.22, 0.15, 0, 0.6), ...[-1, 1].map(e => ball(0.035, e * 0.12, 0.2, 0.09, 0xc9a2ff, 7, 5))],
     ...Object.fromEntries([1, 2, 3].map(n => ['crystal' + n, () => [at(paint(new THREE.OctahedronGeometry(0.17).scale(0.7, 1.5, 0.7), 0x9ff4ff), 0, 0.27, 0), at(paint(new THREE.OctahedronGeometry(0.1).scale(0.7, 1.5, 0.7), 0xd9b8ff), 0.12, 0.15, 0.05, 0, 0, -0.5), at(paint(new THREE.OctahedronGeometry(0.09).scale(0.7, 1.5, 0.7), 0xffc8ee), -0.11, 0.14, 0.03, 0, 0, 0.5)]])),
     moonboots: () => [-1, 1].flatMap(e => [box(0.17, 0.3, 0.2, e * 0.13, 0.25, 0.06, 0xf2f4f8), box(0.18, 0.13, 0.36, e * 0.13, 0.12, -0.02, 0xf2f4f8), box(0.2, 0.06, 0.4, e * 0.13, 0.03, -0.02, 0x37d6c8), box(0.18, 0.05, 0.21, e * 0.13, 0.38, 0.06, 0xff8ad0)]),
-  }[id];
+  }[id] || glassItem(id);
   if (!make) return null;
-  mats(); const m = new THREE.Mesh(merge(make()), solid()); m.castShadow = m.receiveShadow = true; if (id === 'whistle' || id === 'collar' || id === 'bracelet' || id.startsWith('crystal')) m.gem = true; if (id === 'bracelet') m.material.emissive.set(0x504840); if (id === 'ruby') { m.material.emissive.set(0xb0b0b0); m.gem = true; } return m;
+  mats(); const m = new THREE.Mesh(merge(make()), solid(glassItem(id) ? { side: THREE.DoubleSide } : {})); m.castShadow = m.receiveShadow = true; if (id === 'whistle' || id === 'collar' || id === 'bracelet' || id.startsWith('crystal')) m.gem = true; if (id === 'bracelet') m.material.emissive.set(0x504840); if (id === 'ruby') { m.material.emissive.set(0xb0b0b0); m.gem = true; } return m;
 }

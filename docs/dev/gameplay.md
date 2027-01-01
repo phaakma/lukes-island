@@ -8,8 +8,9 @@ Spoilers! Paths are under `src`.
 |---|---|
 | `game/game.js` | The main rules. Sections below |
 | `game/text.js` | Words: `ITEMS`, `PAGES` (Journal), `NUDGES` (hints), `HELP` (keys), `ENDING`, joke lists |
-| `game/isles.js` | Dragon Island and Wolf Island, portals, the ruby quest: `freshIsles`, `isleThings`, `isleStep`, `ISLE_AREAS` |
+| `game/isles.js` | Dragon Island, Wolf Island, the ring's buttons, portals, the ruby quest: `freshIsles`, `isleThings`, `isleStep`, `ISLE_AREAS` |
 | `game/pack.js` | Wolf whistle and collar |
+| `game/glass.js` | Glass Island: flower tea (`g.S.tea`), its two-minute effects (`g.S.effect`), everything to press E on there: `glassThings`, `glassStep`. What each flower does is in `TEAS` in `text.js` |
 | `game/dive.js` | Scuba gear, air, the underground stream |
 | `game/starship.js` | The bracelet, the waterfall cave, the star ship's puzzles, the spacewalk: `freshStar`, `cosmicThings`, `shipThings`, `orbitThings`, `starStep` |
 | `game/below.js` | Rooms under the Outpost, and the safe (`CODE`) |
@@ -59,7 +60,7 @@ In the right function (`outThings`, `things` by space, `isleThings`, `belowThing
 1. `ITEMS` in `game/text.js`: `{ name, kind }`. `pack` goes in the backpack, `hand` is carried, `big` needs the Jeep's winch.
 2. A spot for it (see `world.md`).
 3. `put(id, spot, space)` in `fresh()`, or in `freshIsles` for the far islands and their rooms. Picking it up then works.
-4. Model: `ITEM` in `render/models.js`, or `farItem` in `render/beasts.js` for the far islands. Carried in the hands: `HOLD` in `render/stage.js` too.
+4. Model: `ITEM` in `render/models.js`, or `farItem` in `render/beasts.js` for the far islands (`glassItem` in `render/glass.js` for Glass Island). Carried in the hands: `HOLD` in `render/stage.js` too.
 5. A Journal page of its own: add it to `PAGES` and to the list of ids in `g.take`.
 6. A test in the matching part of `test/play.mjs`.
 

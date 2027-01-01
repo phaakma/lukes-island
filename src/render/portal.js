@@ -1,12 +1,12 @@
-// Spoilers! The stone ring that goes between the islands, its panel of three buttons, and the rock slab with the ruby socket.
+// Spoilers! The stone ring that goes between the islands, its panel of four buttons, and the rock slab with the ruby socket.
 import * as THREE from 'three';
 import { rng } from '../world/maths.js';
 import { at, ball, box, drum, merge, paint, ring, tube } from './geometry.js';
 import { solid } from './materials.js';
 import { rubyShape } from './beasts.js';
 
-export const BUTTONS = [1.32, 1.08, 0.84]; // heights above the panel's y: home, west, north
-const PLACES = ['home', 'west', 'north'], NAMES = ['LUKE\'S ISLAND', 'DRAGON ISLAND', 'WOLF ISLAND'];
+export const BUTTONS = [1.34, 1.145, 0.95, 0.755]; // heights above the panel's y: home, west, north, glass, as in game/isles.js
+const PLACES = ['home', 'west', 'north', 'glass'], NAMES = ['LUKE\'S ISLAND', 'DRAGON ISLAND', 'WOLF ISLAND', 'GLASS ISLAND'];
 const mesh = (list, m) => { const q = new THREE.Mesh(merge(list), m); q.castShadow = q.receiveShadow = true; return q; };
 // A rough stone: a many-sided lump pushed about, shaded face by face.
 function rough(g, col, amount, seed) {
@@ -24,12 +24,12 @@ const swirlMaterial = () => new THREE.ShaderMaterial({ transparent: true, depthW
 
 function paintPanel(q, here) {
   const W = 660, H = 580, px = y => (1.62 - y) * 600; q.fillStyle = '#f1e4c4'; q.fillRect(0, 0, W, H); q.strokeStyle = '#6e5138'; q.lineWidth = 16; q.strokeRect(8, 8, W - 16, H - 16);
-  q.textBaseline = 'middle'; q.textAlign = 'center'; q.fillStyle = '#3a2718'; q.font = '800 76px "Arial Narrow","Roboto Condensed",Arial,sans-serif'; q.fillText('WHERE TO?', W / 2, px(1.50), W - 60);
-  q.fillRect(50, px(1.425), W - 100, 5); q.textAlign = 'left';
+  q.textBaseline = 'middle'; q.textAlign = 'center'; q.fillStyle = '#3a2718'; q.font = '800 72px "Arial Narrow","Roboto Condensed",Arial,sans-serif'; q.fillText('WHERE TO?', W / 2, px(1.515), W - 60);
+  q.fillRect(50, px(1.445), W - 100, 5); q.textAlign = 'left';
   BUTTONS.forEach((y, i) => {
-    const at_ = PLACES[i] === here, b = px(y); q.fillStyle = '#3a2718'; q.beginPath(); q.arc(96, b, 50, 0, 6.3); q.fill();
-    q.font = '700 58px "Arial Narrow","Roboto Condensed",Arial,sans-serif'; q.fillText(NAMES[i], 170, b - (at_ ? 20 : 0), W - 200);
-    if (at_) { q.fillStyle = '#9a4a1c'; q.font = 'italic 600 36px Georgia,serif'; q.fillText('you are here', 172, b + 34); }
+    const at_ = PLACES[i] === here, b = px(y); q.fillStyle = '#3a2718'; q.beginPath(); q.arc(96, b, 46, 0, 6.3); q.fill();
+    q.font = '700 54px "Arial Narrow","Roboto Condensed",Arial,sans-serif'; q.fillText(NAMES[i], 170, b - (at_ ? 18 : 0), W - 200);
+    if (at_) { q.fillStyle = '#9a4a1c'; q.font = 'italic 600 32px Georgia,serif'; q.fillText('you are here', 172, b + 29); }
   });
 }
 
@@ -63,8 +63,8 @@ export function makePortal(spot, shut) {
   const canvas = document.createElement('canvas'); canvas.width = 660; canvas.height = 580; const q = canvas.getContext('2d'), map = new THREE.CanvasTexture(canvas); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8;
   const face = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 580 / 600), new THREE.MeshBasicMaterial({ map, color: 0xe8e8e8 })); face.position.set(0, 1.62 - 580 / 1200 - MID, -0.005); board.add(face);
   const lamps = BUTTONS.map(y => {
-    const on = new THREE.MeshBasicMaterial({ color: 0x4a4038 }), b = new THREE.Mesh(new THREE.SphereGeometry(0.062, 16, 10).scale(1, 1, 0.55), on), x = -0.55 + 96 / 600; b.position.set(x, y - MID, 0.008); board.add(b);
-    const halo = new THREE.Mesh(new THREE.RingGeometry(0.084, 0.115, 24), new THREE.MeshBasicMaterial({ color: 0xffa818, transparent: true, opacity: 0.6, depthWrite: false })); halo.position.set(x, y - MID, 0.002); board.add(halo); return { on, halo };
+    const on = new THREE.MeshBasicMaterial({ color: 0x4a4038 }), b = new THREE.Mesh(new THREE.SphereGeometry(0.057, 16, 10).scale(1, 1, 0.55), on), x = -0.55 + 96 / 600; b.position.set(x, y - MID, 0.008); board.add(b);
+    const halo = new THREE.Mesh(new THREE.RingGeometry(0.078, 0.1, 24), new THREE.MeshBasicMaterial({ color: 0xffa818, transparent: true, opacity: 0.6, depthWrite: false })); halo.position.set(x, y - MID, 0.002); board.add(halo); return { on, halo };
   });
   let was = null, last = null;
   return {

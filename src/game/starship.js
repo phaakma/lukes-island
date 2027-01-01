@@ -47,7 +47,7 @@ const NAMES = { sun: 'the sun', moon: 'the moon', comet: 'the comet', star: 'the
 export function cosmicThings(g, add) {
   const S = g.rooms.cosmic.spots, say = (a, b = 5) => g.say(a, b), worn = !!g.S.items.bracelet.moved;
   add('words', S.words, 0.6, 'Read the stone', () => { g.page('words'); say('"Wear the star, and every ring opens on the sky." Whoever wrote that had very neat handwriting.', 6); });
-  const text = ['A ship, with people waving at it. It is over three islands. OUR three islands!', worn ? 'Somebody walks into a ring, with a star on their wrist. Now where have I seen that?' : 'Somebody is walking into a ring. There is a star on their wrist, and stars all around.', 'Four signs in a row: comet, sun, star, moon. It looks important. I will write that down.', 'Planets, and dots, and lines. It is a map. I think we are the small one.'];
+  const text = ['A ship, with people waving at it. It is over four islands. OUR four islands!', worn ? 'Somebody walks into a ring, with a star on their wrist. Now where have I seen that?' : 'Somebody is walking into a ring. There is a star on their wrist, and stars all around.', 'Four signs in a row: comet, sun, star, moon. It looks important. I will write that down.', 'Planets, and dots, and lines. It is a map. I think we are the small one.'];
   S.paintings.forEach((q, i) => add('painting' + i, q, 1.4, 'Look at the painting', () => { if (i === 2) g.page('signs'); g.on('sound', 'echo'); say(text[i], 6); }, { reach: 3 }));
 }
 export function shipThings(g, add) {

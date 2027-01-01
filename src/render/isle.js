@@ -11,7 +11,7 @@ import { addScenery } from './scenery.js';
 import { addLight, makeSky } from './sky.js';
 import { makeFalls, makeSea } from './water.js';
 
-const DARK = [0, 0, 0], REACH = { gnome: 150, baby: 320, egg: 220, tent: 420, campfire: 260, lamp: 200, castaway: 300, windsock: 420, patch: 300 }; // how far away the small things are still worth drawing
+const DARK = [0, 0, 0], REACH = { gnome: 150, baby: 320, egg: 220, tent: 420, campfire: 260, lamp: 200, castaway: 300, windsock: 420, patch: 300, bookcase: 260, fern: 110, apple: 450, vine: 160, bed: 170, heap: 450, van: 450, teapot: 80, cup: 50 }; // how far away the small things are still worth drawing
 
 export function makeIsleScene(w, particles, { heavy = false } = {}) {
   const look = LOOKS[w.id], scene = new THREE.Scene(), trees = heavy ? (w.trees = w.plant(6500)) : w.trees, sky = makeSky(look), sea = makeSea(w, look), falls = w.falls ? makeFalls(w, look) : null, lights = addLight(scene, look), wet = falls ? [sky, sea, falls] : [sky, sea];

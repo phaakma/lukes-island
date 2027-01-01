@@ -17,6 +17,7 @@ Spoilers! Speeds are metres a second. Paths are under `src`.
 | Spacewalk jets, the line, the winch | `game/starship.js` | `JET`, `REEL`, `jetStep`; `TETHER` and `outside` in `world/starship.js` |
 | Moon boots, the bouncing room | `game/starship.js`, `world/starship.js` | `LEAP`, `GYM_PULL` |
 | Developer Mode flying | `game/soar.js` | `SOAR`, `soarStep` |
+| Flying, speed and wobble from flower tea | `game/glass.js` | `GLIDE`, `TOP`, `ZOOM`, `WEAK`, `glideStep`, `teaPace`, `teaKeys` |
 | Riding a wolf | `game/isles.js` | `GALLOP` (times Luke's pace), `wolfStep`, `isleWalk` |
 | The leader wolf, the pack, a called wolf | `game/pack.js` | `LEADER` (times Luke's pace), `RUN`, `CATCHUP`, `packStep` |
 | Dragon Island's little boat | `game/isles.js` | `DINGHY`, `dinghyStep` (uses `drive`) |
@@ -49,4 +50,4 @@ Look at `dinghy` for a small complete example: `grep -rno ".\{0,60\}dinghy.\{0,8
 
 ## Tests
 
-`node test/walk.mjs` (reachability, falls), and `node test/play.mjs` with: `walking`, `solid things`, `jeep anywhere`, `river`, `motorbike`, `bike anywhere`, `under way` (submarine), `parachute`, `bouncing`, `flying`, `wolf`, `dragon`, `scuba`, `walk in space`.
+`node test/walk.mjs` (reachability, falls), and `node test/play.mjs` with: `walking`, `solid things`, `jeep anywhere`, `river`, `motorbike`, `bike anywhere`, `under way` (submarine), `parachute`, `bouncing`, `flying`, `glass` (tea), `wolf`, `dragon`, `scuba`, `walk in space`.

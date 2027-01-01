@@ -1,6 +1,7 @@
 // Everything written on the screen: hints, Luke's Journal, the map, notes, menus and settings.
 import { AREAS } from './game/game.js';
 import { ISLE_AREAS, NAMES } from './game/isles.js';
+import { teaDoes, teaText } from './game/glass.js';
 import { BOOKMARKS, isleOf } from './game/bookmarks.js';
 import { DIALS, found } from './game/deep.js';
 import { bearing, facing } from './game/subs.js';
@@ -13,6 +14,7 @@ import { HOME_OFFSET } from './world/layout.js';
 import mapPicture from './map.jpg';
 import westPicture from './map-west.svg';
 import northPicture from './map-north.svg';
+import glassPicture from './map-glass.svg';
 
 const $ = id => document.getElementById(id), esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])), lines = t => esc(t).replace(/\n/g, '<br>');
 // A compass: the submarine's is one of its instruments, and the other is Luke's own, once he has found it. A bearing of null is in space, where the needle only wanders.
@@ -24,10 +26,11 @@ const MAPS = {
   luke: { picture: mapPicture, alt: 'An old army map of two islands', box: [130, 20, 790, 1220], ticks: ticksOn([130, 20, 790, 1220], AREAS), none: "I don't have a map. It would be handy if one washed up on the beach." },
   west: { picture: westPicture, alt: 'An old army map of Dragon Island', box: [27.4, -110.3, 858.2, 1325.4], ticks: ticksOn([27.4, -110.3, 858.2, 1325.4], ISLE_AREAS.west), none: "I don't have a map of this island. Maybe somebody left one lying about." },
   north: { picture: northPicture, alt: 'An old army map of Wolf Island', box: [3.1, -153.1, 873.8, 1349.4], ticks: ticksOn([3.1, -153.1, 873.8, 1349.4], ISLE_AREAS.north), none: "I don't have a map of this island. Maybe somebody left one lying about." },
+  glass: { picture: glassPicture, alt: 'An old army map of Glass Island', box: [81.1, 24.2, 837.9, 1293.9], ticks: ticksOn([81.1, 24.2, 837.9, 1293.9], ISLE_AREAS.glass), none: "I don't have a map of this island. Maybe somebody left one lying about." },
 };
 
 export function makeUI(settings, on) { // on: play, fresh, resume, close, setting, stuck, title, safe, skip, again, explore, visit, picture, cave
-  const ui = { open: null, cave: () => on.cave() }, panels = ['title', 'menu', 'book', 'note', 'safe', 'wear', 'how', 'set', 'sure', 'end']; let sayUntil = 0, unread = false, back = null, tab = 'pages', game = null, focusFrom = null, wasKeys = '', wasTime = '', wasSub = '';
+  const ui = { open: null, cave: () => on.cave() }, panels = ['title', 'menu', 'book', 'note', 'safe', 'wear', 'how', 'set', 'sure', 'end']; let sayUntil = 0, unread = false, back = null, tab = 'pages', game = null, focusFrom = null, wasKeys = '', wasTime = '', wasTea = '', wasSub = '';
   ui.show = (id, from = null) => {
     if (!ui.open) focusFrom = document.activeElement; ui.open = id; back = from; for (const p of panels) $(p).hidden = p !== id; $('hud').hidden = !!id; document.body.classList.toggle('paused', !!id && id !== 'title' && id !== 'end');
     if (id) { const f = $(id).querySelector('[data-first]') || $(id).querySelector('button'); f?.focus({ preventScroll: true }); $(id).scrollTop = 0; } else focusFrom?.blur?.();
@@ -40,6 +43,7 @@ export function makeUI(settings, on) { // on: play, fresh, resume, close, settin
   ui.quiet = () => { sayUntil = 0; $('say').hidden = true; };
   let pages = null, wasPages = -1; ui.hud = (g, c, refused) => { pages = g.S.pages; if (pages.length !== wasPages) { wasPages = pages.length; $('backsub').hidden = !pages.includes('sub'); $('backbike').hidden = !pages.includes('bikeready'); }
     const time = diving(g) ? `Air ${airText(g)}` : clock(g.S.t); if (time !== wasTime) $('timer').textContent = wasTime = time;
+    const tea = teaText(g); if (tea !== wasTea) { wasTea = tea; $('tea').hidden = !tea; $('tea').textContent = tea; $('tea').classList.toggle('bad', teaDoes(g) === 'poison'); }
     if (sayUntil && performance.now() > sayUntil) ui.quiet(); const T = c.device === 'touch', label = g.prompt(), tip = settings.hints ? g.tip(T) : '', m = g.S.mode, armed = m === 'gun' || (m === 'jeep' && g.mounted());
     { const u = m === 'sub' && g.sub, now = u ? [...DIALS.map(d => u.dials[d.id]), u.lever, u.sonarText, found(g), Math.round(-u.y), T].join('|') : ''; if (now !== wasSub) { wasSub = now; $('subdash').hidden = $('lever').hidden = !u; if (u) { const L = $('lever'); L.dataset.at = u.lever; L.setAttribute('aria-valuenow', u.lever); L.setAttribute('aria-valuetext', ['Down', 'Stay', 'Up'][u.lever + 1]); for (const k of L.querySelectorAll('kbd')) k.hidden = T; DIALS.forEach((d, i) => { const b = $('subdials').children[i], n = u.dials[d.id], last = d.marks.length - 1; b.querySelector('i').style.transform = `rotate(${-130 + n / last * 260}deg)`; b.querySelector('b').textContent = d.marks[n]; b.querySelector('small').textContent = d.name; b.setAttribute('aria-label', `${d.name}: ${d.marks[n]}`); b.querySelector('kbd').hidden = T; }); $('subinfo').textContent = [`Depth ${Math.max(0, Math.round(-u.y))} m`, `Seen: ${found(g)} of ${SIGHTS.length}`, u.sonarText].filter(Boolean).join('   '); } } }
     if (m === 'sub' && g.sub) turnCompass($('compass'), facing(g, g.sub));

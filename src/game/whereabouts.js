@@ -18,11 +18,11 @@ function underOutpost(g, x, z) {
   return { x: A[0] + (B[0] - A[0]) * t, z: A[2] - c + (B[2] - d - A[2] + c) * t + z };
 }
 
-// The map he is on (luke, west or north), his place there in world axes, and his true yaw. Null in space, where there is no map and no north.
+// The map he is on (luke, west, north or glass), his place there in world axes, and his true yaw. Null in space, where there is no map and no north.
 export function standing(g) {
   const { p, w, rooms } = g, { space, mode } = g.S, { yaw } = g.view, moved = (map, x, z, turn = 0) => ({ map, x, z, yaw: yaw + turn });
   if (mode === 'sub' && g.sub) return { map: 'luke', ...onMap(g, g.sub) };
-  if (space === 'out') return moved('luke', p.x, p.z); if (space === 'west' || space === 'north') return moved(space, p.x, p.z);
+  if (space === 'out') return moved('luke', p.x, p.z); if (space === 'west' || space === 'north' || space === 'glass') return moved(space, p.x, p.z);
   if (space === 'mine') return moved('luke', X(350) + p.x, Z(235) + p.z);
   if (space === 'sea') return { map: 'luke', ...onMap(g, { x: NORTH + p.x, z: p.z, yaw }) };
   if (space === 'vault') return { map: 'luke', ...onMap(g, { x: NORTH + SLAB.x - p.x, z: SLAB.z + rooms.vault.spots.exit[2] - p.z, yaw: yaw + Math.PI }) };

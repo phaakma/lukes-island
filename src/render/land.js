@@ -11,10 +11,11 @@ export const SEABED = -9; // out from the islands the bottom is flat, and only d
 const CHUNK = 42, TRACKS = Object.values(PATHS);
 
 // The far islands have ground of their own kinds in some places, each 0 to 1 at every point: `zones(w)` tells which.
-// west: volcano, dragon country, the twin mountain, the no go zone. north: forest floor, bare rock and moss.
+// west: volcano, dragon country, the twin mountain, the no go zone. north: forest floor, bare rock and moss. glass: forest floor, library, glasshouse, junkyard.
 export function zones(w) {
   const L = w.isle; if (!L) return null; const away = (x, y, p) => Math.hypot(x - p[0], y - p[1]);
   if (L.id === 'west') { const wild = [...L.fence, [820, 690], [820, 548]]; return (x, y) => [smooth(66, 48, away(x, y, L.volcano)), smooth(-6, 26, signed(L.land[0], x, y)), smooth(0, 0.34, Math.max(...L.mountain.map(q => 1 - away(x, y, q) / q[2]))), smooth(-3, 7, signed(wild, x, y))]; }
+  if (L.id === 'glass') return (x, y) => [smooth(-6, 10, Math.max(...L.forests.map(p => signed(p, x, y)))), smooth(36, 30, away(x, y, L.library)), smooth(20, 15, away(x, y, L.garden)), smooth(26, 14, away(x, y, L.junk))];
   return (x, y) => [smooth(-5, 7, Math.max(...L.forests.map(p => signed(p, x, y)))), smooth(34, 18, away(x, y, L.rocks)), smooth(75, 30, away(x, y, [640, 150])), 0];
 }
 const PAINT = {
@@ -29,6 +30,14 @@ const PAINT = {
       {float k=smoothstep(.3,.65,vG.x+edge)*smoothstep(1.7,3.,h);c=mix(c,mix(c_floor,c_needle,smoothstep(.45,.65,vn(vP.xz*.3)*.5+f*.5)),k*.92);}
       {float k=max(vG.y,vG.z*.55),m=smoothstep(.5,.72,vn(vP.xz*.17+2.)*.6+f*.4);c=mix(c,mix(c_slab,c_moss,m*(1.-smoothstep(.8,1.5,st)))*(.9+.2*f),smoothstep(.35,.7,k+edge)*smoothstep(4.5,6.,h));}
       c=mix(c,c_moss*.95,(1.-clamp(vK.w,0.,1.))*.45*smoothstep(.55,.75,vn(vP.xz*.07+11.))*smoothstep(2.6,4.,h)*(1.-smoothstep(.6,.9,st))*smoothstep(3.4,5.,vK.x));
+`,
+  glass: w => `float edge=(f-.5)*.6+(b-.5)*.5;
+      {float k=smoothstep(.35,.75,vG.x+edge)*smoothstep(1.7,3.,h);c=mix(c,mix(c_leaves,c_litter,smoothstep(.45,.7,vn(vP.xz*.35)*.5+f*.5)),k*.6);}
+      {float k=smoothstep(.3,.6,vG.w+edge);c=mix(c,mix(c_oil,c_rust,smoothstep(.45,.7,vn(vP.xz*.4+3.)*.6+f*.4))*(.85+.3*f),k*.9);} // oil and rust
+      {vec2 q=vP.xz-${at(w.isle.library)};float r=length(q),n=floor(r/1.6),a=atan(q.y,q.x)/6.2832*floor(6.2832*(n+.5)),t=min(min(fract(r/1.6),1.-fract(r/1.6))*1.6,min(fract(a),1.-fract(a))*1.6);
+      vec3 floor_=mix(c_tiles,c_tiles2,step(.5,hash(vec2(n,mod(floor(a),floor(6.2832*(n+.5)))))*.72))*(.94+.1*f)*(.72+.28*smoothstep(.02,.06,t)); // rings of tiles, and a wild garden in the middle of them
+      c=mix(c,floor_,step(r,${w.isle.walls[1].toFixed(1)}));c=mix(c,mix(c_lush,c_leaves,smoothstep(.4,.8,f)),step(r,${w.isle.walls[0].toFixed(1)})*smoothstep(1.8,2.6,r+f));}
+      {vec2 q=abs(vP.xz-${at(w.isle.garden)}),s=fract(vP.xz/1.3),e=min(s,1.-s);float in_=step(q.x,${(w.isle.house[0] / 2).toFixed(1)})*step(q.y,${(w.isle.house[1] / 2).toFixed(1)});c=mix(c,mix(c_tiles,c_tiles2,.25*hash(floor(vP.xz/1.3)))*(.75+.25*smoothstep(.015,.05,min(e.x,e.y)))*(.9+.14*f),in_);}
 `,
 };
 function landMaterial(w, look) {
@@ -45,7 +54,7 @@ function landMaterial(w, look) {
       c=mix(c_sand,c,smoothstep(1.5,2.6,h+(f-.5)*.7+(b-.5)*1.2))*(.97+.06*vn(vP.xz*7.));
       c=mix(c_wet,c,smoothstep(.28,.62,h+(f-.5)*.12));c=mix(c_bed,c,smoothstep(-.2,.1,h));c=mix(c_deepbed,c,smoothstep(-5.,-1.,h));
       ${far ? PAINT[far.id](w) : ''}c=mix(c,c_track,(1.-smoothstep(2.3,3.4,vK.x+(f-.5)*1.2))*step(st,.95));c=mix(c,c_tar,1.-smoothstep(-.5,.5,vK.y));
-      c=mix(c,c_peak,smoothstep(72.,88.,h+f*8.));${far ? 'float raw=1.-max(max(vG.x,vG.z),0.);' : ''}c=mix(c,c_rock,smoothstep(.72,.95,st)${far ? '*raw' : ''});c=mix(c,c_cliff,smoothstep(1.4,1.9,st)${far ? '*raw' : ''});c=mix(c,c_deepbed,step(.5,vK.w));
+      c=mix(c,c_peak,smoothstep(72.,88.,h+f*8.));${far ? `float raw=${far.id === 'glass' ? '1.' : '1.-max(max(vG.x,vG.z),0.)'};` : ''}c=mix(c,c_rock,smoothstep(.72,.95,st)${far ? '*raw' : ''});c=mix(c,c_cliff,smoothstep(1.4,1.9,st)${far ? '*raw' : ''});c=mix(c,c_deepbed,step(.5,vK.w));
       ${far ? '' : `{vec2 a=${at(SEA_CAVE.inner)},d=${at(SEA_CAVE.outer)}-a,q=vP.xz-a;float m=length(q-d*clamp(dot(q,d)/dot(d,d),0.,1.));c=mix(c,c_cliff*.62,(1.-smoothstep(9.,12.,m))*smoothstep(-.6,.2,h));} // bare rock at the sea cave`}
       diffuseColor.rgb=c*(1.-clamp(vK.z,0.,.7)*${far ? '.44' : '.62'});}`);
     if (far) s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=hot;');

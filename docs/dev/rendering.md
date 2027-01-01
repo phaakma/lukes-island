@@ -55,6 +55,7 @@ Nothing here has automated tests: build, open the game and look. See "Seeing a c
 | `starship.js` | Cave paintings, star ship, spacewalk, the islands seen from space (`addSpace`), the speck in the sky (`addSpeck`) |
 | `base.js` | Submarine Base |
 | `tracker.js` | The map tables with little moving models |
+| `glass.js` | Glass Island's glass, bookcases, flowers, junk and tea things: `glassFolk`, `glassItem` |
 | `seaview.js` | The sea outside the long window of Wolf Island's bunker |
 | `secret.js`, `panel.js` | Under the Outpost; the stock room panel |
 | `tubesea.js` | Sea outside the glass tunnel |

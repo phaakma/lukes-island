@@ -1,4 +1,4 @@
-// Draws src/map-west.svg and src/map-north.svg in the army-map style, from the islands' real heights. Run: node tools/draw-maps.mjs
+// Draws src/map-west.svg, src/map-north.svg and src/map-glass.svg in the army-map style, from the islands' real heights. Run: node tools/draw-maps.mjs
 import fs from 'node:fs';
 import { FAR } from '../src/world/far.js';
 import { makeFar } from '../src/world/isles.js';
@@ -182,6 +182,24 @@ sheet('north', {
     out += put('Fishing spot', L.fishing[0], 4, -44) + put('hidden wood', L.wood, 102, -44, pencil) + line([[wx + 84, wy - 30], [wx + 18, wy - 8]], 'stroke="#77746c" stroke-width="1.3"') + put('Forest', L.wood, -16, -26, { colour: INK });
     out += put('Waterfall', L.rocks, 14, -32) + put('Lake', L.lake, 0, 0, { colour: INK }) + put('Cargo ship', L.ship, -16, 38) + put('wreck', L.ship, -16, 62) + put('Entrance steps', L.steps, -8, -30) + put('Bunker', [450, 655], 0, -4);
     out += put('Old brick sheds', [423, 805], 0, -44) + put('Well', L.well, 46, 6) + put('Island of giant', [640, 150], -24, 164, { colour: INK }) + put('friendly wolves', [640, 150], -24, 190, { colour: INK, under: true }) + put('Track', [385, 335], 40, 4, { colour: '#5a4326' });
+    return out;
+  },
+});
+
+sheet('glass', {
+  title: 'GLASS ISLAND', sheet: 'SHEET 4 - SECRET', seed: 21, crop: [150, 850, 345, 955], shift: -20, levels: [6, 8, 10, 12, 14, 16], tints: [[8, '#a79a5c', .35], [13, '#7d6a50', .3]],
+  blots: [[800, 1090, 80, 80], [235, 150, 60, 60]], compass: [770, 215], scale: [225, 1138], titleAt: [358, 150], stamp: [690, 1060],
+  keep: [[[530, 530], 30]],
+  under: () => '',
+  over: ({ L, at, sym, label }) => {
+    let out = sym(L.library, [...Array(16)].map((_, i) => { const a = i * Math.PI / 8 + 0.2; return `M${n1(Math.cos(a) * 11)} ${n1(Math.sin(a) * 11)}L${n1(Math.cos(a) * 27)} ${n1(Math.sin(a) * 27)}`; }).reduce((s, d) => s + `<path d="${d}" stroke-width="1"/>`, '<circle r="27" fill="#c4dcd8"/><circle r="11" fill="#8f9a55"/><path d="M-4 3C-6 -4 0 -8 1 -2C4 -6 7 0 3 4M0 5V-2"/>'));
+    out += sym([L.garden[0], L.garden[1]], '<path d="M-26 13V-5L-20 -14H20L26 -5V13Z" fill="#c4dcd8"/><path d="M-26 -5H26M-13 13V-5L-10 -14M0 13V-14M13 13V-5L10 -14"/>') + [[-24, 24], [0, 27], [24, 24]].map(([dx, dy]) => sym(at(L.garden, dx, dy), `<path d="M0 8V0M0 0C-8 2 -8 -8 -1 -5C-3 -12 6 -12 3 -5C10 -7 8 3 0 0Z" fill="#d8a0a8"/>`, 1, true)).join('');
+    out += sym(L.junk, '<path d="M-28 14C-22 -2 -14 -12 -6 -14C2 -18 8 -4 14 -6C20 -6 24 4 28 14Z" fill="#a89878"/><circle cx="-10" cy="4" r="6"/><circle cx="-10" cy="4" r="2"/><path d="M4 10L10 -2L18 6ZM-2 -8H6V-2H-2Z"/>');
+    out += sym(L.stop, '<circle r="12" stroke-width="5" stroke="#77746c"/><circle r="12"/><path d="M-5 0C-3 -5 5 -5 5 0S-1 4 0 1"/>');
+    out += sym(L.hill, '<path d="M-26 10C-14 -14 14 -14 26 10M-4 -3L0 -8M6 -2L12 2"/>');
+    const put = (str, p, dx = 0, dy = 0, opt) => label(str, ...at(p, dx, dy), opt);
+    out += put('Round glass library', L.library, -28, 46) + put('wild garden inside', L.library, -28, 70, { colour: INK }) + put('Poisonous', L.garden, 10, -52) + put('flower garden', L.garden, 10, -28) + put('glasshouse', L.garden, 12, 52, { colour: INK }) + put('Junkyard', L.junk, -14, 34);
+    out += put('Ring', L.stop, -34, 0) + put('Hill', L.hill, 0, 26) + put('Woods', [390, 535], 0, -14, { colour: INK }) + put('Woods', [448, 790], 0, -30, { colour: INK }) + put('Rocks', [678, 560], 10, 0, { colour: INK }) + put('Track', [610, 500], -8, 40, { colour: '#5a4326' });
     return out;
   },
 });

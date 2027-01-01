@@ -26,7 +26,7 @@ The tests play the real game in Node with a scripted player. They cover the worl
 | Walking, walls | `walking`, `solid things` |
 | River, parachute, beach, balls | `river`, `parachute`, `beach party`, `bouncing` |
 | Giant diamond | `side trip` |
-| Far islands | `ruby`, `dragon`, `wolf`, `scuba` |
+| Far islands | `ruby`, `dragon`, `wolf`, `glass`, `scuba` |
 | Waterfall cave, star ship, spacewalk | `star ship`, `walk in space` |
 | Developer Mode | `bookmarks`, `flying` |
 | Compass, dot on the maps | `compass` |

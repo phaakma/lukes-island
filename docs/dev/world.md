@@ -22,10 +22,10 @@ Positions outdoors are map metres (x east, y south); convert with `X(x)` and `Z(
 
 | File | Holds |
 |---|---|
-| `world/far.js` | Outlines and places of Dragon Island (`WEST`) and Wolf Island (`NORTH`), in their own map metres. Start here |
+| `world/far.js` | Outlines and places of Dragon Island (`WEST`), Wolf Island (`NORTH`) and Glass Island (`GLASS`), in their own map metres. Start here |
 | `world/isles.js` | Heights (`westHeight`, `northHeight`) and contents (`makeWest`, `makeNorth`) |
 
-Creatures and special objects are placed in `world/isles.js` by kind and drawn by `makeFolk` in `render/beasts.js`.
+Creatures and special objects are placed in `world/isles.js` by kind and drawn by `makeFolk` in `render/beasts.js` (Glass Island's by `glassFolk` in `render/glass.js`). Every kind needs a model there. Its glass is a `glazing`: panes and bars in world axes, with unseen solids to stop Luke.
 
 ## Rooms and under the sea
 
@@ -56,7 +56,7 @@ Creatures and special objects are placed in `world/isles.js` by kind and drawn b
 ## Maps in the Journal
 
 - `src/map.jpg` (main islands) is a fixed picture; no script here makes it. A moved place will no longer match it, so tell the user.
-- `src/map-west.svg` and `src/map-north.svg` are generated. After changing a far island run `node tools/draw-maps.mjs`; symbols and labels are in that script.
+- `src/map-west.svg`, `src/map-north.svg` and `src/map-glass.svg` are generated. After changing a far island run `node tools/draw-maps.mjs`; symbols and labels are in that script.
 - Ticks for discovered areas: `MAPS` in `ui.js`, from `AREAS` (`game/game.js`) and `ISLE_AREAS` (`game/isles.js`). If a map's crop changes, change its box in `MAPS`.
 - The mine's map is drawn by `cavemap.js` from the room itself.
 - The flashing dot (`#here`) is placed by `ui.book` with `onPaper` from `game/whereabouts.js`; on the mine's map it is `caveDot`, only while he is in the mine. The Home Island is drawn away from where it really is (`HOME_OFFSET`), so never put a world position on the drawing without `onPaper`.

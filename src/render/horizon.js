@@ -1,4 +1,4 @@
-// The two far islands as you can just make them out from the top of the Mountain, and from nowhere lower.
+// The far islands as you can just make them out from the top of the Mountain, and from nowhere lower.
 import * as THREE from 'three';
 import { outline } from '../world/isles.js';
 import { GOLDEN } from './golden.js';
@@ -13,7 +13,7 @@ export function addHorizon(root) {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
     const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, fog: false })); m.visible = false; m.frustumCulled = false; root.add(m); const o = { m, dx, dz, tint: new THREE.Color(tint), top: points.reduce((q, p) => (p[1] > q[1] ? p : q)) }; list.push(o); return o;
   };
-  const west = make('west', -FAR, 0, 0xcfc2ba); make('north', 0, -FAR, 0xc6c6bf);
+  const west = make('west', -FAR, 0, 0xcfc2ba); make('north', 0, -FAR, 0xc6c6bf); make('glass', FAR, 0, 0xc4d2cc);
   // a wisp of smoke over the volcano
   const wisp = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ fog: false, transparent: true, depthWrite: false, side: THREE.DoubleSide, color: 0xcbbfb8 })); { const v = []; for (let i = 0; i < 7; i++) { const q = k => { const t = k / 7; return [9 + t * 26, t * 95, t * t * 60]; }, [w0, h0, s0] = q(i), [w1, h1, s1] = q(i + 1 - (i === 6 ? 0.3 : 0)), w2 = i === 6 ? 4 : w1; v.push(0, h0, s0 - w0, 0, h0, s0 + w0, 0, h1, s1 + w2, 0, h0, s0 - w0, 0, h1, s1 + w2, 0, h1, s1 - w2); } wisp.geometry.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); }
   wisp.position.set(west.top[0], west.top[1] - 6, west.top[2]); wisp.renderOrder = 2; wisp.frustumCulled = false; west.m.add(wisp);

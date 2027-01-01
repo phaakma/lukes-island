@@ -1,5 +1,5 @@
-// Spoilers! The two far islands as places to walk about in. They answer the same questions as the main island in world.js, so everything that moves there works here too. No three.js.
-import { FAR, NORTH, WEST } from './far.js';
+// Spoilers! The far islands as places to walk about in. They answer the same questions as the main island in world.js, so everything that moves there works here too. No three.js.
+import { FAR, GLASS, NORTH, WEST } from './far.js';
 import { clamp, lerp, noise, pathDist, rng, segDist, signed, smooth } from './maths.js';
 import { kit } from './dressing.js';
 import { CELL, makeGrid } from './terrain.js';
@@ -38,9 +38,17 @@ function northHeight(x, y) {
   if (away(x, y, N.fishing[0]) < 6 && d > 0) h = level(h, d, away(x, y, N.fishing[0]), 1.6, 1.2);
   return [h, d];
 }
-const grids = {}, gridOf = id => (grids[id] ||= makeGrid(id === 'west' ? westHeight : northHeight, ...FAR[id].box));
+export const ROOF = [5, 5.8]; // the library's glass roof: how high at the outer wall and at the inner one
+function glassHeight(x, y) {
+  const G = GLASS; let d = -1e9; for (const p of G.land) d = Math.max(d, signed(p, x, y)); let h = beach(d); if (d < -30) return [h, d];
+  h += (noise(x / 37, y / 37) * 1.5 + noise(x / 12, y / 12) * 0.25) * smooth(8, 45, d) + 12 * smooth(66, 6, away(x, y, G.hill)) * smooth(0, 34, d) + 6 * smooth(70, 8, away(x, y, G.rise)) * smooth(0, 34, d);
+  for (const [p, r, to] of [[G.library, 31, 4.6], [G.garden, 18, 4.2], [G.junk, 19, 4], [G.stop, 9, 5]]) h = level(h, d, away(x, y, p), r, to);
+  return [h, d];
+}
+const HEIGHTS = { west: westHeight, north: northHeight, glass: glassHeight }, grids = {}, gridOf = id => (grids[id] ||= makeGrid(HEIGHTS[id], ...FAR[id].box));
 
 // ---- a place to walk about in ----
+const SEEDS = { west: [21, 5], north: [33, 8], glass: [47, 12] }; // for the trees and for the rocks
 function makeIsle(L) {
   const main = gridOf(L.id), boxes = [], solids = [], decks = [], waters = [], sites = {}, roofs = [], signs = [], spots = {}, folk = [];
   function sample(wx, wz, slope = null) {
@@ -73,12 +81,12 @@ function makeIsle(L) {
     const R = rng(seed), out = [], sl = [0, 0];
     for (let guard = 0; out.length < count && guard < count * 60; guard++) {
       const x = main.x0 + R() * main.nx * CELL * 0.999, y = main.y0 + R() * main.ny * CELL * 0.999, size = 0.75 + R() * 0.7, turn = R() * 6.28, luck = R(), coast = main.at(x, y, main.coast); if (coast < (tree ? 9 : 3)) continue; const h = main.at(x, y, main.h, sl); if (h < 0.8 || Math.hypot(...sl) > 0.8) continue;
-      const wood = L.forests.some(f => signed(f, x, y) > noise(x / 14, y / 14) * 9); if (tree ? luck > (wood ? 1 : 0.09) : luck > (wood ? 0.5 : 0.8)) continue; if (keep.some(([p, r]) => away(x, y, p) < r) || L.tracks.some(t => pathDist(x, y, t) < 3.6) || (L.runway && segDist(x, y, ...L.runway)[0] < 15) || (w.shun && w.shun(x, y, tree))) continue;
+      const wood = L.forests.some(f => signed(f, x, y) > noise(x / 14, y / 14) * 9); if (tree ? luck > (wood ? L.thick || 1 : 0.09) : luck > (wood ? 0.5 : 0.8)) continue; if (keep.some(([p, r]) => away(x, y, p) < r) || L.tracks.some(t => pathDist(x, y, t) < 3.6) || (L.runway && segDist(x, y, ...L.runway)[0] < 15) || (w.shun && w.shun(x, y, tree))) continue;
       out.push([X(x), h, Z(y), tree ? size : size < 1.17 ? 0.4 + (size - 0.75) * 0.85 : 1.5 + (size - 1.17) * 2.5, turn]);
     }
     return out;
   };
-  w.plant = (count = 1700) => scatter(count, L.id === 'west' ? 21 : 33, true); w.strew = (count = 480) => scatter(count, L.id === 'west' ? 5 : 8, false);
+  w.plant = (count = 1700) => scatter(count, SEEDS[L.id][0], true); w.strew = (count = 480) => scatter(count, SEEDS[L.id][1], false);
   return { w, T, at, add, wall, sign, post, inSite, portal };
 }
 
@@ -163,6 +171,61 @@ function makeNorth() {
   S.wolves = L.wolves.map(p => at(p)); post('WOLVES\nGiant. Friendly. Hold on.', [520, 178], -2.2, 2.6, 0.8); add('tent', [676, 128], 0.6, 0.8, { n: 1 }); wall(X(676), Z(128), 0.7, 1.4); S.top = at([640, 150]);
   w.trees = w.plant(); w.rocks = w.strew(); return w;
 }
-export const makeFar = () => ({ west: makeWest(), north: makeNorth() });
+
+// ---- glass: the library, the poisonous flower garden and the junkyard ----
+export const SHELVES = ['ANTS\nto BOATS', 'CAKES\nto CROWS', 'DRAGONS\nto DUCKS', 'EELS\nto FROGS', 'GNOMES\nto HATS', 'ICE\nto JAM', 'KITES\nto MUD', 'NAPS\nto OWLS', 'PIES\nto ROBOTS', 'SHIPS\nto SOUP', 'TEA\nto TUBAS', 'VOLCANOES\nto ZIPS'];
+function makeGlass() {
+  const L = GLASS, { w, T, at, add, wall, sign, post, portal } = makeIsle(L), { spots: S, solids, decks } = w, { box, block } = T, ground = (x, y) => w.ground(X(x), Z(y)), TAU = Math.PI * 2, IRON = 0xe9eee6;
+  for (const [p, r] of [[L.library, 36], [L.garden, 22], [L.junk, 24], [L.stop, 11]]) w.clear(p, r);
+  // Glass is drawn by a model of its own: panes with four corners, and iron bars with two ends, all in world axes. What stops Luke is an unseen wall.
+  const glazing = () => { const f = { kind: 'glazing', x: 0, y: 0, z: 0, yaw: 0, size: 1, panes: [], bars: [] }; w.folk.push(f); return f; }, hide = { hidden: true };
+  const flat = (cx, cz, ww, d, rot, top) => { box(cx, top - 0.1, cz, ww, 0.2, d, rot, 0, hide); decks.push({ cx, cz, w: ww, d, rot, top, bit: null }); }; // a roof to stand on
+  // the library: two rings of glass, a roof between them, and a garden open to the sky in the middle
+  { const [cx, cy] = L.library, [R0, R1] = L.walls, f = ground(cx, cy), g = glazing(), P = (a, r) => [cx + Math.cos(a) * r, cy + Math.sin(a) * r], Q = (a, r, up) => { const [x, y] = P(a, r); return [X(x), f + up, Z(y)]; }, D = 2.7, NW = Math.PI * 1.25;
+    const ringOf = (r, n, high, doors) => { for (let i = 0; i < n; i++) { const a = i / n * TAU, e = Math.PI / n, door = doors.includes(i), r1 = r / Math.cos(e), A = up => Q(a - e, r1, up), B = up => Q(a + e, r1, up); // r is to the middle of a pane, r1 to its corners
+      g.panes.push([A(door ? D : 0), B(door ? D : 0), B(high), A(high), i % 4 === 1 ? 1 : 0]); g.bars.push([A(-0.3), A(high), 0.09], [A(high), B(high), 0.09]); if (door) g.bars.push([A(D), B(D), 0.08]); else g.bars.push([A(1.1), B(1.1), 0.04], [A(3), B(3), 0.04]);
+      if (!door) { const [x, , z] = Q(a, r, 0); solids.push({ cx: x, cy: f + high / 2 - 0.5, cz: z, w: 0.3, h: high + 1, d: 2 * r1 * Math.sin(e), rot: -a }); } } };
+    ringOf(R1, 32, ROOF[0], [20, 4]); ringOf(R0, 16, ROOF[1], [10, 2, 6, 14]);
+    for (let i = 0; i < 32; i++) { const a = (i - 0.5) / 32 * TAU, b = a + TAU / 32, k = 1 / Math.cos(Math.PI / 32); g.panes.push([Q(a, R1 * k, ROOF[0]), Q(b, R1 * k, ROOF[0]), Q(b, R0 * k, ROOF[1]), Q(a, R0 * k, ROOF[1]), i % 8 === 2 ? 2 : 0]); g.bars.push([Q(a, R1 * k, ROOF[0]), Q(a, R0 * k, ROOF[1]), 0.06]); if (i % 2) g.bars.push([Q(a, 18, 0), Q(a, 18, 5.4), 0.07]); g.bars.push([Q(a, 18, 5.4), Q(b, 18, 5.4), 0.05]); }
+    for (let i = 0; i < 16; i++) { const a = i / 16 * TAU; for (const [r0, r1, up] of [[17.9, R1 + 0.2, 5.2], [R0 - 0.2, 18.1, 5.6]]) { const [x, , z] = Q(a, (r0 + r1) / 2, 0); flat(x, z, r1 - r0, 2 * r1 * Math.tan(Math.PI / 16), -a, f + up); } }
+    // a ladder to the roof, outside on the south-west
+    { const a = Math.PI * 0.75, [x, , z] = Q(a, R1 + 0.3, 0), nx = Math.cos(a), nz = Math.sin(a), top = f + 5.2, turn = Math.PI / 2 - a; for (const s of [-0.32, 0.32]) box(x - nz * s, f + 2.9, z + nx * s, 0.1, 6.2, 0.12, turn, DARKWOOD, PLAIN); for (let u = 0.3; u < 5.3; u += 0.4) box(x, f + u, z, 0.64, 0.07, 0.08, turn, WOOD, PLAIN); w.ladders.push({ x, z, nx, nz, bottom: f, top, bit: 'roof' }); w.bits.roof = { ends: [P(a, R1 + 2), P(a, R1 - 1.5)] }; S.ladder = [x, f, z]; }
+    // bookcases like the spokes of a wheel, with a place to sit in every fourth gap
+    S.shelves = []; let n = 0; for (let k = 0; k < 16; k++) { const a = (k + 0.5) / 16 * TAU, [x, , z] = Q(a, 19, 0);
+      if (k % 4 === 0) { const [tx, , tz] = Q(a, 20, 0); box(tx, f + 0.74, tz, 2.4, 0.08, 1.5, -a, WOOD); box(tx, f + 0.35, tz, 1.8, 0.7, 0.9, -a, DARKWOOD); for (const s of [-1, 1]) { const ux = -Math.sin(a) * s * 1.35, uz = Math.cos(a) * s * 1.35; box(tx + ux, f + 0.22, tz + uz, 0.8, 0.45, 0.5, -a, RED, PLAIN); } box(tx + 0.3, f + 0.82, tz, 0.36, 0.08, 0.26, k, [RED, 0x2f6b8f, GOLD, 0x5f7a3a][k / 4], PLAIN); add('lamp', P(a, 20.7), 0, 0.8, { up: 1 }); continue; }
+      add('bookcase', P(a, 19), -a, 1, { n }); solids.push({ cx: x, cy: f + 1.3, cz: z, w: 8, h: 2.6, d: 0.7, rot: -a }); { const [sx, , sz] = Q(a, 14.93, 0); sign(SHELVES[n], sx, f + 1.75, sz, -Math.PI / 2 - a, 0.66, 0.44, 'carved'); } S.shelves.push(Q(a, 16.5, 1.2)); n++; }
+    // the book on tea lies on a stand of its own, beside its bookcase
+    { const a = 14.5 / 16 * TAU + 0.11, [x, , z] = Q(a, 21.5, 0); box(x, f + 0.45, z, 0.5, 0.9, 0.5, -a, DARKWOOD); box(x, f + 0.93, z, 0.7, 0.06, 0.6, -a, WOOD, PLAIN); S.teabook = [x, f + 0.96, z, -a]; }
+    // the overgrown garden, with a fireplace in it that has a hook for a pot
+    { const [fx, , fz] = Q(0, 0, 0), F = (dx, up, dz, ww, h, d, col, o) => box(fx + dx, f + up + h / 2, fz + dz, ww, h, d, 0, col, o); F(0, 0, -1.1, 2.8, 1.1, 0.5, BRICK); F(-1.2, 0, -0.1, 0.4, 0.7, 1.6, BRICK); F(1.2, 0, -0.1, 0.4, 0.7, 1.6, BRICK); for (const e of [-1.2, 1.2]) F(e, 0.7, -0.1, 0.1, 1.2, 0.1, DARK, PLAIN); F(0, 1.86, -0.1, 2.6, 0.08, 0.08, DARK, PLAIN); F(0, 1.25, -0.1, 0.04, 0.62, 0.04, DARK, PLAIN); F(0, 1.1, -1.1, 3, 0.08, 0.7, STONE, PLAIN);
+      add('campfire', [cx, cy - 0.1], 0, 0.85); add('teapot', [cx, cy - 0.1], 0.5, 1.5, { up: 0.82, hidden: true }); add('cup', [cx + 0.8, cy - 1.05], 0.4, 1.4, { up: 1.19, hidden: true }); S.brew = [fx, f + 1, fz]; S.cup = [fx + 0.8, f + 1.3, fz - 1];
+      w.tussocks = []; const R = rng(19); for (let i = 0; i < 230; i++) { const a = R() * TAU, r = 2.6 + Math.sqrt(R()) * 7.2, [x, , z] = Q(a, r, 0); w.tussocks.push([x, f, z, 1.1 + R() * 1.2, R() * 6.28]); }
+      for (let i = 0; i < 20; i++) { const a = (i + 0.5) / 20 * TAU + (R() - 0.5) * 0.12, d = Math.abs(Math.atan2(Math.sin(4 * (a - Math.PI / 4)), Math.cos(4 * (a - Math.PI / 4)))); if (d < 1.1) continue; add('fern', P(a, 7.6 + R() * 1.6), R() * 6.28, 1 + R() * 0.6, { n: i % 3 }); } for (const [a, s] of [[0.15, 1.25], [1.75, 1], [3.3, 1.35], [4.9, 1.1]]) { const p = P(a + 0.25, 7.3); add('apple', p, a, s); wall(X(p[0]), Z(p[1]), 0.3, 3); } for (let i = 0; i < 8; i++) { const a = (i * 2 + 1) / 16 * TAU; add('vine', P(a, R0 - 0.25), -Math.PI / 2 - a, 1, { n: i % 2 }); }
+      box(...Q(NW + Math.PI, 4.6, 0.42), 0.6, 0.1, 2.2, NW * -1, WOOD); box(...Q(NW + Math.PI, 4.6, 0.18), 0.4, 0.4, 1.8, NW * -1, DARKWOOD); S.bench = Q(NW + Math.PI, 4.6, 0.6); }
+    // the rain barrel, under a pipe from the roof, beside the front door
+    { const a = NW + 0.19, [x, , z] = Q(a, R1 + 0.95, 0), [px, , pz] = Q(a, R1 + 0.28, 0); box(x, f + 0.6, z, 1, 1.2, 1, 0, WOOD, { shape: 'y' }); for (const u of [0.2, 0.62, 1.04]) box(x, f + u, z, 1.16, 0.07, 1.16, 0, DARK, { ...PLAIN, shape: 'y' }); box(x, f + 1.19, z, 0.86, 0.05, 0.86, 0, 0x4f9db0, { ...PLAIN, shape: 'y' }); box(px, f + 3.3, pz, 0.14, 3.4, 0.14, 0, IRON, { ...PLAIN, shape: 'y' }); box((x + px) / 2, f + 1.62, (z + pz) / 2, 0.9, 0.13, 0.13, -a, IRON, PLAIN); S.barrel = [x, f + 1.2, z]; }
+    { const p = P(NW - 0.3, R1 + 3.2); post('LIBRARY\nShhh. Mind the glass.', p, -Math.PI * 0.75, 2.4, 0.8, 'carved'); } S.library = Q(NW, R1 + 4, 0); S.glade = Q(NW, 5, 0); }
+  // the glasshouse: glass walls, a pointed glass roof, and six beds of flowers
+  { const [cx, cy] = L.garden, [long, wide] = L.house, f = ground(cx, cy), g = glazing(), hl = long / 2, hw = wide / 2, H = 3.2, TOP = 5.6, D = 1.3, V3 = (dx, up, dy) => [X(cx + dx), f + up, Z(cy + dy)], N = 10;
+    for (let i = 0; i < N; i++) { const a = -hl + i * long / N, b = a + long / N; for (const s of [-1, 1]) { g.panes.push([V3(a, 0, s * hw), V3(b, 0, s * hw), V3(b, H, s * hw), V3(a, H, s * hw), 0], [V3(a, H, s * hw), V3(b, H, s * hw), V3(b, TOP, 0), V3(a, TOP, 0), i % 5 === 2 ? 1 : 0]); } }
+    for (let i = 0; i <= N; i++) { const a = -hl + i * long / N; for (const s of [-1, 1]) g.bars.push([V3(a, -0.3, s * hw), V3(a, H, s * hw), 0.08], [V3(a, H, s * hw), V3(a, TOP, 0), 0.06]); }
+    for (const s of [-1, 1]) g.bars.push([V3(-hl, H, s * hw), V3(hl, H, s * hw), 0.08], [V3(-hl, 0.9, s * hw), V3(hl, 0.9, s * hw), 0.05], [V3(-hl, 4.4, s * hw / 2), V3(hl, 4.4, s * hw / 2), 0.04]); g.bars.push([V3(-hl, TOP, 0), V3(hl, TOP, 0), 0.09]);
+    for (const e of [-hl, hl]) { for (const s of [-1, 1]) { g.panes.push([V3(e, 0, s * hw), V3(e, 0, s * D), V3(e, H, s * D), V3(e, H, s * hw), 0], [V3(e, H, s * hw), V3(e, H, 0), V3(e, TOP, 0), V3(e, TOP, 0), 2]); g.bars.push([V3(e, 0, s * D), V3(e, H, s * D), 0.08]); box(X(cx + e), f + 1.2, Z(cy + s * (hw + D) / 2), 0.3, 4, hw - D, 0, 0, hide); } g.panes.push([V3(e, 2.5, -D), V3(e, 2.5, D), V3(e, H, D), V3(e, H, -D), 1]); g.bars.push([V3(e, H, -hw), V3(e, H, hw), 0.07], [V3(e, 2.5, -D), V3(e, 2.5, D), 0.06]); }
+    for (const s of [-1, 1]) { box(X(cx), f + 1.2, Z(cy + s * hw), long, 4, 0.3, 0, 0, hide); block(cx - hl, cx + hl, cy + s * hw - 0.15, cy + s * hw + 0.15, f - 0.6, f + 0.3, BRICK, PLAIN); for (const [k, up] of [[5 / 6, 3.6], [0.5, 4.4], [1 / 6, 5.2]]) flat(X(cx), Z(cy + s * hw * k), long + 0.2, wide / 6 + 0.05, 0, f + up); }
+    S.beds = []; [['WOBBLEWEED', -1], ['SKYBELL', -1], ['GRUMBLEBELL', -1], ['SOCK LILY', 1], ['ZOOMDROP', 1], ['SNAPPER', 1]].forEach(([name, s], i) => { const x = cx + (i % 3 - 1) * 8, y = cy + s * 3.9; block(x - 3.1, x + 3.1, y - 1.8, y + 1.8, f - 0.3, f + 0.5, BRICK); block(x - 2.9, x + 2.9, y - 1.6, y + 1.6, f + 0.3, f + 0.54, 0x4a3628, PLAIN); add('bed', [x, y], s > 0 ? Math.PI : 0, 1, { n: i, up: 0.54 }); sign(name + (i === 5 ? '\nDo not let it eat you' : '\nDo not eat'), X(x + s * -1.9), f + 0.95, Z(y - s * 1.84), s > 0 ? Math.PI : 0, 1.5, 0.5, 'warning'); S.beds.push([X(x + s * 1), f + 0.54, Z(y - s * 1.35), s > 0 ? Math.PI : 0]); });
+    post('POISONOUS\nFLOWER GARDEN\nDo not lick anything', [cx + hl + 3.4, cy - 3.6], Math.PI / 2 - 0.3, 2.6, 1.2, 'danger'); S.garden = V3(hl + 4, 0, 0); S.warning = V3(hl + 3.4, 1.4, -3.6); }
+  // the junkyard: heaps of everything, a very old van, and a cooker with a good pot on it
+  { const [cx, cy] = L.junk, f = ground(cx, cy), put = (dx, up, dz, ww, h, d, col, { turn = 0, ...o } = {}) => box(X(cx + dx), ground(cx + dx, cy + dz) + up + h / 2, Z(cy + dz), ww, h, d, turn, col, o), k = kit(put);
+    S.heaps = []; [[-9, -11, 1.1], [0, -13, 1.25], [10, -9, 1], [13, 2, 1.2], [8, 12, 1.05], [-3, 13, 0.9]].forEach(([dx, dy, s], i) => { add('heap', [cx + dx, cy + dy], i * 1.3, s, { n: i % 3 }); S.heaps.push([X(cx + dx), f + 0.8, Z(cy + dy)]); wall(X(cx + dx), Z(cy + dy), 2.2 * s, 1.6 * s); });
+    add('van', [cx + 2, cy + 3.5], 0.7); { const a = T.turned(X(cx + 2), Z(cy + 3.5), 0.7), [x, z] = a(0, 0.2); solids.push({ cx: x, cy: f + 1, cz: z, w: 2, h: 2.2, d: 4.6, rot: 0.7 }); const [mx, mz] = a(-1.35, -1); S.van = [mx, f + 0.9, mz]; const [nx, nz] = a(-1.5, -1.6); put(nx - X(cx), 0, nz - Z(cy), 0.5, 0.55, 0.5, DARKWOOD, { turn: 0.3 }); S.matches = [nx, f + 0.56, nz, 0.5]; }
+    put(-3.4, 0, -5.4, 0.9, 0.95, 0.7, CREAM, { turn: 0.3 }); put(-3.4, 0.95, -5.4, 0.8, 0.04, 0.6, DARK, { ...PLAIN, turn: 0.3 }); put(-3.52, 0.25, -5.02, 0.6, 0.4, 0.04, DARK, { ...PLAIN, turn: 0.3 }); S.teapot = [X(cx - 3.4), f + 0.99, Z(cy - 5.4), 0.6];
+    put(4.6, 0, -4.4, 1, 1.8, 0.9, 0xdfe6e2, { turn: -0.4 }); put(6, 0, -4.9, 1.8, 0.6, 0.8, CREAM, { turn: 0.5 }); k.drum(-7.6, 2.4, RUST); k.drum(-8.3, 3.1, STEEL); k.crate(-6.4, 5.6, 0.9, 0, 0.5, WOOD); k.drum(7.4, 6.4, 0x2f6b8f); S.fridge = [X(cx + 4.6), f + 1.1, Z(cy - 4.4)]; S.bath = [X(cx + 6), f + 0.6, Z(cy - 4.9)]; put(6, 0.55, -4.9, 1.5, 0.06, 0.55, 0x4f6f5a, { ...PLAIN, turn: 0.5 });
+    post('JUNKYARD\nEverything free\nNothing works', [cx - 15.5, cy + 3.5], -Math.PI / 2, 2.4, 1.1, 'stencil'); S.junk = at([cx - 13, cy]); }
+  // the way home: a ring in a glass bus stop
+  { const [cx, cy] = L.stop, f = ground(cx, cy), g = glazing(), V3 = (dx, up, dy) => [X(cx + dx), f + up, Z(cy + dy)], x0 = -3.3, x1 = 4.2, y0 = -1.8, y1 = 1.9, H = 4.3; g.panes.push([V3(x0, 0, y0), V3(x1, 0, y0), V3(x1, H, y0), V3(x0, H, y0), 0], [V3(x0, H, y0), V3(x1, H, y0), V3(x1, H, y1), V3(x0, H, y1), 1]); for (const x of [x0, x1]) { g.panes.push([V3(x, 0, y0), V3(x, 0, y1), V3(x, H, y1), V3(x, H, y0), 0]); for (const y of [y0, y1]) g.bars.push([V3(x, -0.3, y), V3(x, H, y), 0.09]); g.bars.push([V3(x, H, y0), V3(x, H, y1), 0.09]); box(X(cx + x), f + H / 2, Z(cy + (y0 + y1) / 2), 0.2, H, y1 - y0, 0, 0, hide); } for (const y of [y0, y1]) g.bars.push([V3(x0, H, y), V3(x1, H, y), 0.09]); g.bars.push([V3(x0, 1.2, y0), V3(x1, 1.2, y0), 0.05]);
+    box(X(cx + (x0 + x1) / 2), f + H / 2, Z(cy + y0), x1 - x0, H, 0.2, 0, 0, hide); flat(X(cx + (x0 + x1) / 2), Z(cy + (y0 + y1) / 2), x1 - x0 + 0.3, y1 - y0 + 0.3, 0, f + H + 0.05); box(X(cx - 2.6), f + 0.45, Z(cy - 0.6), 0.5, 0.08, 1.9, 0, WOOD); for (const s of [-0.7, 0.7]) box(X(cx - 2.6), f + 0.2, Z(cy - 0.6 + s), 0.4, 0.42, 0.08, 0, DARK, PLAIN); box(X(cx - 2.58), f + 0.5, Z(cy - 0.4), 0.34, 0.02, 0.46, 0.3, 0xece6d0, PLAIN); portal(X(cx), f, Z(cy - 0.2), 0); post('RING STOP\nNext ring: soon', [cx - 4.8, cy + 2.4], 0.3, 1.9, 0.75, 'carved'); S.stop = at([cx, cy + 6]); }
+  S.hill = at(L.hill); w.trees = w.plant(); w.rocks = w.strew(260); return w;
+}
+export const makeFar = () => ({ west: makeWest(), north: makeNorth(), glass: makeGlass() });
 // How a far island looks from the Mountain: its real heights on a coarse grid, [x, height, z] with x and z from its middle.
 export function outline(id, every = 4) { const g = gridOf(id), l = [], n = Math.floor(g.nx / every), m = Math.floor(g.ny / every); for (let j = 0; j <= m; j++) for (let i = 0; i <= n; i++) l.push([(i - n / 2) * every * CELL, g.h[j * every * (g.nx + 1) + i * every], (j - m / 2) * every * CELL]); return { points: l, nx: n, ny: m }; }

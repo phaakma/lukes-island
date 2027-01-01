@@ -22,6 +22,7 @@ import { AIR, diveStep, diveThings, diving, dry, washOut } from './dive.js';
 import { aboard, airlock, dress, freshStar, jetStep, jetting, leap, setStar, starStep } from './starship.js';
 import { soarStep, startSoaring, stopSoaring, under } from './soar.js';
 import { EDGE } from '../world/isles.js';
+import { FLOWERS, glideStep, pickFlower, teaDoes, teaFlight, teaKeys, teaPace } from './glass.js';
 import { dinghyHome, dinghyStep, dragonStep, freshIsles, isleSlow, isleStep, isleStop, isleThings, isleWalk, setIsles, wolfAt, wolfStep } from './isles.js';
 
 export const ESCAPE = 1000, FAR_OUT = 330;
@@ -54,7 +55,7 @@ export function makeGame(w, rooms, on = () => {}) {
   function apply() { // make the world agree with the state
     const s = g.S; w.bridge.fix(s.bridge); rooms.mine.boards.off = s.cart.smashed; rooms.mine.door.off = s.secret; g.door = 0; rooms.below.shelf.off = s.shelf; rooms.below.shelfOpen.off = !s.shelf; g.shelf = g.knock = 0; g.sub = g.sea = null; g.gate = g.hiss = 0; g.spin = null; setBase(g); setIsles(g); setStar(g);
     const i = w.solids.indexOf(w.plane.solid); if (s.plane.out && i >= 0) w.solids.splice(i, 1); if (!s.plane.out && i < 0) w.solids.push(w.plane.solid);
-    g.shell = { x: 5.4, z: 4.6, yaw: 0, i: 0, rest: 3, happy: 0, walk: 0, t: 0 }; g.balls = makeBalls(w, rooms); g.rides ||= makeRides(g, { sound }); g.rides.reset(); g.landed = null; g.count = g.show = 0; g.calling = null; g.ended = null; g.label = g.target = null; p.duck = false; g.flying = false;
+    g.shell = { x: 5.4, z: 4.6, yaw: 0, i: 0, rest: 3, happy: 0, walk: 0, t: 0 }; g.balls = makeBalls(w, rooms); g.rides ||= makeRides(g, { sound }); g.rides.reset(); g.landed = null; g.count = g.show = 0; g.calling = null; g.ended = null; g.label = g.target = null; p.duck = false; g.flying = g.aloft = g.warned = false;
   }
   g.start = () => { g.S = fresh(); g.before = null; apply(); const [x, y] = L.PLACES.Plane; place(w, p, X(x), Z(y)); p.space = 'out'; view.yaw = Math.atan2(p.x - w.plane.x, p.z - w.plane.z); view.pitch = 0; on('start'); };
   g.save = () => { const s = g.S, wet = diving(g) ? dry(g) : s.space === 'orbit' ? airlock(g) : null, land = wet ? wet.p : s.mode === 'dragon' ? g.from : p.mode === 'fly' ? (under(g, heavyHand()).firm ? [p.x, p.z, p.y] : p.safe) : p.mode === 'ladder' || p.mode === 'chute' || (p.mode === 'foot' && !p.on) ? p.safe : [p.x, p.z, p.y]; if (s.mode === 'sub') return JSON.stringify({ ...s, space: 'deep', subs: { ...s.subs, [g.sub.id]: { ...s.subs[g.sub.id], y: g.sub.y } }, p: [g.sub.x, g.sub.z, g.sub.y, view.yaw, view.pitch] }); return JSON.stringify({ ...s, space: wet?.space || s.space, mode: ['jeep', 'boat', 'plane', 'bike', 'dinghy'].includes(s.mode) ? s.mode : 'foot', p: [...land, view.yaw, view.pitch] }); };
@@ -78,6 +79,7 @@ export function makeGame(w, rooms, on = () => {}) {
     const i = g.S.items[id], k = ITEMS[id]; g.S.quiet = 0; i.moved = true; sound(k.gem ? 'gem' : 'pick');
     if (k.kind === 'pack') { i.at = 'pack'; g.say(k.gem ? 'A diamond! A real one!' : `The ${k.name} is in your backpack`); } else { i.at = 'hand'; g.S.hand = id; g.put = null; }
     if (id === 'giant' && !g.S.pages.includes('giant')) { g.page('giant'); g.say('It is ENORMOUS! It will never fit in my backpack. I will have to carry it.', 5); }
+    if (id === 'teabook') { g.page(id); on('note', { page: id }); } if (FLOWERS.includes(id)) pickFlower(g, id);
     if (id === 'map') g.page('map'); if (id === 'compass') { g.page(id); g.say('A compass! Now I will always know which way I am facing.', 5); } if (id === 'poem') { g.page('poem'); on('note', { id: 'poem', taken: true }); } if (id === 'diamond2') g.page('scrap'); if (CHUTES.includes(id)) g.page('chute'); if (id === 'scuba' || id === 'whistle' || id === 'collar') g.page(id); if (id === 'key' || id === 'plug' || id === 'fuel') on('found', id); if (id === 'moonboots') { dress(g, id); g.page(id); } if (id === 'crystal1' || id === 'crystal2' || id === 'crystal3') g.page('crystals'); if (id === 'bracelet') { g.page(id); on('bracelet'); } // in the backpack until he says that he wants to wear it
   };
   g.dress = (id, on) => dress(g, id, on);
@@ -270,7 +272,7 @@ export function makeGame(w, rooms, on = () => {}) {
     if (s.space === 'out') { const m = w.sites.seaMouth; if (near(p, m.x, m.z) < 6) { const C = rooms.sea.spots.start; go('sea', C[0], C[2], 0, 0); g.page('cave'); } }
   }
   function walk(i, dt) {
-    if (g.flying) return soar(i, dt); if (g.S.space === 'orbit') return jetStep(g, i, dt); if (p.mode === 'dive') return dive(i, dt); if (g.S.space === 'stream') return washOut(g); // nobody can be in there without the gear on
+    if (g.flying) return soar(i, dt); if (g.S.space === 'orbit') return jetStep(g, i, dt); if (teaFlight(g, i)) { const old = { x: p.x, z: p.z }; glideStep(g, i, dt, heavyHand()); return isleWalk(g, old); } i = teaKeys(g, i); if (p.mode === 'dive') return dive(i, dt); if (g.S.space === 'stream') return washOut(g); // nobody can be in there without the gear on
     const s = g.S, sp = g.sp(), low = sp.solids.some(b => b.duck && Math.abs(p.x - b.cx) < b.w / 2 + 0.45 && Math.abs(p.z - b.cz) < b.d / 2 + 0.45); p.duck = i.duck || (p.duck && low);
     const heavy = heavyHand(), all = ladders(sp); let lad = null, n = 1e9; for (const l of all) { const d = Math.hypot(l.x - p.x, l.z - p.z) + Math.min(Math.abs(p.y - l.bottom), Math.abs(p.y - l.top)) * 0.2; if (d < n) { n = d; lad = l; } } sp.ladder = heavy ? null : lad;
     const sn = Math.sin(view.yaw), k = Math.cos(view.yaw), slow = p.duck ? 0.55 : 1, was = p.mode, top = lad && p.y > lad.top - 0.4, old = { x: p.x, y: p.y, z: p.z, on: p.on, high: p.high };
@@ -278,7 +280,7 @@ export function makeGame(w, rooms, on = () => {}) {
     if (p.mode === 'ladder' && sp.ladder) { if (g.hold && Math.abs(i.fwd) < 0.1) g.hold = false; const up = g.hold ? -1 : i.fwd; dx = -lad.nx * up; dz = -lad.nz * up; } // forward is always up, wherever you look
     const { rescues } = p, out = s.space === 'out';
     if (p.mode === 'chute') { g.rides.glide(i, dt); if (offshore(p.x, p.z) > FAR_OUT) { p.x = old.x; p.z = old.z; } if (p.mode !== 'chute') { g.soft = 1; if (p.mode === 'afloat') sound('splash'); } return; }
-    if (out) g.rides.leap(i.jump); if (!(out && !heavy && g.rides.river(dx, dz, i.jump, dt))) { step(sp, p, { dx, dz, run: i.run && !p.duck, jump: i.jump && !p.duck, pace: g.pace, leap: leap(g) }, dt); if (out && !heavy) { g.rides.catch(old, rescues); if (g.rides.open()) return; } }
+    if (out) g.rides.leap(i.jump); if (!(out && !heavy && g.rides.river(dx, dz, i.jump, dt))) { step(sp, p, { dx, dz, run: i.run && !p.duck, jump: i.jump && !p.duck, pace: teaPace(g), leap: leap(g) }, dt); if (out && !heavy) { g.rides.catch(old, rescues); if (g.rides.open()) return; } }
     if (was === 'foot' && p.mode === 'ladder') { g.hold = top; did('ladder'); }
     if (p.rescues !== rescues) { g.soft = 1; on('rescue'); }
     if (p.mode === 'afloat' && was !== 'afloat' && heavy) { // too heavy for the Life Raft
@@ -380,6 +382,7 @@ export function makeGame(w, rooms, on = () => {}) {
     if (m === 'wolf') return d.wolf ? '' : T ? 'Left thumb runs. Push it right out to gallop. Jump jumps!' : 'W, A, S, D run. Shift gallops, and Space jumps'; if (m === 'dragon') return '';
     if (m === 'jeep' || m === 'boat' || m === 'dinghy') return d[m] ? '' : T ? 'Left thumb: up goes, down reverses, sideways steers' : 'W goes, S reverses, A and D steer';
     if (m === 'plane') return s.plane.air ? (g.away > 150 ? `${(g.away / 1000).toFixed(1)} km from the island` : d.away ? '' : 'Fly wherever you like. Home is far out to sea') : T ? 'Left thumb up for speed, then lift the nose with your right thumb' : 'Hold W for speed, then lift the nose with the mouse';
+    if (g.aloft) return teaDoes(g) !== 'fly' ? '' : T ? 'Left thumb flies where you look. Up and Down buttons. Touch the ground to land' : 'W flies where you look, Shift goes faster. Space goes up, C goes down'; if (teaDoes(g) === 'fly') return T ? 'Jump to lift off' : 'Space to lift off';
     if (p.mode === 'fly') return g.air.t > 12 ? '' : T ? 'Left thumb flies where you look. Push it right out to go fast' : 'W flies where you look, Shift goes fast. Space goes up, C goes down. L lands';
     if (p.mode === 'dive') return g.tank < AIR && !d.dive || !d.dive ? (T ? 'Left thumb swims where you look. Down dives, Up comes up' : 'W swims where you look. C goes down, Space comes up') : '';
     if (p.mode === 'jet') return (d.jet || 0) > 6 ? `${s.star.bits.length < 8 ? `Bits of star: ${s.star.bits.length} of 8` : ''}` : T ? 'Left thumb flies where you look. Up and Down buttons. Yellow reels you in' : 'W flies where you look. Space goes up, C goes down. E reels you in';

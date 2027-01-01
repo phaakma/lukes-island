@@ -160,7 +160,7 @@ function makeVault() {
   const s = makeSpace({ id: 'vault', x0: -9, x1: 9, z0: -9, z1: 13, ambient: 0.16, colour: 'rock', open: (x, z) => Math.hypot(x, z) < 6.8 + noise(x / 3, z / 3) * 0.5 || (Math.abs(x) < 1.5 && z > 5 && z < 12),
     floor: () => 0, ceil: (x, z) => (z > 6.4 ? 2.9 : 3 + 4 * smooth(6.8, 1, Math.hypot(x, z))), lamps: [[0, 2.2, -2.6, 0x7fd8ff, 11, 1.7], [0, 5, 1, 0xffd9a0, 10, 0.7], [0, 2, 10, 0xffa85a, 6, 0.6]] });
   ringAt(s, 0, 0, -3, 0); for (let i = 0; i < 7; i++) { const a = 0.75 + i * 0.94; if (i === 0 || Math.abs(a - 4.71) < 0.7) continue; const x = Math.cos(a) * 5.4, z = Math.sin(a) * 5.4; if (z > 4.2) continue; s.put(x, 0, z, 0.7, 2.6, 0.6, 0x84705f, { rock: true, turn: -a }); }
-  s.sign('THREE ISLANDS\nONE DOOR', -1.42, 1.7, 8.2, Math.PI / 2, 1.5, 0.5, 'carved'); s.spots.exit = [0, 1.2, 11.7]; return s;
+  s.sign('FOUR ISLANDS\nONE DOOR', -1.42, 1.7, 8.2, Math.PI / 2, 1.5, 0.5, 'carved'); s.spots.exit = [0, 1.2, 11.7]; return s;
 }
 // A ring to walk through, and a board of buttons beside it. The same on every island; see isles.js for theirs.
 function ringAt(s, x, y, z, yaw, board = true) { const c = Math.cos(yaw), n = Math.sin(yaw), at = [x + c * 2.75 + n * 0.7, y, z - n * 2.75 + c * 0.7]; s.spots.portal = { x, y, z, yaw, panel: at }; for (const e of [-1.95, 1.95]) s.box(x + c * e, y + 1.8, z - n * e, 0.7, 3.6, 0.6, yaw, 0, { hidden: true }); if (board) s.box(at[0], y + 0.8, at[2], 0.7, 1.6, 0.3, yaw, 0, { hidden: true }); }

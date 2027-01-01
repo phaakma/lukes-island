@@ -61,7 +61,7 @@ function groundCover(w) { // grass on soft ground and pebbles on beaches, wherev
     const c = Math.cos(b.rot), n = Math.sin(b.rot); return Math.abs(dx * c - dz * n) < b.w / 2 + 0.4 && Math.abs(dx * n + dz * c) < b.d / 2 + 0.4;
   });
   // Grass does not grow on ash, scorched ground, bare rock or under the pines, or hardly.
-  const bald = (x, y, h, size) => { if (!zone) return false; const [a, b, c, d] = zone(x, y); return far.id === 'west' ? a > 0.3 || c > 0.4 || (b > 0.4 && size < 0.8) || (d > 0.5 && size < 0.92) || pathDist(x, y, [far.castle, far.castle]) < 27 : a > 0.4 && size < 0.75 || b > 0.6 && size < 0.6; };
+  const bald = (x, y, h, size) => { if (!zone) return false; const [a, b, c, d] = zone(x, y); return far.id === 'west' ? a > 0.3 || c > 0.4 || (b > 0.4 && size < 0.8) || (d > 0.5 && size < 0.92) || pathDist(x, y, [far.castle, far.castle]) < 27 : far.id === 'glass' ? b > 0.5 || c > 0.6 || (d > 0.35 && size < 0.85) || (a > 0.5 && size < 0.3) : a > 0.4 && size < 0.75 || b > 0.6 && size < 0.6; };
   for (const [g, home] of [[w.main, false], [w.home, true]]) {
     if (!g) continue;
     const wide = g.nx * CELL, deep = g.ny * CELL;
